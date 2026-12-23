@@ -1,6 +1,6 @@
 # Develop of the Planet
 
-A persistent multiplayer strategy game about running a country. The project is in Stage 0: a headless economy engine, with no playable client yet.
+A persistent multiplayer strategy game about running a country. Stage 0 (the economy engine) is done and Stage 1 (server, map and login) has started. There is no playable client yet.
 
 - [Development plan](docs/DEVELOPMENT_PLAN.md)
 - [Stage 0 assumptions](docs/STAGE0_ASSUMPTIONS.md)
@@ -14,12 +14,28 @@ A persistent multiplayer strategy game about running a country. The project is i
 Requires Python 3.11.
 
 ```
-python -m pip install pytest hypothesis ruff
+python -m pip install -e ".[dev]"
 python -m pytest
 python -m ruff check .
 ```
 
-Balance experiments, with `server` on the Python path:
+Database tests start their own temporary PostgreSQL and delete it afterwards. They need PostgreSQL installed, but not running, and never touch your databases.
+
+### Server
+
+Needs a running PostgreSQL. The first command creates a separate database and user, and asks for your PostgreSQL administrator password.
+
+```
+python scripts/setup_dev_db.py
+python -m app.migrate
+python -m uvicorn --factory app.api.main:create_app
+```
+
+Then open http://127.0.0.1:8000/api/v1/health.
+
+### Balance experiments
+
+With `server` on the Python path:
 
 ```
 PYTHONPATH=server python -m simulation_lab.experiments --seeds 30 --workers 16     # bash
