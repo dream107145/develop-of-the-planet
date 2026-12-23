@@ -72,8 +72,8 @@ Seven of the 50 designed screens. Layout and style follow the mockups; content f
 | Tool | Status | Action |
 |---|---|---|
 | Python 3.11 | Installed | None |
-| PostgreSQL 18 | Installed and running | Permission to create a separate development database and user |
-| PostGIS | Being installed | Install PostGIS 3.7 for PostgreSQL 18 |
+| PostgreSQL 18 | Installed, with a separate `develop_planet_dev` database and user | None |
+| PostGIS | Installed (3.7.0) and enabled in that database | None |
 | Godot 4 | Installed (4.8, standard) | None |
 | Python packages | Partly installed | Added to the project during F0 |
 
