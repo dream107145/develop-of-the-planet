@@ -13,6 +13,6 @@ void vertex() {
 
 void fragment() {
 	vec2 cell = vec2(mod(info.x, 8.0), floor(info.x / 8.0));
-	vec4 c = texture(atlas, (cell + clamp(UV, 0.01, 0.99)) / vec2(8.0, 2.0));
+	vec4 c = texture(atlas, (cell + clamp(UV, 0.01, 0.99)) / vec2(8.0, 4.0));
 	COLOR = vec4(c.rgb * info.y, c.a) * shown;
 }

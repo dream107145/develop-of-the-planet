@@ -188,8 +188,8 @@ func _look() -> String:
 ## Scroll from the whole planet down to single trees, drag, and jump with the small map.
 func _wheel(map: Control) -> String:
 	var world: Node2D = map.world
-	if world.relief.rivers.size() < 20 or world.relief.lakes.is_empty() or world.relief.chunks.size() < 20:
-		return "the planet has no rivers, lakes or plants"
+	if world.relief.rivers.size() < 20 or world.relief.lakes.is_empty() or world.relief.volcanoes.is_empty():
+		return "the planet has no rivers, lakes or volcanoes"
 	for river in world.relief.rivers:
 		if river.to_sea and world.relief.is_land(river.points[-1]):
 			return "a river to the sea ends on land"
@@ -206,6 +206,7 @@ func _wheel(map: Control) -> String:
 		return "the wheel does not zoom in"
 	if map.screen_center(20).distance_to(spot) > 30:
 		return "the place under the mouse moves away while zooming"
+	await until(func(): return world._waiting.is_empty())
 	if not world._trees.values().any(func(t): return t.visible and t.multimesh.instance_count > 0):
 		return "no trees up close"
 	await shot("04_zoomed_in")

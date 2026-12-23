@@ -1,10 +1,18 @@
 extends Control
-## Draws the 17 building types in 2.5D, with their level, work in progress and standstill.
+## Shows the 17 building types in 2.5D, with their level, work in progress and standstill.
+## Nine have pictures, made by scripts/cut_buildings.py from design/buildings. The others are drawn here.
 ## As a control it is one picture for panels; `paint` draws anywhere, for example on the map.
 
 const UI := preload("res://ui.gd")
 const WALL := Color("b9b2a3")
 const DARK := Color("4c545c")
+const PICTURES := {
+	"housing_district": preload("res://art/buildings/housing_district.png"), "farm": preload("res://art/buildings/farm.png"),
+	"water_plant": preload("res://art/buildings/water_plant.png"), "renewable_power": preload("res://art/buildings/renewable_power.png"),
+	"timber_mill": preload("res://art/buildings/timber_mill.png"), "quarry": preload("res://art/buildings/quarry.png"),
+	"iron_mine": preload("res://art/buildings/iron_mine.png"), "machine_factory": preload("res://art/buildings/machine_factory.png"),
+	"education_center": preload("res://art/buildings/education_center.png"),
+}
 const FLAT := 0.62  # how much depth is flattened, as in the server's plot layout
 var type := ""
 var level := 0
@@ -15,6 +23,7 @@ func _init(which: String, at_level := 0, wide := 64.0) -> void:
 	level = at_level
 	custom_minimum_size = Vector2(wide, wide * 0.86)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 
 func _draw() -> void:
@@ -58,6 +67,14 @@ static func _oval(on: CanvasItem, c: Vector2, w: float, color: Color) -> void:
 
 
 static func paint(on: CanvasItem, kind: String, lvl: int, at: Vector2, u: float) -> void:
+	if PICTURES.has(kind):
+		var edge := diamond(at + Vector2(0, u * 0.02), u * 1.04)
+		on.draw_colored_polygon(edge, Color(0, 0, 0, 0.30))
+		on.draw_texture_rect(PICTURES[kind], Rect2(at - Vector2(u / 2, u * 2 / 3), Vector2(u, u)), false)
+		if lvl > 0:  # an upgraded plot has a golden edge in front
+			on.draw_polyline([edge[0], edge[3], edge[2]], UI.GOLD, u * 0.035, true)
+			paint_level(on, at, u, lvl + 1)
+		return
 	var ground := Color("5d6a55") if kind != "farm" else Color("8f9a45")
 	on.draw_colored_polygon(diamond(at + Vector2(0, u * 0.035), u), Color(0, 0, 0, 0.35))
 	on.draw_colored_polygon(diamond(at, u), ground)

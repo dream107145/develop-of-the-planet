@@ -13,6 +13,7 @@ from itertools import combinations, pairwise
 from .errors import RuleError
 
 CELLS = 60  # land cells per country
+SCALE = 4  # V3-024: players see the land this many times wider and higher than it is stored
 HALF_WIDTH, QUARTER = 26, 15  # of a cell; a cell is 2 x HALF_WIDTH wide and rows are 3 x QUARTER apart
 AREA_TOLERANCE = 0.05  # doc 16: usable land within 5%
 SEA, SHALLOWS, GRASS, FOREST, DESERT, HILLS, MOUNTAIN, SNOW = "~-gfdhms"

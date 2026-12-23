@@ -119,7 +119,7 @@ func _arrange() -> void:
 
 
 func focus_country() -> void:
-	_map.focus_on(int(country.slot), 0.92)
+	_map.focus_town(int(country.slot))
 
 
 ## Open an area of the screen, and one of its tabs if given.

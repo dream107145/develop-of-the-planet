@@ -5,6 +5,7 @@ A country has numbered plots; plot 0 is nearest the capital. `Country.plots` map
 built there. The place has no economic effect (decision S2 of the Stage 2 plan).
 """
 
+from bisect import bisect
 from functools import lru_cache
 from itertools import pairwise
 from math import hypot, sqrt
@@ -15,8 +16,8 @@ from .errors import RuleError
 OUTWARDS = "housing_district clinic education_center warehouse transport_terminal".split()
 OUTWARDS += ["water_plant", "renewable_power"]
 FLATTEN = 0.62  # rows are closer together than columns, because the map is seen from an angle
-MARGIN = 17  # map units between a plot and the border
-SIGN = 26  # and between a plot and a deposit sign
+MARGIN = 34  # map units between a plot and the border
+SIGN = 50  # and between a plot and a deposit sign
 
 
 def first_free(w, c) -> int:
@@ -93,9 +94,13 @@ def places(border: tuple, center: tuple, signs: tuple, count: int) -> tuple[tupl
         spots, high, row = [], wide * FLATTEN, 0
         y = min(ys)
         while y < max(ys):
+            near = [e for e in edges if min(e[0][1], e[1][1]) - MARGIN < y < max(e[0][1], e[1][1]) + MARGIN]
+            walls = sorted(
+                (bx - ax) * (y - ay) / (by - ay) + ax for (ax, ay), (bx, by) in near if (ay > y) != (by > y)
+            )
             x = min(xs) + (row % 2) * wide / 2
             while x < max(xs):
-                if _fits(x, y, edges, signs):
+                if bisect(walls, x) % 2 and _fits(x, y, near, signs):
                     spots.append((round(x), round(y)))
                 x += wide
             y, row = y + high, row + 1
@@ -106,15 +111,10 @@ def places(border: tuple, center: tuple, signs: tuple, count: int) -> tuple[tupl
     raise RuleError("CONFLICT", "this land has no room for its plots")
 
 
-def _fits(x: float, y: float, edges: list, signs: tuple) -> bool:
-    inside = False
-    for (ax, ay), (bx, by) in edges:
-        if (ay > y) != (by > y) and x < (bx - ax) * (y - ay) / (by - ay) + ax:
-            inside = not inside
-    if not inside:
-        return False
-    for (ax, ay), (bx, by) in edges:
-        if min(ax, bx) - x > MARGIN or x - max(ax, bx) > MARGIN or min(ay, by) - y > MARGIN:
+def _fits(x: float, y: float, near: list, signs: tuple) -> bool:
+    """Far enough from the border and from deposit signs."""
+    for (ax, ay), (bx, by) in near:
+        if min(ax, bx) - x > MARGIN or x - max(ax, bx) > MARGIN:
             continue
         dx, dy = bx - ax, by - ay
         t = max(0, min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)))

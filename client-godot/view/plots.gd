@@ -5,18 +5,26 @@ signal built(places: Array)
 
 const UI := preload("res://ui.gd")
 const Building := preload("res://view/building.gd")
-const WIDE := 40.0
+const WIDE := 53.0
 var places: Array = []
 var chosen := -1
 var hovered := -1
 var ghost := ""  # a building type while the player is choosing a place for it
+var fit := Callable()  # moves places off the water
+var _given := 0
 var _spots := {}
 var _share := {}
 var _stopped := {}
 
 
+func _init() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+
 func show_state(state: Dictionary) -> void:
-	places = state.plot_places
+	if state.plot_places.hash() != _given:
+		_given = state.plot_places.hash()
+		places = fit.call(state.plot_places, int(state.plots.total)) if fit.is_valid() else state.plot_places.slice(0, int(state.plots.total))
 	_spots = {}
 	_share = {}
 	_stopped = {}

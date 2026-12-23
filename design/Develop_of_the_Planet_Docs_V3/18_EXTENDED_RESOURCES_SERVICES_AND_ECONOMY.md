@@ -42,7 +42,7 @@ Public services require appropriations. Actual delivery/usage determines coverag
 ## 3. Economic integration
 - Inherited 17 types retain costs, staffing, upkeep and recipes in 15. The 47 additions have candidate values in 19/catalogs. Environment weights feed V2 pollution equation: daily change uses utilized positive weights divided by 10,000; negative cleanup only if actual eligible work performed, with bounded natural recovery. No real pollution units.
 - Material, staffing, utility, budget, land and deposit constraints apply before output. Forest and fishing regeneration with explicit caps; ore, stone and fuel stocks finite. Transport terminal fuel only consumed when active.
-- Multi-plot construction reserves a contiguous footprint. 17 core buildings retain one plot each so starter occupancy remains 57/100. New types use 1–4 plots. Every occupied plot counts for the V2 administrative burden.
+- Multi-plot construction reserves a contiguous footprint. 17 core buildings retain one plot each so starter occupancy remains 57 (of 500 since V3-024). New types use 1–4 plots. Every occupied plot counts for the V2 administrative burden.
 - Activate supply chain enabling copper/chemicals/agriculture, then electronics/components, then specialized services and equipment. Enable only recipes with viable input availability and funded demand.
 - Government purchases from enterprise stocks; installs equipment in formation assets; pays daily public resupply and staffing. Every transfer, fee, payroll, refund and repair is ledgered. Defense commitments cannot breach essential reserve policy.
 - Installed, damaged, in-repair and stock equipment are separate states; no double counting. Annexation never creates money or transfers private savings.

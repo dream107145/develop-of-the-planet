@@ -267,7 +267,7 @@ def test_the_ledger_of_each_account_adds_up_every_day(api, land):
 def test_a_player_chooses_the_plot(api, land):
     path, ann = land[0]
     m = ok(api.get(f"{path}/management", headers=ann))
-    assert len(m["on_plots"]) == 57 and len(m["plot_places"]) == 100
+    assert len(m["on_plots"]) == 57 and len(m["plot_places"]) == 650
     p = ok(call(api, "POST", f"{path}/construction/preview", ann, {"type": "farm", "plot": 5}, None))
     assert p["problem"]["message"] == "That plot is already in use."
     assert code(call(api, "POST", f"{path}/projects", ann, FARM | {"plot": 5})) == (409, "CONFLICT")

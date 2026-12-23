@@ -4,18 +4,19 @@ from math import dist
 import pytest
 from app.domain import layout
 from app.domain.errors import RuleError
-from app.domain.geography import generate_map
+from app.domain.geography import SCALE, generate_map
 from app.domain.rules import HOUR
 from app.domain.world import World
 from helpers import give, world
 
 
 @pytest.mark.parametrize("seed", range(6))
-def test_every_country_has_room_for_100_separate_plots(seed):
+def test_every_country_has_room_for_650_separate_plots(seed):
     for s in generate_map(seed, 48, ["forest", "fuel", "iron", "stone"], 3).sites:
-        spots = layout.places(s.border, s.center, tuple(s.deposit_places.values()), 100)
-        assert len(set(spots)) == 100
-        ring = s.border
+        ring = tuple((x * SCALE, y * SCALE) for x, y in s.border)
+        signs = tuple((x * SCALE, y * SCALE) for x, y in s.deposit_places.values())
+        spots = layout.places(ring, (s.center[0] * SCALE, s.center[1] * SCALE), signs, 650)
+        assert len(set(spots)) == 650
         for x, y in spots:
             crossings = sum(
                 (a[1] > y) != (b[1] > y) and x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]
@@ -23,7 +24,7 @@ def test_every_country_has_room_for_100_separate_plots(seed):
             )
             assert crossings % 2 == 1
         nearest = min(dist(a, b) for n, a in enumerate(spots) for b in spots[:n])
-        assert nearest >= 20, nearest
+        assert nearest >= 40, nearest
 
 
 def test_starting_country_stands_on_57_plots():
@@ -52,7 +53,7 @@ def test_a_plot_follows_its_building_from_start_to_upgrade():
     w.check()
 
 
-@pytest.mark.parametrize("plot", [0, 56, 100, -1])
+@pytest.mark.parametrize("plot", [0, 56, 500, -1])
 def test_plots_that_cannot_be_built_on(plot):
     w = world()
     before = w.state_hash

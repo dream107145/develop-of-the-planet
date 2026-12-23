@@ -1,9 +1,12 @@
 extends Node2D
 ## The planet's sea, land, rivers and plants in map units. The server's map says what lies where; `Relief` adds the natural detail.
 
+signal shown_again  # the plants must be asked for once more
+
 const Relief := preload("res://view/relief.gd")
 const CLOSE := 96.0  # map units along one square of small plants
-const FAR_TREES := 0.42  # from this zoom on, trees are drawn one by one
+const CLOSE_UP := Vector2i(2048, 1280)  # pixels of the relief of the part in view
+const FAR_TREES := 0.5  # from this zoom on, trees are drawn one by one
 const NEAR_GRASS := 3.0
 var data := {}
 var relief: Relief
@@ -18,6 +21,11 @@ var still := false:
 			m.set_shader_parameter("moving", 0.0 if on else 1.0)
 var _moving: Array[ShaderMaterial] = []
 var _water: ShaderMaterial
+var _look: ShaderMaterial
+var _painter: ColorRect
+var _port: SubViewport
+var _close := Rect2()
+var _waiting := {}
 var _tree_look: ShaderMaterial
 var _grass_look: ShaderMaterial
 var _trees := {}  # chunk -> MultiMeshInstance2D
@@ -39,7 +47,7 @@ func _init(map: Dictionary) -> void:
 			box = box.expand(p)
 		bounds.append(box)
 		var few := PackedVector2Array()
-		for k in range(0, ring.size(), 4):
+		for k in range(0, ring.size(), 8):
 			few.append(ring[k])
 		rough.append(few)
 		land = box if n == 0 else land.merge(box)
@@ -51,7 +59,10 @@ func _init(map: Dictionary) -> void:
 	sea.material = _material("sea", {"near_land": relief.near, "coast": relief.coast, "extent": extent})
 	add_child(sea)
 	_moving.append(sea.material)
-	var look := _material("land", {"relief": relief.ground, "coast": relief.coast, "extent": extent})
+	var look := _material("land", {"relief": relief.ground, "coast": relief.coast, "extent": extent, "climate": relief.climate,
+		"banks": relief.banks, "volcanoes": relief.eight()})
+	_look = look
+	_moving.append(look)
 	for n in borders.size():
 		var part := area(n)
 		part.material = look
@@ -189,16 +200,17 @@ func build_on(places: Array) -> void:
 	var before := _built
 	_built = {}
 	for p in places:
-		for y in range(-2, 2):
-			for x in range(-2, 2):
-				if absi(2 * x + 1) + absi(2 * y + 1) < 6:
-					_built[Vector2i(p / 10.0) + Vector2i(x, y) + Vector2i(int(fposmod(p.x, 10) > 5), int(fposmod(p.y, 10) > 5))] = true
+		for y in range(-3, 4):
+			for x in range(-4, 5):
+				if absf(x) / 4.2 + absf(y) / 3.2 < 1:
+					_built[Vector2i(p / 10.0) + Vector2i(x, y)] = true
 	if before.hash() == _built.hash():
 		return
 	for list in [_trees, _grass]:
 		for key in list:
 			list[key].free()
 		list.clear()
+	shown_again.emit()
 
 
 ## Show the detail that fits the part of the planet in view.
@@ -206,14 +218,23 @@ func show_part(view: Rect2, zoom: float) -> void:
 	if _water == null:
 		return
 	_water.set_shader_parameter("zoom", zoom)
+	_paint_close(view, zoom)
 	var trees := smoothstep(FAR_TREES, FAR_TREES * 1.5, zoom)
 	_tree_look.set_shader_parameter("shown", trees)
-	for chunk in relief.chunks:
-		var seen := trees > 0 and view.grow(10).intersects(Rect2(Vector2(chunk) * Relief.CHUNK, Vector2.ONE * Relief.CHUNK))
-		if seen and not _trees.has(chunk):
-			_trees[chunk] = _grow(relief.chunks[chunk], _tree_look, false)
-		if _trees.has(chunk):
-			_trees[chunk].visible = seen
+	var area_ := view.grow(10)
+	var first := Vector2i((area_.position / Relief.CHUNK).floor())
+	var some := Rect2i(first, Vector2i((area_.end / Relief.CHUNK).floor()) - first + Vector2i.ONE) if trees > 0 else Rect2i()
+	for chunk in _trees.keys():
+		if not some.grow(1).has_point(chunk):
+			_trees[chunk].queue_free()
+			_trees.erase(chunk)
+	_waiting.clear()
+	if trees > 0:
+		for y in range(some.position.y, some.end.y):
+			for x in range(some.position.x, some.end.x):
+				if not _trees.has(Vector2i(x, y)):
+					_waiting[Vector2i(x, y)] = true
+					relief.ask(Vector2i(x, y))
 	_grass_look.set_shader_parameter("shown", smoothstep(NEAR_GRASS, NEAR_GRASS * 1.35, zoom))
 	_grass_wanted.clear()
 	var low := Vector2i((view.position / CLOSE).floor())
@@ -230,7 +251,47 @@ func show_part(view: Rect2, zoom: float) -> void:
 					_grass_wanted.append(Vector2i(x, y))
 
 
+## Paint the relief of the part in view again when the view leaves it or needs a finer one.
+func _paint_close(view: Rect2, zoom: float) -> void:
+	if zoom < 0.13 or not is_inside_tree():
+		if _close.size.x:
+			_close = Rect2()
+			_look.set_shader_parameter("close_span", Vector2.ZERO)
+		return
+	if _close.encloses(view) and _close.size.x < view.size.x * 2.2:
+		return
+	if _port == null:
+		_painter = relief.painter(Vector2(CLOSE_UP))
+		_painter.material.set_shader_parameter("fine", 3)
+		_port = SubViewport.new()
+		_port.size = CLOSE_UP
+		_port.use_hdr_2d = true
+		_port.transparent_bg = true
+		_port.disable_3d = true
+		_port.add_child(_painter)
+		add_child(_port)
+		_look.set_shader_parameter("close_up", _port.get_texture())
+	var wide := maxf(view.size.x * 1.3, view.size.y * 1.3 * CLOSE_UP.x / CLOSE_UP.y)
+	var span := Vector2(wide, wide * CLOSE_UP.y / CLOSE_UP.x)
+	_close = Rect2(view.get_center() - span / 2, span)
+	_painter.material.set_shader_parameter("from", _close.position)
+	_painter.material.set_shader_parameter("span", span)
+	_look.set_shader_parameter("close_from", _close.position)
+	_look.set_shader_parameter("close_span", span)
+	_port.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
 func _process(_delta: float) -> void:
+	var made := 0
+	for chunk in _waiting.keys():
+		if made < 4 and relief.answer(chunk):
+			_waiting.erase(chunk)
+			_trees[chunk] = _grow(relief.chunks[chunk], _tree_look, false)
+			made += 1
+	if relief and relief.chunks.size() > 300 and _waiting.is_empty():
+		for chunk in relief.chunks.keys():
+			if not _trees.has(chunk):
+				relief.chunks.erase(chunk)
 	if _grass_wanted:  # one square a frame keeps the movement smooth
 		var square: Vector2i = _grass_wanted.pop_front()
 		_grass[square] = _grow(relief.small_plants(square, CLOSE), _grass_look, true)
@@ -244,7 +305,7 @@ static func bake(map: Dictionary, host: Node) -> ImageTexture:
 	port.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var world = load("res://view/world.gd").new(map)
 	world.scale = Vector2.ONE * port.size.x / map.width
-	world.show_part(Rect2(0, 0, map.width, map.height), 0.3)
+	world.show_part(Rect2(0, 0, map.width, map.height), 0.1)
 	port.add_child(world)
 	host.add_child(port)
 	await RenderingServer.frame_post_draw

@@ -66,6 +66,7 @@ func _init(map: Dictionary) -> void:
 		else:
 			_place())
 	mouse_exited.connect(func(): _hover(-1))
+	world.shown_again.connect(_place)
 	focus_entered.connect(_labels.queue_redraw)
 	focus_exited.connect(_labels.queue_redraw)
 
@@ -74,6 +75,7 @@ func _init(map: Dictionary) -> void:
 func set_plots(node: Node2D) -> void:
 	plots = node
 	world.add_child(plots)
+	plots.fit = world.relief.fit if world.relief else Callable()
 	plots.built.connect(world.build_on)
 	if plots.places:
 		plots.built.emit(plots._spots.keys().map(plots.place))
@@ -102,7 +104,7 @@ func _open() -> Rect2:
 
 func _least() -> float:
 	var free := _open().size
-	var all := world.land.grow(90).size
+	var all := world.land.grow(300).size
 	return minf(free.x / all.x, free.y / all.y)
 
 
@@ -119,7 +121,7 @@ func go_to(place: Vector2) -> void:
 func _place() -> void:
 	_zoom = clampf(_zoom, _least(), CLOSEST)
 	var half := _open().size / _zoom / 2  # the sea outside the outermost coasts needs no more than a margin
-	var room := world.land.grow(90)
+	var room := world.land.grow(300)
 	for axis in 2:
 		if room.size[axis] <= half[axis] * 2:
 			_center[axis] = room.get_center()[axis]
@@ -128,7 +130,7 @@ func _place() -> void:
 	world.scale = Vector2.ONE * _zoom
 	world.position = _open().get_center() - _center * _zoom
 	world.show_part(Rect2(-world.position / _zoom, size / _zoom), _zoom)
-	_tints.modulate.a = lerpf(1.0, 0.0, smoothstep(0.35, 1.3, _zoom))  # close up, the land itself matters
+	_tints.modulate.a = lerpf(1.0, 0.0, smoothstep(0.09, 0.32, _zoom))  # close up, the land itself matters
 	_redraw()
 	moved.emit()
 
@@ -190,6 +192,11 @@ func focus_on(slot: int, share := 0.6, others: Array = []) -> void:
 	_glide(func():
 		var free := _open().size * share
 		return [area.get_center(), minf(free.x / area.size.x, free.y / area.size.y)])
+
+
+## The capital and the buildings around it.
+func focus_town(slot: int, zoom := 1.25) -> void:
+	_glide(func(): return [Vector2(world.data.regions[slot].center[0], world.data.regions[slot].center[1]), zoom])
 
 
 func zoom_by(factor: float, at := Vector2.INF) -> void:
@@ -270,7 +277,7 @@ func _gui_input(event: InputEvent) -> void:
 					_glide_on = Vector2.ZERO  # the hand had stopped before letting go
 			accept_event()
 		elif event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-			var by := pow(1.32, event.factor if event.factor else 1.0)
+			var by := pow(1.45, event.factor if event.factor else 1.0)
 			zoom_by(by if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1 / by, event.position)
 			accept_event()
 	elif event is InputEventMagnifyGesture:
@@ -321,7 +328,7 @@ func _draw_marks() -> void:
 		return
 	var px := 1.0 / _zoom
 	var seen := Rect2(-world.position / _zoom, size / _zoom)
-	var lines := world.rough if _zoom < 0.8 else world.borders
+	var lines := world.rough if _zoom < 0.25 else world.borders
 	for n in world.borders.size():
 		if seen.intersects(world.bounds[n]):
 			_marks.draw_polyline(lines[n], Color(0.04, 0.07, 0.07, 0.42), 4.2 * px, true)
@@ -365,11 +372,11 @@ func _draw_labels() -> void:
 		var at := screen_center(c.slot)
 		if not Rect2(Vector2.ZERO, size).grow(80).has_point(at):
 			continue
-		if c.slot == mine and plots and _zoom > 0.7:
+		if c.slot == mine and plots and _zoom > 0.25:
 			continue  # the top bar names this country, and its buildings need the space
 		var big: bool = c.slot in [selected, mine]
 		var text: String = c.country.name if c.claimed else c.land_name
-		var points := 19 if big else 13 if _zoom < 0.27 else 16
+		var points := 19 if big else 13 if _zoom < 0.068 else 16
 		var high := 0.0
 		if c.claimed:
 			var w := 34.0 if big else 27.0
@@ -381,7 +388,7 @@ func _draw_labels() -> void:
 		if c.claimed and c.country.computer:
 			_labels.draw_string_outline(font, spot + Vector2(0, 14), "Computer", HORIZONTAL_ALIGNMENT_CENTER, 220, 12, 4, Color(0.02, 0.05, 0.08, 0.9))
 			_labels.draw_string(font, spot + Vector2(0, 14), "Computer", HORIZONTAL_ALIGNMENT_CENTER, 220, 12, Color("c9d3df"))
-		if resources and (_zoom > 0.42 or c.slot == selected):
+		if resources and (_zoom > 0.105 or c.slot == selected):
 			var places: Dictionary = world.data.regions[c.slot].deposit_places
 			for kind in places:
 				mark(_labels, kind, world.position + Vector2(places[kind][0], places[kind][1]) * _zoom, 11.0)

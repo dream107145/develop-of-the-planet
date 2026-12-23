@@ -1,6 +1,6 @@
 {
- "rules": "v3-stage4-1",
- "rules_hash": "65ee5cffce0d",
+ "rules": "v3-stage4-2",
+ "rules_hash": "e1a9e3945adf",
  "seeds": 30,
  "starts_ok": 100.0,
  "solvent30": 100.0,
@@ -107,8 +107,8 @@
   "balanced": {
    "n": 288,
    "ndi": 84.5,
-   "profit_c": 621661,
-   "gdp_c": 4.64,
+   "profit_c": 622521,
+   "gdp_c": 4.63,
    "stage3": 100,
    "solvent": 100.0,
    "covered": 100.0,
@@ -146,7 +146,7 @@
    "covered": 100.0,
    "gov_m": 120.9,
    "firm_m": 48.4,
-   "gov_day_k": 117,
+   "gov_day_k": 118,
    "home_day_k": -225,
    "tax": 24.0,
    "health": 100.0,
@@ -314,8 +314,8 @@
     "arrived_lots": 0
    },
    "medicine": {
-    "wanted_lots": 1488972,
-    "arrived_lots": 301546
+    "wanted_lots": 1489072,
+    "arrived_lots": 301646
    }
   }
  },
@@ -750,7 +750,7 @@
   "85": {
    "clinic_supply": 100.0,
    "countries_short": 0.0,
-   "profit_c": 661964
+   "profit_c": 661191
   },
   "86": {
    "clinic_supply": 100.0,
@@ -765,7 +765,7 @@
   "88": {
    "clinic_supply": 100.0,
    "countries_short": 0.0,
-   "profit_c": 613334
+   "profit_c": 611211
   },
   "89": {
    "clinic_supply": 100.0,
@@ -798,14 +798,14 @@
    "cement": 6025
   },
   "90": {
-   "timber": 619509,
-   "stone": 93007,
-   "fuel": 74026,
-   "medicine": 23095,
-   "iron_ore": 21159,
-   "steel": 6562,
+   "timber": 619681,
+   "stone": 92814,
+   "fuel": 74116,
+   "medicine": 23196,
+   "iron_ore": 21158,
+   "steel": 6512,
    "cement": 1915,
-   "machinery": 765
+   "machinery": 757
   }
  },
  "offline": {
@@ -1156,15 +1156,15 @@
  },
  "contractor": {
   "0%": {
-   "gov": 104.1,
-   "firm": 78.1,
-   "home": 37.7,
+   "gov": 104.0,
+   "firm": 77.8,
+   "home": 37.9,
    "solvent": 100.0
   },
   "50%": {
    "gov": 113.2,
-   "firm": 58.6,
-   "home": 46.0,
+   "firm": 58.7,
+   "home": 45.9,
    "solvent": 100.0
   },
   "100%": {

@@ -5,6 +5,7 @@ import json
 from uuid import UUID
 
 from app.domain import construction, diagnosis, economy, layout, market
+from app.domain.geography import SCALE
 from app.domain.rules import DAY, HOUR, LOT, PPM
 from app.repositories.planets import latest
 from app.services import autopilot, goals, trade
@@ -31,10 +32,12 @@ async def management(conn, user_id: UUID, charter_id: UUID) -> dict:
            FROM charters WHERE id = $1""",
         charter_id,
     )
-    border = tuple(tuple(p) for p in json.loads(land["border"])["coordinates"][0])
-    signs = tuple(tuple(p) for p in json.loads(land["deposit_places"]).values())
+    border = tuple((x * SCALE, y * SCALE) for x, y in json.loads(land["border"])["coordinates"][0])
+    signs = tuple((x * SCALE, y * SCALE) for x, y in json.loads(land["deposit_places"]).values())
+    center = (land["x"] * SCALE, land["y"] * SCALE)
+    # More places than plots: the client leaves out those that its rivers and lakes cover.
     # Slow the first time for each country, so it must not hold up the other players.
-    spots = await asyncio.to_thread(layout.places, border, (land["x"], land["y"]), signs, w.rules.plots)
+    spots = await asyncio.to_thread(layout.places, border, center, signs, w.rules.plots * 13 // 10)
     names = await trade.partners(conn, planet_id)
     state = describe(w, c)
     return state | {

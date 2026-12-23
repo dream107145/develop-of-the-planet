@@ -17,7 +17,7 @@ LOT = 1000
 
 @dataclass(frozen=True)
 class Rules:
-    version: str = "v3-stage4-1"
+    version: str = "v3-stage4-2"
 
     # --- SPEC: charter, doc 15 section 3
     population: int = 1_000_000
@@ -52,7 +52,7 @@ class Rules:
     reserve_share: int = 100_000  # planetary reserve as a share of all charter money
     admin_posts: int = 14_000
     public_contract: int = 10_000 * C  # per day
-    plots: int = 100
+    plots: int = 500  # V3-024; doc 15 started with 100
     deposit_types: int = 3  # of the four, per location
 
     # --- SPEC: daily economy, docs 02 and 15

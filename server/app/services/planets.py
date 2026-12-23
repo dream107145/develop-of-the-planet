@@ -7,7 +7,7 @@ from app.content import load_catalog
 from app.domain import agents
 from app.domain.agents import STRATEGIES
 from app.domain.errors import RuleError
-from app.domain.geography import EXTRACTORS, Site, generate_map
+from app.domain.geography import EXTRACTORS, SCALE, Site, generate_map
 from app.domain.market import ring_distance
 from app.domain.rules import C, Rules
 from app.repositories.planet_store import PlanetStore
@@ -173,14 +173,18 @@ async def planet_map(conn, planet_id) -> dict:
         planet_id,
     )
     return {
-        **{k: row[k] for k in ("planet_id", "width", "height", "columns", "rows", "terrain", "elevation")},
+        **{k: row[k] for k in ("planet_id", "columns", "rows", "terrain", "elevation")},
+        "width": row["width"] * SCALE,
+        "height": row["height"] * SCALE,
         "regions": [
             {
                 "slot": r["slot"],
                 "neighbors": r["neighbors"],
-                "center": [r["x"], r["y"]],
-                "deposit_places": json.loads(r["deposit_places"]),
-                "border": [v for point in json.loads(r["border"])["coordinates"][0] for v in point],
+                "center": [r["x"] * SCALE, r["y"] * SCALE],
+                "deposit_places": {
+                    k: [v * SCALE for v in place] for k, place in json.loads(r["deposit_places"]).items()
+                },
+                "border": [v * SCALE for point in json.loads(r["border"])["coordinates"][0] for v in point],
             }
             for r in regions
         ],
