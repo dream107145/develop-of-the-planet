@@ -36,7 +36,7 @@ static func make_theme() -> Theme:
 	t.default_font_size = 17
 	t.set_color("font_color", "Label", TEXT)
 	for v in [["Title", serif, 40, GOLD], ["Heading", serif, 25, GOLD], ["Section", strong, 15, GOLD],
-			["Strong", strong, 17, TEXT], ["Big", strong, 23, TEXT], ["Muted", plain, 15, MUTED], ["Error", plain, 16, BAD]]:
+			["Strong", strong, 17, TEXT], ["Big", strong, 23, TEXT], ["Muted", plain, 15, MUTED], ["Error", plain, 16, BAD], ["Warn", plain, 16, WARN]]:
 		t.set_type_variation(v[0], "Label")
 		t.set_font("font", v[0], v[1])
 		t.set_font_size("font_size", v[0], v[2])

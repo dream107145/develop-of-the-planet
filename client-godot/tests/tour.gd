@@ -15,7 +15,7 @@ func _ready() -> void:
 	app.api.server = given[0]
 	add_child(app)
 	var steps := FileAccess.open(out + "/steps.txt", FileAccess.WRITE)
-	for step in [_menu, _register, _planets, _look, _beaten, _found, _dashboard, _restart, _live, _large_text, _come_back]:
+	for step in [_menu, _register, _planets, _look, _beaten, _found, _dashboard, _build, _upgrade, _restart, _live, _large_text, _come_back]:
 		var problem: String = await step.call()
 		steps.store_line("%s: %s" % [step.get_method(), problem if problem else "ok"])
 		steps.flush()
@@ -159,18 +159,96 @@ func _dashboard() -> String:
 	for word in ["60,000,000 C", "40,000,000 C", "3.0 days", "Northhaven", "Port Haven", "1,000,000"]:
 		if not word in text():
 			return "missing on the dashboard: " + word
+	var side: Rect2 = app.screen._side.get_global_rect()
+	if side.size.x < 400 or not app.get_global_rect().encloses(side):
+		return "the panel is not on the screen"
 	await shot("08_overview")
-	for tab in ["Money", "Goods", "Buildings"]:
-		await press(tab)
-		await shot("08_" + tab.to_lower())
-	await press("Overview")
 	return "" if await until(func(): return app.api.live) else "no live connection"
+
+
+func click_plot(n: int) -> void:
+	var map: Control = app.screen._map
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.position = map.world.position + app.screen.plots.place(n) * map._zoom
+	for down in [true, false]:
+		click.pressed = down
+		map._gui_input(click)
+
+
+## Choose, preview, place, confirm, watch progress, cancel.
+func _build() -> String:
+	await press("Nav_Build")
+	await shot("12_catalog")
+	if not find("Pick_quarry").disabled or not "Needs civilization stage 2" in text():
+		return "a locked building does not say why"
+	await press("Pick_farm")
+	if not await until(func(): return find("Confirm") != null and not find("Confirm").disabled):
+		return "no price for a farm"
+	click_plot(80)
+	if not await until(func(): return "Plot 81" in text() and find("Confirm") != null):
+		return "a click on the map does not choose the plot"
+	if not app.screen._side.get_global_rect().encloses(find("Confirm").get_global_rect()):
+		return "the button to build is hidden"
+	await shot("13_placement")
+	await press("Confirm")
+	if not await until(func(): return "0 of 4 hours" in text()):
+		return "the project is not shown"
+	if app.screen.state.money_minor.companies != 5880000000.0:
+		return "the farm did not cost 1,200,000 C"
+	await press("Catalog")
+	await press("Pick_clinic")
+	await press("Confirm")
+	if not await until(func(): return "paid" in text() or "0 of 6 hours" in text()):
+		return "the clinic is not shown"
+	if not await ask("pass_time", "2") or not await until(func(): return "2 of 4 hours" in text()):
+		return "progress does not follow the clock"
+	await shot("14_projects")
+	var clinic := int(app.screen.state.projects[1].id)
+	await press("Cancel%d" % clinic)
+	await press("Cancel%d" % clinic)
+	if not await until(func(): return app.screen.state.projects.size() == 1):
+		return "cancelling did not work"
+	if app.screen.plots.spot(80).level != -1:
+		return "the farm is not on its plot"
+	return ""
+
+
+## An upgrade must be visible on the map (exit gate). Stage 3 is set by the test; reaching it takes days.
+func _upgrade() -> String:
+	click_plot(0)
+	if not await until(func(): return "Upgrades to level 2 open at civilization stage 3" in text()):
+		return "a locked upgrade does not say why"
+	await ask("stage_three")
+	await ask("pass_time", "2")
+	if not await until(func(): return app.screen.plots.spot(80).get("level") == 0.0 and app.screen.state.stage == 3):
+		return "the farm was not finished"
+	click_plot(80)
+	if not await until(func(): return find("Upgrade") != null and not find("Upgrade").disabled):
+		return "no upgrade is offered"
+	await shot("15_building")
+	await press("Upgrade")
+	if not await until(func(): return app.screen.plots.spot(80).project != null):
+		return "the upgrade did not start"
+	await shot("15_upgrading")
+	await ask("pass_time", "1")
+	if not await until(func(): return app.screen.plots.spot(80).level == 1.0 and "Level 2, on plot 81" in text()):
+		return "the upgrade is not visible"
+	await shot("15_upgraded")
+	await press("Staff50")
+	if not await until(func(): return "You set staffing to 50%" in text()):
+		return "staffing did not change"
+	await shot("15_staffing")
+	await press("Staff100")
+	await until(func(): return not "You set staffing" in text())
+	await press("Nav_Overview")
+	return ""
 
 
 func _restart() -> String:
 	if not await ask("stop_server") or not await until(func(): return not app.api.live and not app._online, 40):
 		return "a stopped server was not noticed"
-	if not "120,000,000 C" in text():
+	if not "Northhaven" in text() or not "WHAT NEEDS ATTENTION" in text():
 		return "the last known numbers disappeared"
 	await shot("08_offline")
 	if not await ask("start_server") or not await until(func(): return app.api.live and app._online, 40):
@@ -181,8 +259,10 @@ func _restart() -> String:
 func _large_text() -> String:
 	app.text_size = 1.3
 	app.save_settings()
-	await press("Overview")
+	await press("Nav_Overview")
 	await shot("11_large_overview")
+	await press("Nav_Build")
+	await shot("11_large_build")
 	app.go("settings")
 	await shot("11_large_settings")
 	app.text_size = 1.0
@@ -200,13 +280,13 @@ func ask(what: String, detail := "") -> bool:
 
 ## The planet's clock moves on by 80 hours; the open screen must follow by itself.
 func _live() -> String:
-	if not await ask("pass_time"):
+	if not await ask("pass_time", "80"):
 		return "time did not move"
 	if not await until(func(): return app.screen.data.planet.day >= 4, 60):
 		return "the dashboard did not follow the planet"
 	await shot("09_after_days")
-	await press("Money")
-	await shot("09_money")
+	await press("Trends")
+	await shot("09_trends")
 	return ""
 
 

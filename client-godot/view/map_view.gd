@@ -2,6 +2,7 @@ extends Control
 ## The interactive map: drag to move, wheel or +/- to zoom, click or arrow keys to choose a country.
 
 signal chosen(slot: int)
+signal plot_chosen(plot: int)
 
 const UI := preload("res://ui.gd")
 const Flag := preload("res://view/flag.gd")
@@ -15,6 +16,7 @@ var hovered := -1
 var resources := true
 var inset := Vector4.ZERO  # left, top, right, bottom space covered by panels
 var still := false
+var plots: Node2D  # one country's buildings, if they are shown
 var _zoom := 0.0
 var _center := Vector2.ZERO
 var _marks := Node2D.new()
@@ -48,6 +50,12 @@ func _init(map: Dictionary) -> void:
 	mouse_exited.connect(func(): _hover(-1))
 	focus_entered.connect(_labels.queue_redraw)
 	focus_exited.connect(_labels.queue_redraw)
+
+
+## Show the buildings of `mine`. They can then be clicked.
+func set_plots(node: Node2D) -> void:
+	plots = node
+	world.add_child(plots)
 
 
 func show_countries(list: Array) -> void:
@@ -140,6 +148,10 @@ func slot_at(place: Vector2) -> int:
 	return -1
 
 
+func plot_at(place: Vector2) -> int:
+	return plots.at((place - world.position) / _zoom) if plots else -1
+
+
 func screen_center(slot: int) -> Vector2:
 	var c: Array = world.data.regions[slot].center
 	return world.position + Vector2(c[0], c[1]) * _zoom
@@ -160,8 +172,11 @@ func _gui_input(event: InputEvent) -> void:
 				grab_focus()
 			else:
 				if not _dragged and _press != Vector2.INF:
+					var plot := plot_at(event.position)
 					var slot := slot_at(event.position)
-					if slot >= 0:
+					if plot >= 0:
+						plot_chosen.emit(plot)
+					elif slot >= 0:
 						chosen.emit(slot)
 				_press = Vector2.INF
 			accept_event()
@@ -176,6 +191,8 @@ func _gui_input(event: InputEvent) -> void:
 				_aim(_center - event.relative / _zoom, _zoom)
 		else:
 			_hover(slot_at(event.position))
+			if plots:
+				plots.hover(plot_at(event.position))
 	elif event is InputEventKey and event.pressed:
 		var way: Vector2 = {KEY_LEFT: Vector2.LEFT, KEY_RIGHT: Vector2.RIGHT, KEY_UP: Vector2.UP, KEY_DOWN: Vector2.DOWN}.get(event.keycode, Vector2.ZERO)
 		if way != Vector2.ZERO:
@@ -232,6 +249,8 @@ func _draw_labels() -> void:
 		var at := screen_center(c.slot)
 		if not Rect2(Vector2.ZERO, size).grow(80).has_point(at):
 			continue
+		if c.slot == mine and plots and _zoom > 0.7:
+			continue  # the top bar names this country, and its buildings need the space
 		var big: bool = c.slot in [selected, mine]
 		var text: String = c.country.name if c.claimed else c.land_name
 		var points := 19 if big else 15

@@ -70,7 +70,9 @@ def test_first_visit_from_sign_up_to_a_running_country(api, make_players, tmp_pa
         elif what == "start_server":
             start(server, logs[0])
         elif what == "pass_time":
-            api.sql("UPDATE planets SET started_at = started_at - interval '80 hours'")
+            api.sql(f"UPDATE planets SET started_at = started_at - interval '{int(detail)} hours'")
+        elif what == "stage_three":
+            api.sql("UPDATE countries SET stage = 3 WHERE plots ? '80'")
 
     try:
         start(server, logs[0])
@@ -92,7 +94,7 @@ def test_first_visit_from_sign_up_to_a_running_country(api, make_players, tmp_pa
             address,
             str(pictures),
         ]
-        client, end = start(tour, logs[2]), time.monotonic() + 170
+        client, end = start(tour, logs[2]), time.monotonic() + 280
         request = pictures / "ask"
         while client.poll() is None and time.monotonic() < end:
             if request.exists() and (asked := request.read_text()).endswith("\n"):
