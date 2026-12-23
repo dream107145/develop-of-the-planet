@@ -10,12 +10,16 @@ from .state import Order, Shipment
 RESERVE = "reserve"
 
 
+def ring_distance(a: int, b: int) -> int:
+    gap = abs(a - b) % 19
+    return 1 + min(gap, 19 - gap)
+
+
 def distance(w, a: str, b: str) -> int:
     """Hubs between two countries, 1 to 10, on a ring. The planetary reserve is 5 from everyone."""
     if RESERVE in (a, b):
         return 5
-    gap = abs(w.countries[a].position - w.countries[b].position) % 19
-    return 1 + min(gap, 19 - gap)
+    return ring_distance(w.countries[a].position, w.countries[b].position)
 
 
 def _goods_actor(cid: str, actor: str) -> str:

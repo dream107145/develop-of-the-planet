@@ -4,24 +4,11 @@ import random
 
 from app.content import load_catalog
 from app.domain.errors import RuleError
+from app.domain.geography import location
 from app.domain.rules import DAY, HOUR, PPM, Rules
 from app.domain.world import World
 
 from .agents import Agent
-
-EXTRACTORS = ("timber_mill", "quarry", "iron_mine", "fuel_works")
-PROFILES = {  # per mille quality inside doc 15 limits; starter farms always cover their needs
-    "plains": {"farm": (1100, 1200), "timber_mill": (900, 1050), "*": (800, 950)},
-    "mountain": {"farm": (1000, 1050), "timber_mill": (800, 950), "*": (1050, 1200)},
-    "coast": {"farm": (1000, 1100), "timber_mill": (1050, 1200), "*": (900, 1050)},
-}
-
-
-def location(rng: random.Random, profile: str) -> dict[str, int]:
-    table = PROFILES[profile]
-    quality = {b: rng.randint(*table.get(b, table["*"])) for b in ("farm", *EXTRACTORS)}
-    quality["renewable_power"] = rng.randint(900, 1200)
-    return quality
 
 
 class Planet:

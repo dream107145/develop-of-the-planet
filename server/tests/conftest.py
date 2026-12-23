@@ -63,34 +63,49 @@ def database_server():
             subprocess.run([*control, "-m", "immediate", "stop"], **quiet)
 
 
+async def _admin(server: str, *commands: str) -> None:
+    conn = await asyncpg.connect(server + "postgres")
+    try:
+        for sql in commands:
+            await conn.execute(sql)
+    finally:
+        await conn.close()
+
+
+def _database(server: str, template: str):
+    name = f"test_{uuid.uuid4().hex}"
+    asyncio.run(_admin(server, f"CREATE DATABASE {name} TEMPLATE {template}"))
+    yield server + name
+    asyncio.run(_admin(server, f"DROP DATABASE {name} WITH (FORCE)"))
+
+
 @pytest.fixture
 def database_url(database_server):
     """A new, empty database for one test."""
-    name = f"test_{uuid.uuid4().hex}"
-
-    async def admin(sql):
-        conn = await asyncpg.connect(database_server + "postgres")
-        try:
-            await conn.execute(sql)
-        finally:
-            await conn.close()
-
-    asyncio.run(admin(f"CREATE DATABASE {name} TEMPLATE template0"))
-    yield database_server + name
-    asyncio.run(admin(f"DROP DATABASE {name} WITH (FORCE)"))
+    yield from _database(database_server, "template0")
 
 
-@pytest.fixture
-def migrated_url(database_url):
+@pytest.fixture(scope="session")
+def template(database_server):
+    """A migrated database that tests copy, which is much faster than migrating every time."""
     from app.migrate import migrate, read_migrations
 
-    async def go():
-        conn = await asyncpg.connect(database_url)
+    name = f"template_{uuid.uuid4().hex}"
+
+    async def prepare():
+        await _admin(database_server, f"CREATE DATABASE {name} TEMPLATE template0")
+        conn = await asyncpg.connect(database_server + name)
         await migrate(conn, read_migrations())
         await conn.close()
 
-    asyncio.run(go())
-    return database_url
+    asyncio.run(prepare())
+    yield name
+    asyncio.run(_admin(database_server, f"DROP DATABASE {name} WITH (FORCE)"))
+
+
+@pytest.fixture
+def migrated_url(database_server, template):
+    yield from _database(database_server, template)
 
 
 @pytest.fixture

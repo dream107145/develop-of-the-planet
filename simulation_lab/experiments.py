@@ -12,11 +12,12 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from statistics import median
 
+from app.domain.geography import PROFILES
 from app.domain.rules import DAY, LOT, PPM, Rules
 
 from .agents import STRATEGIES
 from .metrics import ndi
-from .planet import PROFILES, Planet
+from .planet import Planet
 
 NEEDS = ("food", "water", "power", "shelter")
 OUT = Path(__file__).parent / "reports"

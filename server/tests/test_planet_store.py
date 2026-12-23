@@ -11,7 +11,6 @@ import pytest
 from app.content import load_catalog
 from app.domain.errors import RuleError
 from app.domain.rules import HOUR, LOT, PPM, C, Rules
-from app.migrate import migrate, read_migrations
 from app.repositories.planet_store import PlanetStore, SaveConflict
 
 from simulation_lab.experiments import plan
@@ -21,21 +20,20 @@ CATALOG = load_catalog()
 
 
 @pytest.fixture
-def db(database_url):
+def db(migrated_url):
     """Run a test's coroutine with a migrated database."""
 
     def run(work):
         async def go():
-            conn = await asyncpg.connect(database_url)
+            conn = await asyncpg.connect(migrated_url)
             try:
-                await migrate(conn, read_migrations())
                 return await work(conn)
             finally:
                 await conn.close()
 
         return asyncio.run(go())
 
-    run.url = database_url
+    run.url = migrated_url
     return run
 
 
@@ -122,7 +120,7 @@ def test_scripted_players_cannot_tell_that_the_world_is_reloaded(db):
 
 
 def test_killing_the_worker_gives_the_same_final_state(db):
-    hours = 60
+    hours = 480
 
     async def prepare(conn):
         store = await busy_planet(conn)

@@ -33,7 +33,7 @@ Godot 4 client  →  FastAPI server  →  PostgreSQL + PostGIS
 
 ## 3. Milestones
 
-**Progress:** F0, F1 and F2 are done. CI has not run yet, because nothing has been pushed to GitHub.
+**Progress:** F0 to F3 are done. CI has not run yet, because nothing has been pushed to GitHub.
 
 | # | Milestone | Done when |
 |---|---|---|
@@ -95,7 +95,7 @@ The owner accepted all four recommendations.
 ## 7. Main risks
 
 - **Database speed.** The engine takes milliseconds per country-day in memory, but saving is slower. First measurement (F1): one hour of a 48-country planet takes about 0.15 seconds to simulate and save. F5 measures it again with live clients.
-- **Map quality.** A generated map can look dull or unfair. F3 produces images of several seeds for the owner to choose from.
+- **Map quality.** A generated map can look dull or unfair. `scripts/render_map.py` draws several seeds side by side for comparison. The development planet uses seed 1.
 - **Rules may still change.** Each slot stores its own list of deposits, so the number of deposit types can change later without rebuilding the map.
 
 ## 8. Working rules
