@@ -16,7 +16,7 @@ func _ready() -> void:
 	add_child(app)
 	var only: Array = Array(given[2].split(",")) if given.size() > 2 else []  # while developing
 	var steps := FileAccess.open(out + "/steps.txt", FileAccess.WRITE)
-	for step in [_menu, _register, _planets, _look, _beaten, _found, _dashboard, _build, _upgrade, _economy, _trade, _people, _restart, _live, _policies, _crisis, _large_text, _come_back]:
+	for step in [_menu, _register, _planets, _look, _beaten, _found, _dashboard, _build, _upgrade, _economy, _trade, _contracts, _people, _restart, _live, _policies, _autopilot, _crisis, _large_text, _come_back]:
 		if only and step.get_method().trim_prefix("_") not in only:
 			continue
 		var problem: String = await step.call()
@@ -334,7 +334,43 @@ func _trade() -> String:
 	if not await until(func(): return "50 lots of steel arrived from" in text()):
 		return "the delivery is not in the messages"
 	await shot("46_messages")
-	return "" if await until(func(): return find("Nav_Messages").text == "Messages") else "the messages stay unread"
+	if not await until(func(): return find("Nav_Messages").text == "Messages"):
+		return "the messages stay unread"
+	await press("Nav_Overview")
+	return ""
+
+
+## Accept another country's offer, then make one and take it back.
+func _contracts() -> String:
+	await ask("contract")
+	if not await until(func(): return "Messages (" in find("Nav_Messages").text):
+		return "the offer is not announced"
+	await press("Nav_Messages")
+	if not "offers you a contract about 5 lots of iron ore a day" in text():
+		return "the offer is not in the messages"
+	await press("Show")
+	if not await until(func(): return "OFFERS TO YOU" in text()):
+		return "the message does not lead to the offer"
+	await press("Accept_companies")
+	if not await until(func(): return "RUNNING CONTRACTS" in text() and "0 of 3 deliveries made" in text()):
+		return "the contract did not start"
+	await press("NewContract")
+	await press("With_14")
+	await press("Contract_sell")
+	await press("DayAmount_5")
+	if not await until(func(): return find("SendOffer") != null and not find("SendOffer").disabled and "5,950 C" in text()):
+		return "the terms are not shown"
+	await shot("26_contract_offer")
+	await press("SendOffer")
+	if not await until(func(): return "YOUR OFFERS" in text()):
+		return "the offer was not sent"
+	await shot("26_contracts")
+	var mine: Array = app.screen.find_children("End*", "Button", true, false).filter(func(b): return b.text == "Withdraw")
+	mine[0].pressed.emit()
+	if not await until(func(): return not "YOUR OFFERS" in text()):
+		return "the offer was not taken back"
+	await press("Nav_Overview")
+	return ""
 
 
 func _people() -> String:
@@ -404,6 +440,36 @@ func _policies() -> String:
 	if not await until(func(): return app.screen.state.policies.income_tax.next_percent == 18.0):
 		return "the tax did not change"
 	return "" if "Today" in text() and "12%" in text() else "today's tax changed at once"
+
+
+## Take the suggested rules, change one, let two days pass, and switch it off.
+func _autopilot() -> String:
+	await ask("surplus")
+	await press("Nav_Autopilot")
+	await press("Suggest")
+	if not await until(func(): return "BUY WHAT RUNS LOW" in text() and find("Remove_buy_food") != null):
+		return "no rules are suggested"
+	(app.screen.find_child("buy_food_low_lots", true, false) as SpinBox).value = 2500
+	(app.screen.find_child("buy_food_high_lots", true, false) as SpinBox).value = 3100
+	await shot("47_autopilot_draft")
+	await press("AutopilotOn")
+	if not await until(func(): return "The autopilot is on" in text()):
+		return "the autopilot did not start"
+	var kept: Array = app.screen.section.view.rules.filter(func(r): return r.kind == "buy" and r.resource == "food")
+	if kept[0].low_lots != 2500 or kept[0].high_lots != 3100:
+		return "the changed amounts were not saved"
+	var day: int = app.screen.data.planet.day
+	await ask("pass_time", "48")
+	if not await until(func(): return app.screen.data.planet.day >= day + 2, 60):
+		return "time did not pass"
+	await shot("47_autopilot")
+	await press("Nav_Messages")
+	if not await until(func(): return "Autopilot: " in text()):
+		return "the messages do not say what the autopilot did"
+	await shot("46_autopilot_messages")
+	await press("Nav_Autopilot")
+	await press("AutopilotOff")
+	return "" if await until(func(): return "The autopilot is off" in text()) else "it did not stop"
 
 
 ## No money, no food, farms switched off, and a steel mill that costs wages for nothing.

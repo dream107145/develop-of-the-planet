@@ -6,16 +6,17 @@ const SECTIONS := {  # name: label, script, tabs, panel width
 	"overview": ["Overview", preload("res://sections/overview.gd"), ["Now", "Trends"], 480],
 	"build": ["Build", preload("res://sections/build.gd"), ["Catalog", "Projects"], 480],
 	"economy": ["Economy", preload("res://sections/economy.gd"), ["Accounts", "Budget", "Production", "Stock"], 960],
-	"trade": ["Trade", preload("res://sections/trade.gd"), ["Market", "Orders", "Shipments"], 960],
+	"trade": ["Trade", preload("res://sections/trade.gd"), ["Market", "Orders", "Contracts", "Shipments"], 960],
 	"people": ["People", preload("res://sections/people.gd"), ["Jobs", "Welfare"], 640],
 	"policies": ["Policies", preload("res://sections/policies.gd"), [], 480],
 	"recovery": ["Recovery", preload("res://sections/recovery.gd"), [], 560],
+	"autopilot": ["Autopilot", preload("res://sections/autopilot.gd"), [], 720],
 	"messages": ["Messages", preload("res://sections/messages.gd"), [], 560],
 	"building": ["", preload("res://sections/building.gd"), [], 480],
 }
 const WHERE := {  # what the server calls the place that fixes something: section and tab
 	"stock": ["economy", "Stock"], "production": ["economy", "Production"], "economy": ["economy", "Accounts"], "people": ["people", "Jobs"], "build": ["build", "Catalog"],
-	"projects": ["build", "Projects"], "recovery": ["recovery", ""], "market": ["trade", "Market"], "orders": ["trade", "Orders"], "shipments": ["trade", "Shipments"]}
+	"projects": ["build", "Projects"], "recovery": ["recovery", ""], "market": ["trade", "Market"], "orders": ["trade", "Orders"], "shipments": ["trade", "Shipments"], "contracts": ["trade", "Contracts"], "autopilot": ["autopilot", ""]}
 const NAV := 150
 var country: Dictionary
 var data := {}  # the dashboard
@@ -26,7 +27,7 @@ var plots := Plots.new()
 var section: RefCounted
 var section_name := ""
 var busy := false
-var seen_before := -1.0  # messages up to this hour were read before the list was opened
+var seen_before := -1.0  # messages up to this number were read before the list was opened
 var _sections := {}
 var _map: Control
 var _side: PanelContainer
@@ -57,7 +58,12 @@ func _ready() -> void:
 			app.go("map", {"planet": {"id": country.planet_id, "name": country.planet}, "slot": slot}))
 	_map.plot_chosen.connect(_choose_plot)
 	put(UI.panel(_top, "Strip"), PRESET_TOP_WIDE, 0, 0, 0, 64)
-	put(UI.panel(_nav), PRESET_LEFT_WIDE, 10, 74, NAV + 10, -10)
+	_nav.size_flags_horizontal = SIZE_EXPAND_FILL
+	var menu := ScrollContainer.new()  # large text may need more height than the window has
+	menu.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	menu.follow_focus = true
+	menu.add_child(_nav)
+	put(UI.panel(menu), PRESET_LEFT_WIDE, 10, 74, NAV + 10, -10)
 	_side = UI.panel(UI.column([_tabs, UI.scroll(panel), footer], 12))
 	_side.get_child(0).get_child(1).size_flags_vertical = SIZE_EXPAND_FILL
 	put(_side, PRESET_RIGHT_WIDE)
@@ -253,16 +259,16 @@ func show_routes(shipments: Array) -> void:
 
 func unread() -> int:
 	var last: float = app.seen.get(country.id, -1.0)
-	return state.messages.filter(func(m): return m.hour > last).size()
+	return state.messages.filter(func(m): return m.number > last).size()
 
 
 func mark_read() -> void:
 	if state.messages.is_empty():
 		return
 	var last: float = app.seen.get(country.id, -1.0)
-	if state.messages[0].hour > last:
+	if state.messages[0].number > last:
 		seen_before = last
-		app.seen[country.id] = state.messages[0].hour
+		app.seen[country.id] = state.messages[0].number
 		app.save_settings()
 	fill()
 
@@ -278,7 +284,7 @@ func fill() -> void:
 	for id in SECTIONS:
 		if SECTIONS[id][0]:
 			var on: bool = id == section_name or (id == "build" and section_name == "building")
-			_nav_button(SECTIONS[id][0], open.bind(id), on, unread() if id == "messages" else 0)
+			_nav_button(SECTIONS[id][0] + (" ●" if id == "autopilot" and state.autopilot.on else ""), open.bind(id), on, unread() if id == "messages" else 0)
 	_nav.add_child(HSeparator.new())
 	_nav_button("Planet map", app.go.bind("map", {"planet": {"id": country.planet_id, "name": country.planet}}))
 	_nav_button("Main menu", app.go.bind("menu"))
@@ -302,7 +308,7 @@ func fill() -> void:
 
 func _nav_button(text: String, action: Callable, on := false, count := 0) -> void:
 	var b := UI.button("%s (%d)" % [text, count] if count else text, action, "Chosen" if on else "Button")
-	b.name = "Nav_" + text.replace(" ", "")
+	b.name = "Nav_" + text.replace(" ", "").replace("●", "")
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_nav.add_child(b)
 

@@ -16,7 +16,7 @@ func fill() -> void:
 			title("DAY %d" % (day + 1))
 		var time := UI.label("%02d:00" % (hour % 24), "Muted")
 		time.custom_minimum_size.x = 52
-		var line := UI.row([time, UI.label(m.text, "Strong" if m.hour > seen else "", true)])
+		var line := UI.row([time, UI.label(m.text, "Strong" if m.number > seen else "", true)])
 		var to: Array = home.WHERE.get(m.screen, [])
 		if to:
 			var b := UI.button("Show", func(): home.open(to[0], to[1]), "Quiet")

@@ -57,6 +57,26 @@ class Shipment:
 
 
 @dataclass
+class Contract:
+    id: int
+    seller: str
+    buyer: str
+    actor: str  # who pays in the buying country: "firm" or "gov"
+    res: str
+    qty: int  # per day
+    price: int
+    days: int
+    offered_by: str
+    until: int  # the offer ends, or the next delivery is due
+    start: int = -1  # -1 until the other country accepts
+    seller_deposit: int = 0
+    buyer_deposit: int = 0
+    funded: int = 0  # money set aside for the next delivery
+    delivered: int = 0
+    missed: int = 0
+
+
+@dataclass
 class Country:
     id: str
     slot: int
@@ -95,8 +115,11 @@ class Country:
     completed: int = 0
     upgrades: int = 0
     trades: int = 0
+    contracts_due: int = 0  # deliveries that were due, and those where this country did its part
+    contracts_met: int = 0
     partners: list[str] = field(default_factory=list)
     history: list[dict] = field(default_factory=list)
+    autopilot: dict = field(default_factory=dict)  # see autopilot.py
     events: list[dict] = field(default_factory=list)  # the latest news for the president, oldest first
 
     def acct(self, actor: str) -> str:
@@ -111,11 +134,12 @@ class Country:
         for e in reversed(self.events):
             if e["hour"] != same["hour"]:
                 break
-            if {k: v for k, v in e.items() if k not in ("qty", "money")} == same:
+            if {k: v for k, v in e.items() if k not in ("n", "qty", "money")} == same:
                 e["qty"] += qty
                 e["money"] += money
                 return
-        self.events.append(same | {"qty": qty, "money": money})
+        n = self.events[-1]["n"] + 1 if self.events else 1
+        self.events.append(same | {"n": n, "qty": qty, "money": money})
         del self.events[:-KEEP_EVENTS]
 
     def tally(self, key: str, amount: int) -> None:

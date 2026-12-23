@@ -46,6 +46,18 @@ async def disaster(url, planet):
     await conn.close()
 
 
+async def surplus(url, planet):
+    conn = await asyncpg.connect(url)
+    async with conn.transaction():
+        await conn.execute("SELECT FROM planets FOR UPDATE")
+        store = await PlanetStore.load(conn, UUID(planet), load_catalog())
+        w = store.world
+        c = next(c for c in w.countries.values() if "80" in c.plots)
+        w.goods.add(c.acct("firm"), "food", 3_000_000, "test")
+        await store.save(conn)
+    await conn.close()
+
+
 @pytest.mark.skipif(not os.environ.get("GODOT"), reason="set GODOT to the Godot program to run this")
 def test_first_visit_from_sign_up_to_a_running_country(api, make_players, tmp_path):
     async def planet():
@@ -107,6 +119,22 @@ def test_first_visit_from_sign_up_to_a_running_country(api, make_players, tmp_pa
                 ok(call(api, "POST", f"{lands[n]}/orders", players[n], body))
             body = {"resource": "food", "side": "buy", "lots": 40, "price_minor": 160_000, "hours": 168}
             ok(call(api, "POST", f"{lands[4]}/orders", players[4], body | {"max_total_minor": 8_000_000}))
+        elif what == "contract":
+            api.sql("UPDATE countries SET stage = greatest(stage, 2)")
+            mine = api.sql("SELECT slot FROM charters WHERE country_name = 'Northhaven'")[0]["slot"]
+            terms = {"side": "sell", "resource": "iron_ore", "lots": 5, "price_minor": 140_000, "days": 3}
+            ok(
+                call(
+                    api,
+                    "POST",
+                    f"{lands[1]}/contracts",
+                    players[1],
+                    terms | {"partner_slot": mine},
+                    "contract-1",
+                )
+            )
+        elif what == "surplus":  # something for the autopilot to sell
+            asyncio.run(surplus(api.database_url, world))
         elif what == "disaster":
             asyncio.run(disaster(api.database_url, world))
         elif what == "stage_three":
@@ -133,7 +161,7 @@ def test_first_visit_from_sign_up_to_a_running_country(api, make_players, tmp_pa
             str(pictures),
             *([os.environ["TOUR_STEPS"]] if "TOUR_STEPS" in os.environ else []),
         ]
-        client, end = start(tour, logs[2]), time.monotonic() + 340
+        client, end = start(tour, logs[2]), time.monotonic() + 400
         request = pictures / "ask"
         while client.poll() is None and time.monotonic() < end:
             if request.exists() and (asked := request.read_text()).endswith("\n"):

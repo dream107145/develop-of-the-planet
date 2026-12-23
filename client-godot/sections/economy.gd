@@ -19,6 +19,10 @@ const NAMES := {  # what a payment is called: [when money comes in, when it goes
 	"repayment": ["", "Debt paid back"],
 	"order escrow": ["", "Goods bought abroad"],
 	"refund": ["Returned from orders", ""],
+	"contract deposit": ["", "Deposits for contracts"],
+	"contract payment": ["", "Set aside for contract deliveries"],
+	"contract penalty": ["Paid to you for missed deliveries", ""],
+	"contract refund": ["Returned from contracts", ""],
 	"sale": ["Goods sold abroad and transport", ""]}
 var book := {}  # the ledger
 var day := 0  # 0 is today, 1 yesterday

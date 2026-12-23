@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 
 from app.api.auth import CurrentUser
 from app.domain.rules import LOT, PPM
-from app.services import claims, commands, dashboard, management, trade
+from app.services import autopilot, claims, commands, dashboard, management, trade
 
 router = APIRouter()
 Key = Annotated[str, Header(alias="Idempotency-Key", min_length=8, max_length=100)]
@@ -228,3 +228,99 @@ async def cancel_order(
     country_id: UUID, order_id: int, user: CurrentUser, request: Request, key: Key
 ) -> dict:
     return await _do(request, user, country_id, key, "cancel_order", {"order": order_id})
+
+
+class Contract(BaseModel):
+    partner_slot: Annotated[int, Field(ge=0, le=9999)]
+    side: Literal["buy", "sell"]
+    resource: Name
+    lots: Lots  # per day
+    price_minor: Annotated[int, Field(gt=0, le=10**12)]
+    days: Annotated[int, Field(ge=1, le=365)]
+    payer: Literal["companies", "treasury"] = "companies"
+
+    def terms(self) -> dict:
+        return {
+            "side": self.side,
+            "res": self.resource,
+            "qty": round(self.lots * LOT),
+            "price": self.price_minor,
+            "days": self.days,
+            "actor": "gov" if self.payer == "treasury" and self.side == "buy" else "firm",
+        }
+
+
+class Answer(BaseModel):
+    payer: Literal["companies", "treasury"] = "companies"
+
+
+@router.post("/countries/{country_id}/contracts/preview")
+async def preview_contract(country_id: UUID, body: Contract, user: CurrentUser, request: Request) -> dict:
+    async with request.app.state.pool.acquire() as conn:
+        args = await trade.contract_args(conn, user.id, country_id, body.partner_slot, body.terms())
+        return await trade.preview_contract(conn, user.id, country_id, args)
+
+
+@router.post("/countries/{country_id}/contracts", status_code=201)
+async def offer_contract(
+    country_id: UUID, body: Contract, user: CurrentUser, request: Request, key: Key
+) -> dict:
+    async with request.app.state.pool.acquire() as conn:
+        args = await trade.contract_args(conn, user.id, country_id, body.partner_slot, body.terms())
+    return await _do(request, user, country_id, key, "contract_offer", args)
+
+
+@router.post("/countries/{country_id}/contracts/{contract_id}/accept")
+async def accept_contract(
+    country_id: UUID, contract_id: int, body: Answer, user: CurrentUser, request: Request, key: Key
+) -> dict:
+    args = {"contract": contract_id, "actor": "gov" if body.payer == "treasury" else "firm"}
+    return await _do(request, user, country_id, key, "contract_accept", args)
+
+
+@router.post("/countries/{country_id}/contracts/{contract_id}/end")
+async def end_contract(
+    country_id: UUID, contract_id: int, user: CurrentUser, request: Request, key: Key
+) -> dict:
+    """Withdraw or decline an offer, or leave a running contract early."""
+    return await _do(request, user, country_id, key, "contract_end", {"contract": contract_id})
+
+
+class AutopilotRule(BaseModel):
+    kind: Literal["buy", "sell"]
+    resource: Name
+    price_minor: Annotated[int, Field(gt=0, le=10**12)]  # the highest to pay or the lowest to accept, per lot
+    low_lots: Annotated[float, Field(ge=0, le=100_000)]  # buy below this, or always keep this
+    high_lots: Annotated[float, Field(ge=0, le=100_000)] = 0
+    cap_minor: Money = 0
+    payer: Literal["companies", "treasury"] = "companies"
+    reserve: bool = False
+
+
+class PlannedProject(BaseModel):
+    type: Name
+    from_level: Annotated[int, Field(ge=-1, le=1)] = -1
+    max_price_minor: Money
+
+
+class Autopilot(BaseModel):
+    on: bool
+    rules: Annotated[list[AutopilotRule], Field(max_length=50)] = []
+    pause_without_materials: bool = False
+    plan: Annotated[list[PlannedProject], Field(max_length=50)] = []
+    plan_cap_minor: Money = 0
+
+
+@router.get("/countries/{country_id}/autopilot")
+async def get_autopilot(country_id: UUID, user: CurrentUser, request: Request) -> dict:
+    async with request.app.state.pool.acquire() as conn:
+        return await autopilot.view(conn, user.id, country_id)
+
+
+@router.put("/countries/{country_id}/autopilot")
+async def set_autopilot(
+    country_id: UUID, body: Autopilot, user: CurrentUser, request: Request, key: Key
+) -> dict:
+    """Replaces all settings. Switching on gives permission for the next seven days."""
+    args = autopilot.args(*body.model_dump().values())
+    return await _do(request, user, country_id, key, "autopilot", args)

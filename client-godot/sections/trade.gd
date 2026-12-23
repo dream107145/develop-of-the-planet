@@ -3,6 +3,7 @@ extends "res://sections/section.gd"
 
 const Bars := preload("res://view/bars.gd")
 const Flag := preload("res://view/flag.gd")
+const Contracts := preload("res://sections/contracts.gd")
 const LASTING := {24: "1 day", 72: "3 days", 168: "7 days"}
 var view := {}  # the last answer about the market
 var good := ""
@@ -13,6 +14,7 @@ var payer := "companies"
 var hours_open := 24
 var offer := {}
 var _asked := 0
+var contracts := Contracts.new(self)
 
 
 func width() -> int:
@@ -40,6 +42,7 @@ func _load() -> void:
 		home.fill()
 		if good:
 			_ask()
+		contracts.ask()
 
 
 func fill() -> void:
@@ -52,6 +55,8 @@ func fill() -> void:
 			_trade() if good else _market()
 		"Orders":
 			_orders()
+		"Contracts":
+			contracts.fill()
 		"Shipments":
 			_shipments()
 
@@ -174,6 +179,8 @@ func _trade() -> void:
 
 
 func _book(name: String, levels: Array, none: String) -> Control:
+	if levels.is_empty():
+		return UI.panel(UI.column([UI.label(name, "Section"), UI.label(none, "Muted")], 4), "Card")
 	var grid := GridContainer.new()
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 14)
@@ -183,7 +190,7 @@ func _book(name: String, levels: Array, none: String) -> Control:
 		grid.add_child(UI.label(UI.money(l.price_minor), "Strong"))
 		grid.add_child(UI.label(UI.number(l.lots, 0 if l.lots == roundf(l.lots) else 1)))
 		grid.add_child(UI.label("Yours" if l.mine else UI.money(l.all_in_minor) if l.all_in_minor != null else "", "Muted"))
-	return UI.panel(UI.column([grid] if levels else [UI.label(name, "Section"), UI.label(none, "Muted")], 4), "Card")
+	return UI.panel(UI.column([grid], 4), "Card")
 
 
 func _form(to: Control, g: Dictionary) -> void:
@@ -198,9 +205,9 @@ func _form(to: Control, g: Dictionary) -> void:
 	to.add_child(UI.pair("Your companies have", lots(g.have_lots)))
 	to.add_child(UI.label("HOW MANY LOTS", "Section"))
 	var most: float = g.have_lots if side == "sell" else view.storage_free_lots
-	to.add_child(_number("Amount", amount, 0.001, maxf(0.001, most), [1, 5, 10, 50, 100].filter(func(n): return n <= most), func(v): amount = v))
+	to.add_child(number_row("Amount", amount, 0.001, maxf(0.001, most), [1, 5, 10, 50, 100].filter(func(n): return n <= most), func(v): _change(func(): amount = v)))
 	to.add_child(UI.label("HIGHEST PRICE FOR A LOT" if side == "buy" else "LOWEST PRICE FOR A LOT", "Section"))
-	var row := _number("Price", price, ceilf(g.lowest_minor / 100), floorf(g.highest_minor / 100), [], func(v): price = v)
+	var row := number_row("Price", price, ceilf(g.lowest_minor / 100), floorf(g.highest_minor / 100), [], func(v): _change(func(): price = v))
 	for way in [["−1%", 0.99], ["+1%", 1.01]]:
 		row.add_child(UI.button(way[0], func(): _change(func(): price = clampf(roundf(price * way[1]), ceilf(g.lowest_minor / 100), floorf(g.highest_minor / 100)))))
 	var now := UI.button("Best now", func(): _change(_suggest))
@@ -223,7 +230,8 @@ func _form(to: Control, g: Dictionary) -> void:
 	_result(to)
 
 
-func _number(name: String, value: float, least: float, most: float, quick: Array, set_to: Callable) -> HBoxContainer:
+## A number to type, with buttons for common values.
+func number_row(name: String, value: float, least: float, most: float, quick: Array, set_to: Callable) -> HBoxContainer:
 	var box := SpinBox.new()
 	box.name = name
 	box.min_value = least
@@ -232,10 +240,10 @@ func _number(name: String, value: float, least: float, most: float, quick: Array
 	box.custom_arrow_step = 1
 	box.value = value
 	box.custom_minimum_size.x = 130
-	box.value_changed.connect(func(v): _change.call_deferred(func(): set_to.call(v)))
+	box.value_changed.connect(func(v): set_to.call_deferred(v))
 	var row := UI.row([box], 6)
 	for n in quick:
-		var b := UI.button(str(n), func(): _change(func(): set_to.call(float(n))), "Chosen" if value == n else "Button")
+		var b := UI.button(str(n), func(): set_to.call(float(n)), "Chosen" if value == n else "Button")
 		b.name = "%s_%d" % [name, n]
 		row.add_child(b)
 	return row

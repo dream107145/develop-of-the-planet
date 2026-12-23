@@ -188,18 +188,24 @@ def domestic_table(runs) -> dict:
     return out
 
 
-def offline_run(seed):
-    """The same planet twice; every third country leaves presets running for 48 hours in one of them."""
+def offline_run(seed, days=2):
+    """The same planet twice; in one of them, every third country is on autopilot for the last days."""
     result = {}
     for mode in ("manual", "preset"):
         p = Planet(seed, plan(24, seed))
         p.run(10)
         away = list(p.agents)[::3]
         for cid in away:
-            p.agents[cid].offline = mode == "preset"
-        p.run(2)
+            if mode == "preset":
+                p.agents[cid].leave(p.w)
+        p.run(days)
         result[mode] = [
-            {"welfare": p.w.countries[c].history[-1]["welfare"], "treasury": p.w.ledger[f"{c}:gov"]}
+            {
+                "welfare": p.w.countries[c].history[-1]["welfare"],
+                "treasury": p.w.ledger[f"{c}:gov"],
+                "companies": p.w.ledger[f"{c}:firm"],
+                "covered": covered(p.w.countries[c].history[-days:]),
+            }
             for c in away
         ]
     return result
@@ -361,8 +367,9 @@ def analyse(raw) -> dict:
     away = [(m, p) for run in raw["offline"] for m, p in zip(run["manual"], run["preset"], strict=True)]
     parity = {
         k: round(100 * (median(p[k] for _, p in away) / median(m[k] for m, _ in away) - 1), 2)
-        for k in ("welfare", "treasury")
+        for k in ("welfare", "treasury", "companies")
     }
+    parity["covered"] = share([p for _, p in away], "covered")
     hit = [x for run in raw["recovery"] for x in run]
     islands = [x for run in raw["island"] for x in run["rows"]]
     shipped = Counter()

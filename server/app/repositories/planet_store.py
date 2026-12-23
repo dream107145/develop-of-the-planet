@@ -9,15 +9,15 @@ from itertools import islice
 from app.domain.catalog import Catalog
 from app.domain.errors import RuleError
 from app.domain.rules import DAY, HOUR, Rules
-from app.domain.state import Order, Shipment
+from app.domain.state import Contract, Order, Shipment
 from app.domain.world import KEEP_COMMANDS, KEEP_TRADES, World
 
 COUNTRY = (
     "slot activated minute position population income_tax tax_next stage streak debt defaults loss_carry "
     "pollution income_factor productivity short_days handled incoming completed upgrades trades receipts "
-    "partners"
+    "partners contracts_due contracts_met"
 ).split()
-COUNTERS = ["carry", "hour", "day", "reserve_bought", "plots", "events"]
+COUNTERS = ["carry", "hour", "day", "reserve_bought", "plots", "events", "autopilot"]
 PROJECT = "type from_level payer cost minutes done material_value paid_home paid_firm".split()
 BUILDING = {  # column: field of Country
     "levels": "bld",
@@ -28,6 +28,7 @@ BUILDING = {  # column: field of Country
     "condition": "condition",
 }
 ORDER = [f.name for f in fields(Order) if f.name != "id"]
+CONTRACT = [f.name for f in fields(Contract) if f.name != "id"]
 SHIPMENT = [f.name for f in fields(Shipment) if f.name != "id"]
 DAY_REPORT = (
     "stage food water power shelter health education employment environment welfare gdp gov firm home debt "
@@ -46,6 +47,7 @@ TABLES = {
     "projects": (["id"], ["country_id", *PROJECT, "materials", "used"]),
     "orders": (["id"], ORDER),
     "shipments": (["id"], SHIPMENT),
+    "contracts": (["id"], CONTRACT),
 }
 
 
@@ -99,6 +101,7 @@ def _rows(w: World) -> dict[str, dict[tuple, tuple]]:
                 out["goods_flows"][(kind, res, reason)] = (qty,)
     out["orders"] = {(o.id,): tuple(getattr(o, k) for k in ORDER) for o in w.orders}
     out["shipments"] = {(s.id,): tuple(getattr(s, k) for k in SHIPMENT) for s in w.shipments}
+    out["contracts"] = {(k.id,): tuple(getattr(k, f) for f in CONTRACT) for k in w.contracts}
     return out
 
 
@@ -231,6 +234,7 @@ class PlanetStore:
             "countries": countries,
             "orders": [{k: r[k] for k in ("id", *ORDER)} for r in await read("orders", "id")],
             "shipments": [{k: r[k] for k in ("id", *SHIPMENT)} for r in await read("shipments", "id")],
+            "contracts": [{k: r[k] for k in ("id", *CONTRACT)} for r in await read("contracts", "id")],
             "balances": balances,
             "genesis_total": genesis_total,
             "goods": goods,

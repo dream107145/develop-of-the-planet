@@ -7,11 +7,12 @@ from uuid import UUID
 from app.domain import construction, diagnosis, economy, layout, market
 from app.domain.rules import DAY, HOUR, LOT, PPM
 from app.repositories.planets import latest
-from app.services import trade
+from app.services import autopilot, trade
 from app.services.commands import OWNER, finish_hours, name, own_country
 
 # Paid at the moment of a decision, so at midnight these belong to the new day, not to the one just closed.
 DECIDED = ("activation", "project escrow", "project refund", "order escrow", "refund", "credit refund")
+DECIDED += ("contract deposit", "contract payment", "contract penalty", "contract refund")
 SCREENS = {"input": "stock", "deposit": "production", "storage": "stock", "workers": "people"}
 SCREENS |= {"money": "recovery"}
 
@@ -122,6 +123,7 @@ def describe(w, c) -> dict:
             "coverage": _coverage(w, c, state),
             "welfare_weights": economy.WELFARE,
         },
+        "autopilot": autopilot.describe(w, c),
         "warnings": _warnings(w, c, buildings, flows, hour),
     }
 
@@ -321,6 +323,9 @@ def _warnings(w, c, buildings: list[dict], flows: dict, hour: dict) -> list[dict
         else:
             text += " Your country does not make any."
         warn(level, text, "production" if slow else "stock", resource=res)
+    left = c.autopilot.get("until", 0) - w.minute
+    if 0 < left <= DAY:
+        warn("warning", f"The autopilot stops in {left // HOUR} hours.", "autopilot")
     if c.projects and not hour["crews"]:
         warn("warning", "Building has stopped: there are no free workers.", "people")
     if c.defaults:

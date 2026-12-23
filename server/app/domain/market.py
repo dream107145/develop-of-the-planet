@@ -27,7 +27,7 @@ def _goods_actor(cid: str, actor: str) -> str:
     return RESERVE if cid == RESERVE else f"{cid}:{actor}"
 
 
-def _handling_left(w, cid: str) -> int:
+def handling_left(w, cid: str) -> int:
     if cid == RESERVE:
         return w.reserve_handling
     c = w.countries[cid]
@@ -136,7 +136,7 @@ def buy_from_reserve(w, c, res: str, qty: int, actor: str = "firm", credit: bool
         raise RuleError("INSUFFICIENT_STOCK", "the reserve has run out")
     if stored(w, c) + c.incoming + qty > storage_capacity(w, c):
         raise RuleError("OVER_CAP", "there is not enough room in storage")
-    if qty > min(_handling_left(w, c.id), w.reserve_handling):
+    if qty > min(handling_left(w, c.id), w.reserve_handling):
         raise RuleError("NO_ROUTE", "the transport terminal is full for today")
     total = q["value"] + q["fee"] + q["freight"]
     if credit:
@@ -195,7 +195,7 @@ def _fill(w, buy: Order, sell: Order, price: int) -> None:
     per_lot = price + price * w.rules.match_fee // PPM + w.rules.freight * hubs
     if per_lot * buy.left > buy.escrow * LOT:
         return  # delivered cost would break the buyer's all-in limit
-    qty = min(buy.left, sell.left, _handling_left(w, buy.cid), _handling_left(w, sell.cid))
+    qty = min(buy.left, sell.left, handling_left(w, buy.cid), handling_left(w, sell.cid))
     if qty > 0:
         _ship(w, buy, sell, price, qty, hubs)
 
@@ -208,8 +208,15 @@ def _ship(w, buy: Order, sell: Order, price: int, qty: int, hubs: int) -> None:
     buy.escrow -= value + fee + freight
     buy.left -= qty
     sell.left -= qty
-    w.goods.ship(_goods_actor(sell.cid, sell.actor), buy.res, qty)
-    for cid in (buy.cid, sell.cid):
+    send(w, sell.cid, sell.actor, buy.cid, buy.actor, buy.res, qty, value, fee, freight, buy)
+    w.trades.append([w.minute, buy.res, price, qty])
+    w.trade_count += 1
+
+
+def send(w, seller, seller_actor, buyer, buyer_actor, res, qty, value, fee, freight, order=None) -> None:
+    """Put reserved goods on their way. The money must already be in the shipments account."""
+    w.goods.ship(_goods_actor(seller, seller_actor), res, qty)
+    for cid in (buyer, seller):
         if cid == RESERVE:
             w.reserve_handling -= qty
             continue
@@ -221,31 +228,32 @@ def _ship(w, buy: Order, sell: Order, price: int, qty: int, hubs: int) -> None:
     w.shipments.append(
         Shipment(
             id=w.next_id(),
-            arrive=w.minute + 5 + 5 * hubs,
-            seller=sell.cid,
-            buyer=buy.cid,
-            actor=buy.actor,
-            res=buy.res,
+            arrive=w.minute + 5 + 5 * distance(w, seller, buyer),
+            seller=seller,
+            buyer=buyer,
+            actor=buyer_actor,
+            res=res,
             qty=qty,
             value=value,
             fee=fee,
             freight=freight,
-            credit=buy.credit,
-            essential=buy.essential,
-            deadline=buy.expires + 60,
+            credit=bool(order and order.credit),
+            essential=bool(order and order.essential),
+            deadline=order.expires + 60 if order else w.minute + 60,
         )
     )
-    w.trades.append([w.minute, buy.res, price, qty])
-    w.trade_count += 1
 
 
 def _close(w, order: Order) -> None:
     """Return whatever an order still holds."""
+    from . import autopilot  # which itself trades here
+
     if order.side == "sell":
         w.goods.release(_goods_actor(order.cid, order.actor), order.res, order.left)
     else:
         c = w.countries[order.cid]
         c.incoming -= order.left
+        autopilot.money_back(w, c, order)
         _refund(w, c, "market", order.actor, order.credit, order.escrow)
     order.left = order.escrow = 0
 
@@ -269,8 +277,10 @@ def cancel_order(w, cid: str, order_id: int) -> None:
 
 
 def expire_orders(w) -> None:
+    from . import autopilot
+
     for order in [o for o in w.orders if o.expires <= w.minute]:
-        if order.cid != RESERVE:
+        if order.cid != RESERVE and not autopilot.renews(w.countries[order.cid], order):
             about = {"res": order.res, "side": order.side}
             w.countries[order.cid].note(w.minute, "expired", order.left, **about)
         w.orders.remove(order)

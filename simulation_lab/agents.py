@@ -2,6 +2,7 @@
 
 import random
 
+from app.domain import autopilot
 from app.domain import economy as eco
 from app.domain.construction import quote
 from app.domain.errors import RuleError
@@ -43,6 +44,7 @@ class Agent:
             True  # False: a careless player who staffs and expands industries without inputs
         )
         self.domestic = False  # True: no market, only this country's share of the reserve (Stage 2)
+        self.away = False  # True: only the country's autopilot acts
         self.arable = True  # False: no land for more farms
         self.n = 0
 
@@ -91,7 +93,7 @@ class Agent:
 
     def act(self, w) -> None:
         c = w.countries[self.cid]
-        if self.strategy == "passive" or self.rng.random() >= self.activity:
+        if self.strategy == "passive" or self.away or self.rng.random() >= self.activity:
             return
         needs = self.input_needs(w, c)
         self.cover_essentials(w, c)
@@ -101,6 +103,14 @@ class Agent:
         self.sell_surplus(w, c, needs, wanted)
         if not self.offline:
             self.public_services(w, c)
+
+    def leave(self, w) -> None:
+        """Switch the real autopilot on with the rules that it suggests, and go."""
+        rules = autopilot.suggest(w, w.countries[self.cid])
+        w.submit(
+            f"away-{w.minute}", self.cid, "autopilot", on=True, rules=rules, pause=True, plan=[], plan_cap=0
+        )
+        self.away = True
 
     def input_needs(self, w, c) -> dict[str, int]:
         needs: dict[str, int] = {}

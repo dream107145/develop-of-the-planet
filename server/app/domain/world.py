@@ -5,17 +5,17 @@ import json
 from dataclasses import asdict
 from itertools import combinations
 
-from . import construction, layout, market
+from . import autopilot, construction, contracts, layout, market
 from .catalog import Catalog
 from .economy import advance
 from .errors import RuleError
 from .ledger import Goods, Ledger
 from .rules import DAY, HOUR, LOT, PPM, C, Rules
-from .state import Country, Order, Project, Shipment
+from .state import Contract, Country, Order, Project, Shipment
 
 KEEP_TRADES = 30 * DAY  # older trades stay in the database only, so that a planet stays quick to load
 KEEP_COMMANDS = 2000
-MARKET_COMMANDS = ("order", "cancel_order", "purchase")
+MARKET_COMMANDS = ("order", "cancel_order", "purchase", "contract_offer", "contract_accept")
 
 PLAIN = "slots minute last_id claimed done stats trades trade_count command_count loss_ppm".split()
 
@@ -29,6 +29,7 @@ class World:
         self.claimed: dict[str, str] = {}  # slot -> country
         self.orders: list[Order] = []
         self.shipments: list[Shipment] = []
+        self.contracts: list[Contract] = []
         self.done: dict[str, object] = {}  # idempotency key -> result
         self.stats: dict[str, int] = {}
         self.trades: list[list] = []  # the last 30 days
@@ -143,11 +144,20 @@ class World:
                 result = None
             case "purchase":
                 result = market.buy_from_reserve(self, c, **args)
+            case "autopilot":
+                result = autopilot.save(self, c, **args)
+            case "contract_offer":
+                result = contracts.offer(self, cid, **args)
+            case "contract_accept":
+                result = contracts.accept(self, cid, args["contract"], args.get("actor", "firm"))
+            case "contract_end":
+                result = contracts.end(self, cid, args["contract"])
             case "staffing":
                 self.catalog.building(args["type"])
                 if not 0 <= args["target"] <= PPM:
                     raise RuleError("OVER_CAP", "staffing target")
                 c.target[args["type"]] = args["target"]
+                c.autopilot.get("paused", {}).pop(args["type"], None)  # the president decides
                 result = None
             case _:
                 raise RuleError("RULE_FORBIDDEN", command)
@@ -182,7 +192,9 @@ class World:
                 self.reserve_handling = 10_000 * LOT
                 self.trades = [t for t in self.trades if t[0] >= stop - KEEP_TRADES]
             if stop % HOUR == 0:
+                contracts.deliver_due(self)
                 market.rematch(self)
+                autopilot.run(self)
 
     # --- audit and snapshots
 
@@ -193,6 +205,8 @@ class World:
         cargo = sum(s.value + s.fee + s.freight for s in self.shipments)
         if self.ledger["market"] != escrow or self.ledger["shipments"] != cargo:
             raise RuleError("ESCROW_MISMATCH")
+        if self.ledger[contracts.ACCOUNT] != contracts.held(self):
+            raise RuleError("ESCROW_MISMATCH", "contracts")
         for c in self.countries.values():
             held = sum(p.cost - p.paid_home - p.paid_firm for p in c.projects)
             if self.ledger[c.acct("projects")] != held or c.debt < 0:
@@ -211,6 +225,7 @@ class World:
             "countries": {k: asdict(c) for k, c in self.countries.items()},
             "orders": [asdict(o) for o in self.orders],
             "shipments": [asdict(s) for s in self.shipments],
+            "contracts": [asdict(k) for k in self.contracts],
             "balances": self.ledger.balances,
             "genesis_total": self.ledger.genesis_total,
             "goods": self.goods.to_state(),
@@ -244,6 +259,7 @@ class World:
             getattr(w.goods, k).update(v)
         w.orders = [Order(**o) for o in data["orders"]]
         w.shipments = [Shipment(**s) for s in data["shipments"]]
+        w.contracts = [Contract(**k) for k in data["contracts"]]
         # Key order is part of processing order, so restore countries by activation, not by JSON sort order.
         by_age = sorted(data["countries"].values(), key=lambda c: (c["activated"], c["slot"]))
         for c in by_age:

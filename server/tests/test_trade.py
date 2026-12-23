@@ -217,3 +217,104 @@ def test_old_trades_stay_in_the_database_but_not_in_memory(api, land):  # noqa: 
     assert kept.trades == loaded.trades == [] and kept.trade_count == loaded.trade_count == 1
     assert kept.state_hash == loaded.state_hash
     assert len(api.sql("SELECT FROM trades")) == 1
+
+
+TERMS = {
+    "partner_slot": 1,
+    "side": "sell",
+    "resource": "food",
+    "lots": 100,
+    "price_minor": 1_700 * C,
+    "days": 3,
+}
+
+
+@pytest.fixture
+def partners(api, land):  # noqa: F811
+    api.sql("UPDATE countries SET stage = 2")
+    return land
+
+
+def test_a_contract_from_offer_to_the_last_delivery(api, partners):
+    (seller, ann), (buyer, bob) = partners
+    p = ok(call(api, "POST", f"{seller}/contracts/preview", ann, TERMS, None))
+    assert p["problem"] is None and p["deposit_minor"] == 51_000 * C and p["miss_minor"] == 17_000 * C
+    assert not api.sql("SELECT FROM contracts")
+    for _ in range(3):  # a repeated request makes one offer
+        ok(call(api, "POST", f"{seller}/contracts", ann, TERMS))
+    offers = ok(api.get(f"{buyer}/trade", headers=bob))["contracts"]
+    assert len(offers) == 1 and not offers[0]["active"] and not offers[0]["selling"]
+    news = ok(api.get(f"{buyer}/management", headers=bob))["messages"][0]
+    assert news["text"] == "Land 0 offers you a contract about 100 lots of food a day."
+    path = f"contracts/{offers[0]['id']}"
+    assert code(call(api, "POST", f"{seller}/{path}/accept", ann, {}, "accept-own"))[1] == "CONFLICT"
+    for _ in range(3):
+        ok(call(api, "POST", f"{buyer}/{path}/accept", bob, {"payer": "treasury"}, "accept-it"))
+    sound(api)
+    hours(api, 73)
+    sound(api)
+    assert not api.sql("SELECT FROM contracts") and money(api, "contracts") == 0
+    texts = [m["text"] for m in ok(api.get(f"{seller}/management", headers=ann))["messages"]]
+    assert "Your contract with Land 1 about food is complete." in texts
+    assert sum(t.startswith("100 lots of food reached Land 1") for t in texts) == 3
+    partner = ok(api.get(f"{buyer}/trade", headers=bob))["countries"][0]
+    assert partner["name"] == "Land 0" and partner["reliability_percent"] == 100
+    # Every payment of a contract belongs to a day that still adds up.
+    for account in ok(api.get(f"{buyer}/ledger", headers=bob))["accounts"].values():
+        for d in account:
+            assert d["opening_minor"] + sum(x["minor"] for x in d["lines"]) == d["closing_minor"]
+
+
+def test_strangers_cannot_touch_a_contract(api, make_planet, make_players):
+    planet, players = make_planet(3), make_players(3)
+    paths = []
+    for n, p in enumerate(players):
+        r = claim(api, planet, n, p, country_name=f"Land {n}")
+        paths.append(f"countries/{r.json()['country']['id']}")
+    api.sql("UPDATE countries SET stage = 2")
+    ok(call(api, "POST", f"{paths[0]}/contracts", players[0], TERMS))
+    k = ok(api.get(f"{paths[1]}/trade", headers=players[1]))["contracts"][0]["id"]
+    assert ok(api.get(f"{paths[2]}/trade", headers=players[2]))["contracts"] == []
+    for act in ("accept", "end"):
+        assert (
+            code(call(api, "POST", f"{paths[2]}/contracts/{k}/{act}", players[2], {}, f"attempt-{act}"))[1]
+            == "CONFLICT"
+        )
+        r = call(api, "POST", f"{paths[1]}/contracts/{k}/{act}", players[2], {}, f"steal-{act}")
+        assert code(r) == (403, "FORBIDDEN")
+    assert (
+        code(
+            call(api, "POST", f"{paths[0]}/contracts", players[0], TERMS | {"partner_slot": 40}, "nobody-1")
+        )[0]
+        == 404
+    )
+    ok(call(api, "POST", f"{paths[1]}/contracts/{k}/end", players[1], key="decline-1"))
+    assert (
+        "Land 1 declined" in ok(api.get(f"{paths[0]}/management", headers=players[0]))["messages"][0]["text"]
+    )
+
+
+def test_autopilot_settings_go_in_and_come_out_the_same(api, land):  # noqa: F811
+    (path, ann), (other, bob) = land
+    first = ok(api.get(f"{path}/autopilot", headers=ann))
+    assert not first["on"] and first["rules"] == [] and first["suggestion"]["rules"]
+    body = first["suggestion"] | {"plan": [{"type": "farm", "max_price_minor": 1_300_000 * C}]}
+    body |= {"plan_cap_minor": 1_300_000 * C}
+    for _ in range(2):
+        ok(call(api, "PUT", f"{path}/autopilot", ann, body, "autopilot-1"))
+    now = ok(api.get(f"{path}/autopilot", headers=ann))
+    assert now["on"] and now["hours_left"] == 168 and now["pause_without_materials"]
+    drop = ("spent_minor", "problem")
+    assert [{k: v for k, v in r.items() if k not in drop} for r in now["rules"]] == [
+        {k: v for k, v in r.items() if k not in drop} for r in body["rules"]
+    ]
+    hours(api, 6)
+    sound(api)
+    assert ok(api.get(f"{path}/management", headers=ann))["autopilot"]["plan"] == []  # the farm is built
+    texts = [m["text"] for m in ok(api.get(f"{path}/management", headers=ann))["messages"]]
+    assert "Autopilot: started building a farm for 1,200,000 C." in texts and "Farm finished." in texts
+    assert code(call(api, "PUT", f"{path}/autopilot", bob, body, "autopilot-2")) == (403, "FORBIDDEN")
+    assert code(api.get(f"{path}/autopilot", headers=bob)) == (403, "FORBIDDEN")
+    bad = {"on": True, "rules": [{"kind": "buy", "resource": "food", "price_minor": 1, "low_lots": 1}]}
+    r = call(api, "PUT", f"{other}/autopilot", bob, bad, "autopilot-3")
+    assert code(r)[1] == "INVALID_PRICE"

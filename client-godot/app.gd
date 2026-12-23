@@ -19,7 +19,7 @@ var maps := {}  # planet id -> map; a map never changes
 var globes := {}
 var reduced_motion := false
 var text_size := 1.0
-var seen := {}  # country id -> the hour of the last message that was read
+var seen := {}  # country id -> the number of the last message that was read
 var screen: Control
 var screen_name := ""
 var _holder := Control.new()
