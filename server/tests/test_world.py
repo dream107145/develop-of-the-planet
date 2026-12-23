@@ -1,3 +1,6 @@
+import json
+import random
+
 import pytest
 from app.content import load_catalog
 from app.domain.errors import RuleError
@@ -150,3 +153,32 @@ def test_deposits_are_dealt_evenly_three_per_location():
     hands = Counter(w.deal_deposits(s) for s in range(48))
     assert all(len(set(h)) == 3 for h in hands) and set(hands.values()) == {12}
     assert set(w.activate(0, "c0").deposits) == set(w.deal_deposits(0))
+
+
+def test_the_engine_does_not_depend_on_the_order_of_stored_entries():
+    """A database may return rows in any order. Lists carry meaning in their order; tables do not."""
+    rng = random.Random(4)
+
+    def shuffled(value):
+        if isinstance(value, list):
+            return [shuffled(v) for v in value]
+        if not isinstance(value, dict):
+            return value
+        keys = list(value)
+        rng.shuffle(keys)
+        return {k: shuffled(value[k]) for k in keys}
+
+    def run(mix):
+        w = world(3, seed=7)
+        for c in w.countries.values():
+            c.stage = 3
+            c.bld |= {"medicine_lab": [1, 0, 0], "consumer_workshop": [2, 0, 0], "cement_mill": [1, 0, 0]}
+        for n in range(40):
+            act(w, n, (f"c{n % 3}", ["buy", "sell", "build", "staff"][n % 4], n % 17, 50 + n, 0))
+            w.run_until(w.minute + 5 * HOUR)
+            if mix:
+                w = World.from_state(shuffled(json.loads(w.dumps())), w.rules, w.catalog)
+        w.check()
+        return w.state_hash
+
+    assert run(False) == run(True)

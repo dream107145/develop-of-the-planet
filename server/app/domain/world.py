@@ -203,9 +203,7 @@ class World:
             "shipments": [asdict(s) for s in self.shipments],
             "balances": self.ledger.balances,
             "genesis_total": self.ledger.genesis_total,
-            "goods": {
-                k: getattr(self.goods, k) for k in ("stock", "reserved", "transit", "sources", "sinks")
-            },
+            "goods": self.goods.to_state(),
         }
 
     def dumps(self) -> str:
@@ -217,13 +215,19 @@ class World:
 
     @classmethod
     def loads(cls, text: str, rules: Rules, catalog: Catalog) -> "World":
-        data = json.loads(text)
+        return cls.from_state(json.loads(text), rules, catalog)
+
+    @classmethod
+    def from_state(cls, data: dict, rules: Rules, catalog: Catalog, journal: bool = False) -> "World":
+        """Rebuild a world from `to_state` data, which it takes over."""
         if data["rules"] != rules.hash:
             raise RuleError("CONFLICT", "snapshot was made with different rules")
-        w = cls(rules, catalog, 0, data["seed"])
+        w = cls(rules, catalog, 0, data["seed"], journal)
         for k in ("slots", "minute", "last_id", "claimed", "done", "stats", "trades", "loss_ppm"):
             setattr(w, k, data[k])
         w.reserve_handling = data["reserve_handling"]
+        if journal:
+            w.ledger.journal = []  # the entry for the empty genesis above
         w.ledger.balances, w.ledger.genesis_total = data["balances"], data["genesis_total"]
         for k, v in data["goods"].items():
             getattr(w.goods, k).clear()

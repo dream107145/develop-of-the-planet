@@ -27,11 +27,13 @@ Godot 4 client  →  FastAPI server  →  PostgreSQL + PostGIS
 
 - **One source of rules.** The server and worker both use the Stage 0 engine. The client never calculates money, goods or ownership.
 - **Database:** accounts, postings, stock, buildings, slots and ownership are real tables with constraints. Only short-lived counters, such as rounding remainders, are stored as JSON.
-- **Each simulated hour of a country is saved in one transaction.** A crash leaves either the whole hour or none of it, and a unique key stops the same hour being processed twice.
+- **Each simulated hour of a planet is saved in one transaction,** covering all its countries, because trades cross borders. A crash leaves either the whole hour or none of it, and a unique key stops the same hour being processed twice.
 - **Claiming a country is one transaction.** Unique constraints on the slot, and on the user and planet, decide a race. The program does not rely on checking first.
 - **Time runs at real speed.** Tests can use a faster clock. There are no pause or fast-forward buttons.
 
 ## 3. Milestones
+
+**Progress:** F0 and F1 are done. CI has not run yet, because nothing has been pushed to GitHub.
 
 | # | Milestone | Done when |
 |---|---|---|
@@ -92,7 +94,7 @@ The owner accepted all four recommendations.
 
 ## 7. Main risks
 
-- **Database speed.** The engine takes milliseconds per country-day in memory, but saving is slower. F5 measures it with 48 countries before more is built.
+- **Database speed.** The engine takes milliseconds per country-day in memory, but saving is slower. First measurement (F1): one hour of a 48-country planet takes about 0.15 seconds to simulate and save. F5 measures it again with live clients.
 - **Map quality.** A generated map can look dull or unfair. F3 produces images of several seeds for the owner to choose from.
 - **Rules may still change.** Each slot stores its own list of deposits, so the number of deposit types can change later without rebuilding the map.
 

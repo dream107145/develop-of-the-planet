@@ -120,6 +120,18 @@ class Goods:
         self._add(self.transit, res, -qty)
         self._add(self.sinks[res], "lost", qty)
 
+    def to_state(self) -> dict:
+        """Every table without zero entries, so equal stocks always look the same."""
+
+        def filled(table: dict[str, int]) -> dict[str, int]:
+            return {k: v for k, v in table.items() if v}
+
+        nested = {
+            name: {k: filled(t) for k, t in getattr(self, name).items() if any(t.values())}
+            for name in ("stock", "reserved", "sources", "sinks")
+        }
+        return {**nested, "transit": filled(self.transit)}
+
     def check(self) -> None:
         held: dict[str, int] = defaultdict(int)
         for table in (*self.stock.values(), *self.reserved.values(), self.transit):
