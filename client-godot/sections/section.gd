@@ -45,6 +45,11 @@ func leave() -> void:
 	pass
 
 
+## Called after every update from the server while this area is open.
+func renew() -> void:
+	pass
+
+
 func title(text: String, note := "") -> void:
 	add(UI.row([UI.grow(UI.label(text, "Section")), UI.label(note, "Muted")]) if note else UI.label(text, "Section"))
 

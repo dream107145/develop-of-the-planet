@@ -113,6 +113,7 @@ def describe(w, c) -> dict:
             "wage_minor": r.wage,
             "productivity_percent": c.productivity * 100 / PPM,
             "coverage": _coverage(w, c, state),
+            "welfare_weights": economy.WELFARE,
         },
         "warnings": _warnings(w, c, buildings, flows, hour),
     }

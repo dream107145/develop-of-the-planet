@@ -5,6 +5,8 @@ const Plots := preload("res://view/plots.gd")
 const SECTIONS := {  # name: label, script, tabs, panel width
 	"overview": ["Overview", preload("res://sections/overview.gd"), ["Now", "Trends"], 480],
 	"build": ["Build", preload("res://sections/build.gd"), ["Catalog", "Projects"], 480],
+	"economy": ["Economy", preload("res://sections/economy.gd"), ["Accounts", "Budget", "Production", "Stock"], 960],
+	"people": ["People", preload("res://sections/people.gd"), ["Jobs", "Welfare"], 640],
 	"building": ["", preload("res://sections/building.gd"), [], 480],
 }
 const NAV := 150
@@ -85,7 +87,7 @@ func open(name: String, tab := "") -> void:
 		section = next
 		section_name = name
 		_arrange()
-		if section.wide < 600:
+		if section.wide < 700:
 			focus_country()
 	if tab:
 		section.tab = tab
@@ -111,6 +113,20 @@ func _choose_plot(n: int) -> void:
 			fill()
 		else:
 			open("building")
+
+
+## Show a building type: one that stands, or the place in the catalog to build it.
+func open_type(type: String) -> void:
+	for n in plots.places.size():
+		if plots.spot(n).get("type") == type and plots.spot(n).level >= 0:
+			_choose_plot(n)
+			return
+	for o in state.catalog:
+		if o.type == type and o.locked != null:
+			app.say("%s: %s" % [UI.words(type), o.locked])
+			return
+	open("build", "Catalog")
+	section.pick(type)
 
 
 func building(type: String) -> Dictionary:
@@ -155,6 +171,7 @@ func _show(management: Dictionary) -> void:
 	state = management
 	plots.show_state(state)
 	fill()
+	section.renew()
 
 
 ## Send one decision. If no answer comes, ask again with the same key, so it can never count twice.

@@ -15,7 +15,7 @@ func _ready() -> void:
 	app.api.server = given[0]
 	add_child(app)
 	var steps := FileAccess.open(out + "/steps.txt", FileAccess.WRITE)
-	for step in [_menu, _register, _planets, _look, _beaten, _found, _dashboard, _build, _upgrade, _restart, _live, _large_text, _come_back]:
+	for step in [_menu, _register, _planets, _look, _beaten, _found, _dashboard, _build, _upgrade, _economy, _people, _restart, _live, _large_text, _come_back]:
 		var problem: String = await step.call()
 		steps.store_line("%s: %s" % [step.get_method(), problem if problem else "ok"])
 		steps.flush()
@@ -241,6 +241,50 @@ func _upgrade() -> String:
 	await shot("15_staffing")
 	await press("Staff100")
 	await until(func(): return not "You set staffing" in text())
+	await press("Nav_Overview")
+	return ""
+
+
+## Every account's day must add up on the screen, and a purchase must arrive.
+func _economy() -> String:
+	await press("Nav_Economy")
+	if not await until(func(): return "Every payment between accounts" in text()):
+		return "the accounts are not shown"
+	for account in app.screen.section.book.accounts:
+		for d in app.screen.section.book.accounts[account]:
+			var sum: float = d.opening_minor
+			for l in d.lines:
+				sum += l.minor
+			if sum != d.closing_minor or not UI.number(d.closing_minor / 100.0) in text():
+				return "the day of the %s does not add up" % account
+	await shot("16_accounts")
+	await press("Production")
+	await shot("17_production")
+	await press("Stock")
+	await shot("18_stock")
+	await press("Buy_stone")
+	await press("Lots_25")
+	if not await until(func(): return find("ConfirmBuy") != null and not find("ConfirmBuy").disabled and "31,550 C" in text()):
+		return "25 lots of stone should cost 30,000 + 300 + 1,250 C"
+	await shot("18_buy")
+	var before: float = app.screen.state.stock.stone.have_lots
+	await press("ConfirmBuy")
+	if not await until(func(): return "On the way: 25 lots of stone" in text()):
+		return "the delivery is not shown"
+	if not await ask("pass_time", "1") or not await until(func(): return app.screen.state.stock.stone.have_lots == before + 25):
+		return "the stone did not arrive"
+	await press("Budget")
+	await shot("21_budget")
+	return ""
+
+
+func _people() -> String:
+	await press("Nav_People")
+	await shot("19_jobs")
+	await press("Welfare")
+	await shot("20_welfare")
+	if not "of 1,000,000 people" in text():
+		return "the services are not shown"
 	await press("Nav_Overview")
 	return ""
 

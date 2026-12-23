@@ -14,7 +14,10 @@ var selected := -1
 var mine := -1
 var hovered := -1
 var resources := true
-var inset := Vector4.ZERO  # left, top, right, bottom space covered by panels
+var inset := Vector4.ZERO:  # left, top, right, bottom space covered by panels
+	set(space):
+		inset = space
+		_redraw()
 var still := false
 var plots: Node2D  # one country's buildings, if they are shown
 var _zoom := 0.0

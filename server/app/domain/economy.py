@@ -9,6 +9,16 @@ from .rules import DAY, HOUR, LOT, PPM, flow
 
 FULL = 10**13  # capacity (1e4) x quality (1e3) x efficiency (1e6)
 PER_MINUTE = FULL * DAY
+WELFARE = {  # percent of the welfare score
+    "food": 20,
+    "water": 15,
+    "shelter": 15,
+    "power": 10,
+    "employment": 15,
+    "health": 10,
+    "education": 5,
+    "environment": 10,
+}
 PRIORITY = [
     "renewable_power",
     "water_plant",
@@ -498,10 +508,7 @@ def end_day(w, c) -> None:
     snap["education"] = min(PPM, c.day.get("education", 0) * PPM // (pop * PER_MINUTE))
     snap["employment"] = c.day.get("post_hours", 0) * PPM // (24 * (pop // 2))
     snap["environment"] = PPM - c.pollution
-    weights = dict(
-        food=20, water=15, shelter=15, power=10, employment=15, health=10, education=5, environment=10
-    )
-    snap["welfare"] = sum(snap[k] * v for k, v in weights.items()) // 100
+    snap["welfare"] = sum(snap[k] * v for k, v in WELFARE.items()) // 100
     snap["gdp"] = real_gdp(w, c)
     _advance_stage(w, c, snap)
     snap.update(
