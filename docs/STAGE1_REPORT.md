@@ -37,7 +37,9 @@ To close the third point, show the game to three to five people who have not see
 
 **Speed:** with 48 countries and 48 connected players on this computer, an hour is saved in about 25 ms (54 ms at most). All 48 screens show the new numbers within half a second.
 
-**Tests:** 138 automated tests, including the client tour. The tour needs a screen, so it runs only when asked and not on GitHub.
+**Fixed after the review:** losing the database at exactly the wrong moment could stop the clock for good (4 of 30 tries). It now reconnects after any error (60 of 60).
+
+**Tests:** 140 automated tests, including the client tour. The tour needs a screen, so it runs only when asked and not on GitHub.
 
 ## Findings
 

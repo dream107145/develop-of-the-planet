@@ -42,13 +42,13 @@ class Hub:
             self._wake()  # something may have changed while nobody was listening
             await closed.wait()
         finally:
-            await conn.close(timeout=5)
+            conn.terminate()
 
     async def run(self) -> None:
         while True:
             try:
                 await self._listen()
-            except (OSError, TimeoutError, asyncpg.PostgresError, asyncpg.InterfaceError) as exc:
+            except Exception as exc:  # a lost connection can raise almost anything; always listen again
                 log.warning("not listening for changes: %s", type(exc).__name__)
             await asyncio.sleep(2)
 

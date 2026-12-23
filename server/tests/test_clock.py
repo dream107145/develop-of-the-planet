@@ -115,6 +115,50 @@ def test_the_clock_survives_losing_the_database(world, monkeypatch):
     assert hours(world) == [1, 2, 3]
 
 
+def test_no_error_stops_the_clock_or_the_listener(world, monkeypatch):
+    """asyncpg sometimes reports a lost connection as InternalClientError, which once ended the clock."""
+    real, calls = clock.Clock.run_due, []
+
+    async def broken_at_first(self, conn, now):
+        calls.append(1)
+        if len(calls) < 3:
+            raise asyncpg.InternalClientError("cannot switch to state 12")
+        return await real(self, conn, now)
+
+    async def broken_listener(self):
+        calls.append("listen")
+        raise asyncpg.InternalClientError("cannot switch to state 12")
+
+    async def no_wait(_seconds):
+        await real_sleep(0.01)
+
+    real_sleep = asyncio.sleep
+    monkeypatch.setattr(clock.Clock, "run_due", broken_at_first)
+    monkeypatch.setattr(events.Hub, "_listen", broken_listener)
+    world.sql("UPDATE planets SET started_at = now() - interval '2 hours'")
+
+    async def go():
+        monkeypatch.setattr(asyncio, "sleep", no_wait)
+        tasks = [
+            asyncio.create_task(clock.run(world.database_url)),
+            asyncio.create_task(events.Hub(world.database_url).run()),
+        ]
+        conn = await connect(world)
+        for _ in range(400):
+            if await conn.fetchval("SELECT count(*) FROM planet_hours") == 2 and calls.count("listen") > 2:
+                break
+            await real_sleep(0.01)
+        alive = [not t.done() for t in tasks]
+        for t in tasks:
+            t.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        await conn.close()
+        return alive
+
+    assert asyncio.run(go()) == [True, True]
+    assert hours(world) == [1, 2]
+
+
 def test_48_countries_keep_up_with_real_time(api, make_planet, make_players):
     planet, players = make_planet(48), make_players(48)
     for n, player in enumerate(players):

@@ -70,9 +70,10 @@ async def run(url: str) -> None:
                     else:
                         await asyncio.sleep(CHECK_EVERY)
             finally:
-                await conn.close(timeout=5)
-        except (OSError, TimeoutError, asyncpg.PostgresError, asyncpg.InterfaceError) as exc:
-            log.warning("database problem (%s); trying again", type(exc).__name__)
+                conn.terminate()  # a polite close can hang or fail on a broken connection
+        except Exception as exc:  # whatever happened, the clock must go on; unsaved work was rolled back
+            expected = isinstance(exc, (OSError, TimeoutError, asyncpg.PostgresError, asyncpg.InterfaceError))
+            log.warning("problem (%s); connecting again", type(exc).__name__, exc_info=not expected)
             clock.stores.clear()
             await asyncio.sleep(CHECK_EVERY)
 
