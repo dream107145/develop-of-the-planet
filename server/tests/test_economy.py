@@ -46,6 +46,7 @@ def scenario(w):
     a.deposits["iron"] = 130 * LOT
     w.goods.remove("c1:firm", "food", 2990 * LOT, "test")
     w.ledger.move("test", "c1:home", "reserve", w.ledger["c1:home"] - 900_000 * C)
+    w.ledger.move("test", "c0:home", "reserve", w.ledger["c0:home"] - 60_000 * C)  # broke mid-hour
     give(w, "c0", "timber", 9700)
     w.submit("b1", "c0", "build", type="farm")
     w.submit("s", "c0", "order", actor="firm", res="food", side="sell", price=170_000, qty=300 * LOT)
@@ -71,6 +72,7 @@ def test_batching_equals_minute_by_minute(monkeypatch):
     monkeypatch.setattr(economy, "run_span", lambda w, c, k: k == 1 and real(w, c, 1))
     slow = scenario(world(2))
     assert fast.countries["c1"].history[-1]["food"] < PPM  # the scenario really has a shortage
+    assert fast.countries["c0"].history[0]["power"] < PPM  # and a household that runs out of cash
     assert fast.state_hash == slow.state_hash
 
 

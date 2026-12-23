@@ -1,6 +1,6 @@
 # Develop of the Planet: development plan
 
-**Status:** proposed, awaiting owner approval. No game code exists yet.
+**Status:** approved by the owner on 2026-12-23, including decisions D1–D3. Stage 0 is complete and awaits owner review: see [STAGE0_REPORT.md](STAGE0_REPORT.md).
 
 **Source of truth:** the V3 specs in `design/Develop_of_the_Planet_Docs_V3/` ("doc 02" means the file starting `02_`). The images in `design/scenes/` guide visual style and layout only. Where they conflict with the specs, the specs win.
 
@@ -78,9 +78,9 @@ R-009 (starter map and tutorial) moves to Stages 1 and 4 because it needs a clie
 
 If a balance target fails, the report says so and proposes a change with old and new values. Balance numbers and targets change only with owner approval.
 
-## 5. Decisions needed before Stage 0
+## 5. Decisions made before Stage 0
 
-Approving this plan accepts the recommended answers.
+The owner accepted the recommended answers.
 
 | # | Question | Why it matters | Recommendation |
 |---|---|---|---|

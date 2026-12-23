@@ -513,6 +513,8 @@ def end_day(w, c) -> None:
         food_days=goods.have(c.acct("firm"), "food") * 100 // pop,
         handled=c.handled,
         plots=plots_used(w, c),
+        tax=c.income_tax,
+        clinics=c.count("clinic"),
     )
     c.history.append(snap)
     c.receipts = (c.receipts + [c.day.get("receipts", 0)])[-7:]

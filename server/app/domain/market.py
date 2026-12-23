@@ -65,7 +65,7 @@ def place(w, cid, actor, res, side, price, qty, max_total=0, hours=24, credit=Fa
         w.next_id(), cid, actor, res, side, price, qty, qty, escrow, w.minute + hours * 60, credit, essential
     )
     if essential:
-        w.stats["essential_wanted"] = w.stats.get("essential_wanted", 0) + qty
+        w.stats[f"wanted:{res}"] = w.stats.get(f"wanted:{res}", 0) + qty
     _match(w, order)
     if order.left:
         w.orders.append(order)
@@ -194,7 +194,7 @@ def deliver(w, s: Shipment) -> None:
             w.ledger.move("sale", "shipments", f"{cid}:firm", amount)
             w.countries[cid].tally("firm_revenue", amount)
     if s.essential and w.minute <= s.deadline:
-        w.stats["essential_arrived"] = w.stats.get("essential_arrived", 0) + s.qty
+        w.stats[f"arrived:{s.res}"] = w.stats.get(f"arrived:{s.res}", 0) + s.qty
     buyer.tally(f"{s.actor}_cost", total)
     buyer.tally(f"bought:{s.res}", s.qty)
     for a, b in ((buyer, s.seller), (w.countries.get(s.seller), s.buyer)):
