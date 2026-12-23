@@ -1,0 +1,219 @@
+"""The planet: genesis, charter activation, commands and the ordered clock."""
+
+import hashlib
+import json
+from dataclasses import asdict
+
+from . import construction, market
+from .catalog import Catalog
+from .economy import advance
+from .errors import RuleError
+from .ledger import Goods, Ledger
+from .rules import DAY, HOUR, LOT, PPM, C, Rules
+from .state import Country, Order, Project, Shipment
+
+MARKET_COMMANDS = ("order", "cancel_order")
+
+
+class World:
+    def __init__(self, rules: Rules, catalog: Catalog, slots: int, seed: int = 0, journal: bool = False):
+        self.rules, self.catalog, self.seed, self.slots = rules, catalog, seed, slots
+        self.minute = 0
+        self.last_id = 0
+        self.countries: dict[str, Country] = {}
+        self.claimed: dict[str, str] = {}  # slot -> country
+        self.orders: list[Order] = []
+        self.shipments: list[Shipment] = []
+        self.done: dict[str, object] = {}  # idempotency key -> result
+        self.stats: dict[str, int] = {}
+        self.trades: list[list] = []
+        self.loss_ppm = 0
+        self.reserve_handling = 10_000 * LOT
+        # Food, delivered utilities, rent and public payroll of the doc 15 starter day.
+        self.baseline_gdp = 3_570_000 * C
+        self.ledger, self.goods = Ledger(journal), Goods()
+        charter = sum(rules.endowment.values())
+        accounts = {f"charter:{s}": charter for s in range(slots)}
+        accounts["reserve"] = charter * slots * rules.reserve_share // PPM
+        self.ledger.genesis(accounts)
+        for s in range(slots):
+            for res, qty in rules.starter_goods.items():
+                self.goods.add(f"charter:{s}", res, qty, "genesis")
+        for res, qty in rules.starter_goods.items():
+            self.goods.add("reserve", res, qty * slots * rules.reserve_goods_share // PPM, "genesis")
+
+    def next_id(self) -> int:
+        self.last_id += 1
+        return self.last_id
+
+    def deposit_size(self, dep: str) -> int:
+        """Enough for five basic extractors over 30 days (doc 15 section 4 sets the 30-day minimum)."""
+        rate = max(b.deposits.get(dep, 0) for b in self.catalog.buildings.values())
+        return rate * 5 * 30
+
+    def activate(
+        self, slot: int, cid: str, quality: dict[str, int] | None = None, position: int = 0
+    ) -> Country:
+        """Release one charter's locked money and goods. A slot can never be released twice."""
+        if self.minute % HOUR:
+            raise RuleError("CONFLICT", "activation happens on the hour")
+        if not 0 <= slot < self.slots or str(slot) in self.claimed:
+            raise RuleError("CHARTER_UNAVAILABLE", str(slot))
+        if cid in self.countries or cid == market.RESERVE or ":" in cid:
+            raise RuleError("DUPLICATE_CHARTER", cid)
+        r, source = self.rules, f"charter:{slot}"
+        c = Country(
+            id=cid,
+            slot=slot,
+            minute=self.minute,
+            activated=self.minute,
+            position=position,
+            population=r.population,
+            income_tax=r.income_tax,
+            bld={b: [n, 0, 0] for b, n in r.starter_buildings.items()},
+            starter=dict(r.starter_buildings),
+            quality=dict(quality or {}),
+            deposits={d: self.deposit_size(d) for b in self.catalog.buildings.values() for d in b.deposits},
+            prices={k: v.price for k, v in self.catalog.resources.items()},
+        )
+        self.ledger.post(
+            "activation",
+            {source: -sum(r.endowment.values()), **{c.acct(a): v for a, v in r.endowment.items()}},
+        )
+        for res, qty in r.starter_goods.items():
+            self.goods.move(source, c.acct("firm"), res, qty)
+        self.claimed[str(slot)] = cid
+        self.countries[cid] = c
+        return c
+
+    # --- commands
+
+    def submit(self, key: str, cid: str, command: str, now: int | None = None, **args):
+        """Apply a command once. Repeating a key returns the first result with no second effect."""
+        full_key = f"{cid}/{key}"
+        if full_key in self.done:
+            return self.done[full_key]
+        if self.minute % HOUR:
+            raise RuleError("CONFLICT", "commands are applied on the hour in Stage 0")
+        if command in MARKET_COMMANDS and now is not None and now - self.minute > self.rules.stale_minutes:
+            raise RuleError("MARKET_PAUSED", "simulation is catching up")
+        c = self.countries.get(cid)
+        if c is None:
+            raise RuleError("FORBIDDEN", cid)
+        match command:
+            case "build":
+                result = construction.start(self, c, args["type"])
+            case "upgrade":
+                result = construction.start(self, c, args["type"], args["level"])
+            case "cancel_project":
+                result = construction.cancel(self, c, args["project"])
+            case "order":
+                result = market.place(self, cid, **args)
+            case "cancel_order":
+                result = market.cancel_order(self, cid, args["order"])
+            case "income_tax":
+                if not 0 <= args["rate"] <= self.rules.income_tax_max:
+                    raise RuleError("OVER_CAP", "income tax")
+                c.income_tax = args["rate"]
+                result = None
+            case "staffing":
+                self.catalog.building(args["type"])
+                if not 0 <= args["target"] <= PPM:
+                    raise RuleError("OVER_CAP", "staffing target")
+                c.target[args["type"]] = args["target"]
+                result = None
+            case _:
+                raise RuleError("RULE_FORBIDDEN", command)
+        self.done[full_key] = result
+        return result
+
+    def reserve_sell(self, res: str, price: int, qty: int) -> None:
+        """The planetary reserve sells its finite stock at a published markup."""
+        market.place(self, market.RESERVE, "gov", res, "sell", price, qty, hours=24)
+
+    # --- clock
+
+    def run_until(self, target: int) -> None:
+        """Process every interval up to target in order: arrivals, then production, hour by hour."""
+        if target < self.minute or target % 5:
+            raise RuleError("CONFLICT", "bad target time")
+        while self.minute < target:
+            stop = min(target, (self.minute // HOUR + 1) * HOUR)
+            due = sorted((s for s in self.shipments if s.arrive <= stop), key=lambda s: (s.arrive, s.id))
+            for s in due:
+                for cid in (s.seller, s.buyer):
+                    if cid in self.countries:
+                        advance(self, self.countries[cid], s.arrive)
+                self.minute = s.arrive
+                market.deliver(self, s)
+                self.shipments.remove(s)
+            for c in self.countries.values():
+                advance(self, c, stop)
+            self.minute = stop
+            if stop % HOUR == 0:
+                market.expire_orders(self)
+            if stop % DAY == 0:
+                self.reserve_handling = 10_000 * LOT
+
+    # --- audit and snapshots
+
+    def check(self) -> None:
+        self.ledger.check()
+        self.goods.check()
+        escrow = sum(o.escrow for o in self.orders)
+        cargo = sum(s.value + s.fee + s.freight for s in self.shipments)
+        if self.ledger["market"] != escrow or self.ledger["shipments"] != cargo:
+            raise RuleError("ESCROW_MISMATCH")
+        for c in self.countries.values():
+            held = sum(p.cost - p.paid_home - p.paid_firm for p in c.projects)
+            if self.ledger[c.acct("projects")] != held or c.debt < 0:
+                raise RuleError("ESCROW_MISMATCH", c.id)
+            if c.incoming != sum(o.left for o in self.orders if o.cid == c.id and o.side == "buy") + sum(
+                s.qty for s in self.shipments if s.buyer == c.id
+            ):
+                raise RuleError("INCOMING_MISMATCH", c.id)
+
+    def to_state(self) -> dict:
+        plain = ("seed", "slots", "minute", "last_id", "claimed", "done", "stats", "trades", "loss_ppm")
+        return {
+            **{k: getattr(self, k) for k in plain},
+            "reserve_handling": self.reserve_handling,
+            "rules": self.rules.hash,
+            "countries": {k: asdict(c) for k, c in self.countries.items()},
+            "orders": [asdict(o) for o in self.orders],
+            "shipments": [asdict(s) for s in self.shipments],
+            "balances": self.ledger.balances,
+            "genesis_total": self.ledger.genesis_total,
+            "goods": {
+                k: getattr(self.goods, k) for k in ("stock", "reserved", "transit", "sources", "sinks")
+            },
+        }
+
+    def dumps(self) -> str:
+        return json.dumps(self.to_state(), sort_keys=True)
+
+    @property
+    def state_hash(self) -> str:
+        return hashlib.sha256(self.dumps().encode()).hexdigest()
+
+    @classmethod
+    def loads(cls, text: str, rules: Rules, catalog: Catalog) -> "World":
+        data = json.loads(text)
+        if data["rules"] != rules.hash:
+            raise RuleError("CONFLICT", "snapshot was made with different rules")
+        w = cls(rules, catalog, 0, data["seed"])
+        for k in ("slots", "minute", "last_id", "claimed", "done", "stats", "trades", "loss_ppm"):
+            setattr(w, k, data[k])
+        w.reserve_handling = data["reserve_handling"]
+        w.ledger.balances, w.ledger.genesis_total = data["balances"], data["genesis_total"]
+        for k, v in data["goods"].items():
+            getattr(w.goods, k).clear()
+            getattr(w.goods, k).update(v)
+        w.orders = [Order(**o) for o in data["orders"]]
+        w.shipments = [Shipment(**s) for s in data["shipments"]]
+        # Key order is part of processing order, so restore countries by activation, not by JSON sort order.
+        by_age = sorted(data["countries"].values(), key=lambda c: (c["activated"], c["slot"]))
+        for c in by_age:
+            c["projects"] = [Project(**p) for p in c["projects"]]
+            w.countries[c["id"]] = Country(**c)
+        return w
