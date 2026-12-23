@@ -129,7 +129,7 @@ async def _dashboard(conn, user_id: UUID, charter_id: UUID) -> dict:
             for b in buildings
             if sum(b["levels"])
         ],
-        "briefing": _briefing(last, needs, food_days),
+        "briefing": _briefing(last, needs, food_days, money),
         "days": [
             {
                 "day": d["day"],
@@ -158,7 +158,7 @@ def _essential(today: dict, last: dict | None, need: str) -> int | None:
     return last[need] if last else None
 
 
-def _briefing(last: dict | None, needs: dict, food_days: float) -> list[dict]:
+def _briefing(last: dict | None, needs: dict, food_days: float, money: dict) -> list[dict]:
     """The three most pressing facts, worst first. Facts only: no forecasts."""
     notes = []
 
@@ -172,15 +172,22 @@ def _briefing(last: dict | None, needs: dict, food_days: float) -> list[dict]:
         note("warning" if food_days >= 1 else "critical", f"The food reserve lasts {food_days:.1f} days.")
     if last is None:
         note("info", "The first daily report arrives at the end of the first full day.")
-        return notes[:3]
+        return _worst(notes)
     if last["defaults"]:
         note("critical", "The treasury has missed a debt payment.")
     if last["profit"] < 0:
-        note("warning", f"Companies lost {-last['profit'] / 100:,.0f} C yesterday.")
+        # A loss is a warning only if a year like this would use up the money.
+        level = "warning" if -last["profit"] * 365 > money["firm"] else "info"
+        note(level, f"Companies lost {-last['profit'] / 100:,.0f} C yesterday.")
     if last["receipts"] < last["gov_cost"]:
         change = (last["gov_cost"] - last["receipts"]) / 100
-        note("warning", f"The treasury spent {change:,.0f} C more than it received yesterday.")
+        level = "warning" if change * 100 * 365 > money["gov"] else "info"
+        note(level, f"The treasury spent {change:,.0f} C more than it received yesterday.")
     for need, place in (("health", "Clinics"), ("education", "Schools")):
         if last[need] < 500_000:
             note("info", f"{place} serve {last[need] / 10_000:.0f}% of the people.")
-    return notes[:3]
+    return _worst(notes)
+
+
+def _worst(notes: list[dict]) -> list[dict]:
+    return sorted(notes, key=lambda n: ("critical", "warning", "info").index(n["level"]))[:3]

@@ -1,17 +1,18 @@
 # Develop of the Planet
 
-A persistent multiplayer strategy game about running a country. Stage 0 (the economy engine) is done and Stage 1 (server, map and login) has started. There is no playable client yet.
+A persistent multiplayer strategy game about running a country. Stage 0 (the economy engine) and Stage 1 (server, map, login and first client) are done. You can found a country and watch it run; building and trading come in Stages 2 and 3.
 
 - [Development plan](docs/DEVELOPMENT_PLAN.md)
 - [Stage 0 assumptions](docs/STAGE0_ASSUMPTIONS.md)
 - [Stage 0 report](docs/STAGE0_REPORT.md)
 - [Tested rule proposals](docs/STAGE0_PROPOSALS.md)
 - [Stage 1 plan](docs/STAGE1_PLAN.md)
+- [Stage 1 report](docs/STAGE1_REPORT.md)
 - [Design specs](design/Develop_of_the_Planet_Docs_V3/README.md), the source of truth
 
 ## Run it
 
-Requires Python 3.11.
+Requires Python 3.11, PostgreSQL 18 with PostGIS, and Godot 4.8.
 
 ```
 python -m pip install -e ".[dev]"
@@ -21,17 +22,29 @@ python -m ruff check .
 
 Database tests start their own temporary PostgreSQL and delete it afterwards. They need PostgreSQL installed, but not running, and never touch your databases.
 
-### Server
+The client test plays a whole first visit in a real window. It only runs when `GODOT` names the Godot program:
 
-Needs a running PostgreSQL. The first command creates a separate database and user, and asks for your PostgreSQL administrator password.
+```
+$env:GODOT="C:\path\to\Godot_v4.8-stable_win64_console.exe"; python -m pytest server/tests/test_client.py
+```
+
+### Play
+
+Set up once. The first command creates a separate database and user, and asks for your PostgreSQL administrator password.
 
 ```
 python scripts/setup_dev_db.py
 python -m app.migrate
-python -m uvicorn --factory app.api.main:create_app
+python -m app.admin create-planet --name "Nova Terra" --seed 1
 ```
 
-Then open http://127.0.0.1:8000/api/v1/health.
+Then start the server, the real-time clock and the game window together:
+
+```
+python scripts/play.py
+```
+
+The planet runs in real time while the clock runs. After a break, the clock catches up on every missed hour.
 
 ### Balance experiments
 

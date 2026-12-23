@@ -1,0 +1,247 @@
+extends Node
+## Plays the whole first visit through the real buttons and saves a picture of every screen.
+## Run by server/tests/test_client.py: godot --path client-godot res://tests/tour.tscn -- SERVER OUTPUT_FOLDER
+
+const UI := preload("res://ui.gd")
+var app: Control
+var out := ""
+
+
+func _ready() -> void:
+	var given := OS.get_cmdline_user_args()
+	out = given[1]
+	app = load("res://main.tscn").instantiate()
+	# The test gives this run its own folder for saved files, so the real ones are never touched.
+	app.api.server = given[0]
+	add_child(app)
+	var steps := FileAccess.open(out + "/steps.txt", FileAccess.WRITE)
+	for step in [_menu, _register, _planets, _look, _beaten, _found, _dashboard, _restart, _live, _large_text, _come_back]:
+		var problem: String = await step.call()
+		steps.store_line("%s: %s" % [step.get_method(), problem if problem else "ok"])
+		steps.flush()
+		if problem:
+			await shot("failed")
+			get_tree().quit(1)
+			return
+	get_tree().quit(0)
+
+
+func until(ready: Callable, seconds := 15.0) -> bool:
+	var end := Time.get_ticks_msec() + seconds * 1000
+	while Time.get_ticks_msec() < end:
+		if ready.call():
+			return true
+		await get_tree().process_frame
+	return false
+
+
+func shot(name: String) -> void:
+	await get_tree().create_timer(0.9).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, name])
+
+
+func find(name: String) -> Button:
+	return app.screen.find_child(name, true, false) as Button
+
+
+func press(name: String) -> bool:
+	if not await until(func(): return find(name) != null and not find(name).disabled and find(name).is_visible_in_tree()):
+		return false
+	find(name).pressed.emit()
+	return true
+
+
+func at(name: String) -> bool:
+	return await until(func(): return app.screen_name == name)
+
+
+func text() -> String:
+	var all := ""
+	for l in app.screen.find_children("*", "Label", true, false):
+		all += l.text + "\n"
+	return all
+
+
+func _menu() -> String:
+	if not await until(func(): return app.globes.size() > 0):
+		return "the menu never showed the planet"
+	await shot("01_menu")
+	return "" if await press("Start") and await at("login") else "could not open the sign-in screen"
+
+
+func _register() -> String:
+	await shot("02_login")
+	app.screen._email.text = "tour@example.com"
+	app.screen._password.text = "not the password"
+	app.screen._submit()
+	if not await until(func(): return app.screen._error.text != ""):
+		return "a wrong password gave no message"
+	app.screen._mode(true)
+	app.screen._name.text = "Tour Guide"
+	app.screen._email.text = "tour@example.com"
+	app.screen._password.text = "a long password"
+	await shot("02_register")
+	await press("Go")
+	return "" if await at("planets") else "registering failed: " + app.screen._error.text
+
+
+func _planets() -> String:
+	await until(func(): return find("Enter") != null)
+	await shot("03_planets")
+	return "" if await press("Enter") and await at("map") else "could not enter the planet"
+
+
+func _look() -> String:
+	if not await press("CompareAll"):
+		return "no countries to compare"
+	await shot("04_map")
+	app.screen.compared = []
+	app.screen._fill_compare()
+	var map: Control = app.screen._map
+	var key := InputEventKey.new()
+	key.pressed = true
+	key.keycode = KEY_RIGHT
+	map._gui_input(key)
+	var first: int = app.screen.chosen
+	map._gui_input(key)
+	if first < 0 or app.screen.chosen == first:
+		return "the arrow keys do not choose countries"
+	map.show_all()
+	await get_tree().create_timer(0.8).timeout
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	var free: Array = app.screen.charters.filter(func(c): return not c.claimed)
+	click.position = map.screen_center(int(free[0].slot))
+	for down in [true, false]:
+		click.pressed = down
+		map._gui_input(click)
+	if app.screen.chosen != int(free[0].slot):
+		return "clicking the map did not choose the country"
+	await shot("05_country")
+	return "" if await press("Claim") and await at("create") else "could not choose the country"
+
+
+## Another player takes the country while the form is still open.
+func _beaten() -> String:
+	app.screen._capital.text = "Too Late"
+	app.screen._changed()
+	if not await ask("take_country", str(int(app.screen.charter.slot))):
+		return "the other player did not claim"
+	await press("Go")
+	await press("Go")
+	if not await at("map") or not "Another player was faster" in app._notice.text:
+		return "losing the race was not explained"
+	await get_tree().process_frame
+	if app._notice_box.size.y > 160 or not app.get_rect().encloses(app._notice_box.get_rect()):
+		return "the message covers the screen"
+	await until(func(): return not app.screen.charters.is_empty())
+	await shot("06_too_late")
+	app.screen.choose(int(app.screen.charters.filter(func(c): return not c.claimed)[3].slot))
+	return "" if await press("Claim") and await at("create") else "could not choose another country"
+
+
+func _found() -> String:
+	app.screen._name.text = "Northhaven"
+	app.screen._capital.text = "Port Haven"
+	app.screen._changed()
+	await shot("06_create")
+	await press("Go")
+	if app.screen_name != "create":
+		return "the country was founded without asking for confirmation"
+	await press("Go")
+	return "" if await at("overview") else "claiming failed: " + app.screen._error.text
+
+
+func _dashboard() -> String:
+	if not await until(func(): return "120,000,000 C" in text()):
+		return "the treasury is not shown"
+	for word in ["60,000,000 C", "40,000,000 C", "3.0 days", "Northhaven", "Port Haven", "1,000,000"]:
+		if not word in text():
+			return "missing on the dashboard: " + word
+	await shot("08_overview")
+	for tab in ["Money", "Goods", "Buildings"]:
+		await press(tab)
+		await shot("08_" + tab.to_lower())
+	await press("Overview")
+	return "" if await until(func(): return app.api.live) else "no live connection"
+
+
+func _restart() -> String:
+	if not await ask("stop_server") or not await until(func(): return not app.api.live and not app._online, 40):
+		return "a stopped server was not noticed"
+	if not "120,000,000 C" in text():
+		return "the last known numbers disappeared"
+	await shot("08_offline")
+	if not await ask("start_server") or not await until(func(): return app.api.live and app._online, 40):
+		return "the client did not reconnect"
+	return ""
+
+
+func _large_text() -> String:
+	app.text_size = 1.3
+	app.save_settings()
+	await press("Overview")
+	await shot("11_large_overview")
+	app.go("settings")
+	await shot("11_large_settings")
+	app.text_size = 1.0
+	app.save_settings()
+	return ""
+
+
+## Ask the Python side to do something outside the client, and wait until it is done.
+func ask(what: String, detail := "") -> bool:
+	var file := FileAccess.open(out + "/ask", FileAccess.WRITE)
+	file.store_string(what + " " + detail + "\n")
+	file.close()
+	return await until(func(): return not FileAccess.file_exists(out + "/ask"), 30)
+
+
+## The planet's clock moves on by 80 hours; the open screen must follow by itself.
+func _live() -> String:
+	if not await ask("pass_time"):
+		return "time did not move"
+	if not await until(func(): return app.screen.data.planet.day >= 4, 60):
+		return "the dashboard did not follow the planet"
+	await shot("09_after_days")
+	await press("Money")
+	await shot("09_money")
+	return ""
+
+
+func _come_back() -> String:
+	app.go("menu")
+	await until(func(): return find("Start") != null)
+	if not "Continue: Northhaven" in find("Start").text:
+		return "the menu does not offer to continue"
+	await press("Start")
+	if not await at("overview"):
+		return "could not continue"
+	app.go("map", {"planet": app.planets[0]})
+	await until(func(): return app.screen._map != null and not app.screen.charters.is_empty())
+	await shot("10_map_after")
+	var saved := await _saved_token()
+	if saved != app.api.token:
+		return "the session was not kept for the next start"
+	if app.api.token in FileAccess.get_file_as_bytes(app.api.FILE).get_string_from_ascii():
+		return "the session is stored as plain text"
+	app.sign_out()
+	await until(func(): return app.api.token == "" and app.screen_name == "menu")
+	if await _saved_token():
+		return "signing out left the session on the computer"
+	return "" if app.countries.is_empty() else "signing out left the country behind"
+
+
+## What a fresh start of the game would find.
+func _saved_token() -> String:
+	var fresh: Node = load("res://api.gd").new()
+	fresh.server = app.api.server
+	fresh.load_session()
+	var token: String = fresh.token
+	fresh.server = "https://other.example"
+	fresh.token = ""
+	fresh.load_session()
+	var leaked: String = fresh.token
+	fresh.free()
+	return "sent to another server" if leaked else token
