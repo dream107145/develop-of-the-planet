@@ -144,6 +144,9 @@ class PlanetStore:
 
     @classmethod
     async def load(cls, conn, planet_id, catalog: Catalog) -> "PlanetStore":
+        """Inside a transaction, the caller must already hold the planet's row lock."""
+        if conn.is_in_transaction():
+            return await cls._load(conn, planet_id, catalog)
         async with conn.transaction(isolation="repeatable_read", readonly=True):
             return await cls._load(conn, planet_id, catalog)
 

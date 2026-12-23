@@ -169,7 +169,7 @@ class Failing:
 
     def __getattr__(self, name):
         real = getattr(self.conn, name)
-        if name == "transaction":
+        if name in ("transaction", "is_in_transaction"):
             return real
 
         async def call(*args, **kwargs):

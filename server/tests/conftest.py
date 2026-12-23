@@ -126,3 +126,45 @@ def api(migrated_url):
         client.sql = lambda text, *args: asyncio.run(query(text, *args))
         client.database_url = migrated_url
         yield client
+
+
+@pytest.fixture
+def make_planet(api):
+    """Create a planet on the test client's database: make_planet(slots=3) returns its id."""
+    from app.services.planets import create_planet
+
+    def make(slots=3, seed=1):
+        async def go():
+            conn = await asyncpg.connect(api.database_url)
+            try:
+                return str(await create_planet(conn, "Nova Terra", seed, slots))
+            finally:
+                await conn.close()
+
+        return asyncio.run(go())
+
+    return make
+
+
+@pytest.fixture
+def make_players(api):
+    """Signed-in players, made directly in the database to skip slow password hashing and sign-up limits."""
+    from app.services.accounts import _digest
+
+    def make(count):
+        headers = []
+        for _ in range(count):
+            token = secrets.token_hex(8)
+            api.sql(
+                """WITH u AS (INSERT INTO users (email, name, password_hash)
+                              VALUES ($1, $2, 'x') RETURNING id)
+                   INSERT INTO sessions (user_id, token_hash, expires_at)
+                   SELECT id, $3, now() + interval '1 day' FROM u""",
+                f"{token}@example.com",
+                f"Player {token}",
+                _digest(token),
+            )
+            headers.append({"Authorization": f"Bearer {token}"})
+        return headers
+
+    return make

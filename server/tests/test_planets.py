@@ -1,20 +1,10 @@
-import asyncio
-
 import asyncpg
 import pytest
-from app.services.planets import create_planet
 
 
 @pytest.fixture
-def planet(api):
-    async def go():
-        conn = await asyncpg.connect(api.database_url)
-        try:
-            return str(await create_planet(conn, "Nova Terra", seed=1))
-        finally:
-            await conn.close()
-
-    return asyncio.run(go())
+def planet(make_planet):
+    return make_planet(48)
 
 
 def test_planet_list(api, planet):
