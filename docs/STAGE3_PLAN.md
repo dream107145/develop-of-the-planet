@@ -1,6 +1,6 @@
 # Stage 3 plan: trade between countries
 
-**Status:** approved by the owner on 2026-12-24, including T1 to T5.
+**Status:** approved by the owner on 2026-12-24, including T1 to T5. Built: see [STAGE3_REPORT.md](STAGE3_REPORT.md).
 
 **Goal:** a player can buy and sell on a planetary market, agree regular deliveries with another country, and leave the game for two days with an autopilot that follows their limits.
 

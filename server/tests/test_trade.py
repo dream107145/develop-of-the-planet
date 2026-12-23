@@ -6,7 +6,10 @@ from uuid import UUID
 
 import asyncpg
 import pytest
+from app.content import load_catalog
 from app.domain.rules import C
+from app.repositories import planets
+from app.repositories.planet_store import PlanetStore
 from app.services import commands
 from test_claims import claim, sound
 from test_commands import call, code, hours, land, ok  # noqa: F401
@@ -318,3 +321,18 @@ def test_autopilot_settings_go_in_and_come_out_the_same(api, land):  # noqa: F81
     bad = {"on": True, "rules": [{"kind": "buy", "resource": "food", "price_minor": 1, "low_lots": 1}]}
     r = call(api, "PUT", f"{other}/autopilot", bob, bad, "autopilot-3")
     assert code(r)[1] == "INVALID_PRICE"
+
+
+def test_after_a_command_readers_see_exactly_what_was_saved(api, land):  # noqa: F811
+    (seller, ann), (buyer, bob) = land
+    ok(call(api, "POST", f"{seller}/orders", ann, SELL))
+    ok(call(api, "POST", f"{buyer}/orders", bob, BUY))
+
+    async def go():
+        conn = await asyncpg.connect(api.database_url)
+        saved = await PlanetStore.load(conn, UUID(api.planet), load_catalog())
+        await conn.close()
+        return saved
+
+    saved, (version, world) = asyncio.run(go()), planets._loaded[UUID(api.planet)]
+    assert version == saved.version and world.state_hash == saved.world.state_hash

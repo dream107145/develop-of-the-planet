@@ -1,6 +1,6 @@
 # Develop of the Planet
 
-A persistent multiplayer strategy game about running a country. Stage 0 (the economy engine), Stage 1 (server, map, login and first client) and Stage 2 (running your country) are done. You can found a country, build, upgrade, tax and recover from shortages; trading between countries comes in Stage 3.
+A persistent multiplayer strategy game about running a country. Stage 0 (the economy engine), Stage 1 (server, map, login and first client), Stage 2 (running your country) and Stage 3 (trade between countries) are done. You can found a country, build, tax, recover from shortages, trade on a planetary market, sign supply contracts and leave an autopilot in charge. Goals, rankings and a tutorial come in Stage 4.
 
 - [Development plan](docs/DEVELOPMENT_PLAN.md)
 - [Stage 0 assumptions](docs/STAGE0_ASSUMPTIONS.md)
@@ -11,6 +11,7 @@ A persistent multiplayer strategy game about running a country. Stage 0 (the eco
 - [Stage 2 plan](docs/STAGE2_PLAN.md)
 - [Stage 2 report](docs/STAGE2_REPORT.md)
 - [Stage 3 plan](docs/STAGE3_PLAN.md)
+- [Stage 3 report](docs/STAGE3_REPORT.md)
 - [Design specs](design/Develop_of_the_Planet_Docs_V3/README.md), the source of truth
 
 ## Run it
@@ -47,7 +48,7 @@ Then start the server, the real-time clock and the game window together:
 python scripts/play.py
 ```
 
-It first brings the database and existing planets up to date. The game opens in its own window, not in a browser. The server at http://127.0.0.1:8765 only answers while this command runs.
+It first brings the database and existing planets up to date. A planet with fewer than eight active countries also gets computer-run ones, so that there is somebody to trade with. The game opens in its own window, not in a browser. The server at http://127.0.0.1:8765 only answers while this command runs.
 
 The planet runs in real time while the clock runs. After a break, the clock catches up on every missed hour.
 

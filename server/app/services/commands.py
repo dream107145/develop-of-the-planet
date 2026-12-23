@@ -9,7 +9,7 @@ from app.domain import construction, diagnosis, economy, market
 from app.domain.errors import RuleError
 from app.domain.rules import HOUR, LOT, PPM
 from app.repositories.planet_store import PlanetStore
-from app.repositories.planets import country_id
+from app.repositories.planets import country_id, remember
 
 OWNER = {"firm": "companies", "gov": "treasury"}
 
@@ -73,7 +73,8 @@ async def execute(
             json.dumps(result),
             world.minute,
         )
-        return result
+    remember(store)
+    return result
 
 
 def _price(w, c, command: str, args: dict) -> int:

@@ -16,6 +16,11 @@ _loaded: dict[UUID, tuple[int, object]] = {}
 _loading: dict[UUID, asyncio.Lock] = {}
 
 
+def remember(store: PlanetStore) -> None:
+    """After a commit: the planet is already in memory, so the next reader need not load it."""
+    _loaded[store.id] = store.version, store.world
+
+
 async def latest(conn, planet_id: UUID):
     """The saved planet, loaded once per version however many players look at it. Never change it."""
     async with _loading.setdefault(planet_id, asyncio.Lock()):
