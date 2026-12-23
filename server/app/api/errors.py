@@ -25,7 +25,7 @@ def problem(request: Request, status: int, code: str, message: str, **extra) -> 
 def install(app: FastAPI) -> None:
     @app.exception_handler(RuleError)
     async def rule_error(request: Request, exc: RuleError):
-        return problem(request, STATUS.get(exc.code, 422), exc.code, str(exc))
+        return problem(request, STATUS.get(exc.code, 422), exc.code, exc.detail or exc.code)
 
     @app.exception_handler(RequestValidationError)
     async def invalid(request: Request, exc: RequestValidationError):

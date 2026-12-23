@@ -8,7 +8,7 @@ import asyncpg
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from app.api import errors
+from app.api import auth, errors
 from app.domain.rules import Rules
 from app.migrate import current_version, read_migrations
 from app.settings import Settings, load_settings
@@ -61,4 +61,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return response
 
     app.include_router(router)
+    app.include_router(auth.router, prefix="/api/v1")
     return app

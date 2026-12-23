@@ -33,7 +33,7 @@ Godot 4 client  →  FastAPI server  →  PostgreSQL + PostGIS
 
 ## 3. Milestones
 
-**Progress:** F0 and F1 are done. CI has not run yet, because nothing has been pushed to GitHub.
+**Progress:** F0, F1 and F2 are done. CI has not run yet, because nothing has been pushed to GitHub.
 
 | # | Milestone | Done when |
 |---|---|---|

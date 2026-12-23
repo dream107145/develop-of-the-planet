@@ -15,7 +15,7 @@ Requires Python 3.11.
 
 ```
 python -m pip install -e ".[dev]"
-python -m pytest
+python -m pytest -n 6
 python -m ruff check .
 ```
 

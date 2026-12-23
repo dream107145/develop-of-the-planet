@@ -78,3 +78,36 @@ def database_url(database_server):
     asyncio.run(admin(f"CREATE DATABASE {name} TEMPLATE template0"))
     yield database_server + name
     asyncio.run(admin(f"DROP DATABASE {name} WITH (FORCE)"))
+
+
+@pytest.fixture
+def migrated_url(database_url):
+    from app.migrate import migrate, read_migrations
+
+    async def go():
+        conn = await asyncpg.connect(database_url)
+        await migrate(conn, read_migrations())
+        await conn.close()
+
+    asyncio.run(go())
+    return database_url
+
+
+@pytest.fixture
+def api(migrated_url):
+    """A test client on a new database, with a helper to run SQL."""
+    from app.api.main import create_app
+    from app.settings import Settings
+    from fastapi.testclient import TestClient
+
+    async def query(text, *args):
+        conn = await asyncpg.connect(migrated_url)
+        try:
+            return await conn.fetch(text, *args)
+        finally:
+            await conn.close()
+
+    with TestClient(create_app(Settings(migrated_url)), base_url="http://testserver/api/v1/") as client:
+        client.sql = lambda text, *args: asyncio.run(query(text, *args))
+        client.database_url = migrated_url
+        yield client
