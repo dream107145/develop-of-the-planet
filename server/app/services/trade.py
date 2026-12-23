@@ -311,6 +311,9 @@ def _message(e: dict, names: dict[str, dict]) -> dict:
         case "reviewed":
             result = "is fine. Contracts count again" if e["fine"] else "was unfair. Contracts do not count"
             return {"text": f"The check is done: your trade with {who} {result}.", "screen": ""}
+        case "medal":
+            place = {1: "Gold", 2: "Silver", 3: "Bronze"}[e["place"]]
+            return {"text": f"{place} medal for {e['board']} in season {e['season']}!", "screen": "profile"}
         case "auto_buy":
             return {"text": f"Autopilot: ordered {lots} for {money} at most.", **auto}
         case "auto_sell":

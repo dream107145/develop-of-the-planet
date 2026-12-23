@@ -172,7 +172,7 @@ def test_the_hourly_update_stays_fast_after_months_of_trades(api, make_planet):
 
 
 def test_the_measured_targets_are_met():
-    """The numbers of the gate that need many planets come from the latest 30-seed report, made with these exact rules."""
+    """The gate's numbers for many planets come from the 30-seed report of these exact rules."""
     report = json.loads((OUT / "stage4.json").read_text(encoding="utf-8"))
     assert report["rules_hash"] == Rules().hash and report["seeds"] >= 30 and report["repeatable"]
     viable = [

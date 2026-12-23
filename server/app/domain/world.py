@@ -5,7 +5,7 @@ import json
 from dataclasses import asdict
 from itertools import combinations
 
-from . import agents, autopilot, construction, contracts, layout, market, review
+from . import agents, autopilot, construction, contracts, layout, market, review, season
 from .catalog import Catalog
 from .economy import advance
 from .errors import RuleError
@@ -198,6 +198,8 @@ class World:
                 self.reserve_handling = 10_000 * LOT
                 self.trades = [t for t in self.trades if t[0] >= stop - KEEP_TRADES]
                 review.look(self)
+                if stop // DAY % self.rules.season_days == 0:
+                    season.close(self)
             if stop % HOUR == 0:
                 contracts.deliver_due(self)
                 market.rematch(self)

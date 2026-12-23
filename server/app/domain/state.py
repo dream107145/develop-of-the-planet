@@ -135,6 +135,7 @@ class Country:
     pacts: list[str] = field(default_factory=list)  # partners of fulfilled contracts that count for the score
     history: list[dict] = field(default_factory=list)
     autopilot: dict = field(default_factory=dict)  # see autopilot.py
+    heritage: dict = field(default_factory=dict)  # see season.py
     computer: dict = field(default_factory=dict)  # see agents.py; empty if a player leads the country
     events: list[dict] = field(default_factory=list)  # the latest news for the president, oldest first
 

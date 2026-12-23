@@ -4,7 +4,7 @@ A span of several minutes is processed in one step only when no limit can bind i
 the same integers as running every minute. Otherwise it falls back to five-minute, then one-minute steps.
 """
 
-from . import score
+from . import score, season
 from .construction import progress_projects
 from .rules import DAY, HOUR, LOT, PPM, flow
 
@@ -532,6 +532,7 @@ def end_day(w, c) -> None:
         clinics=c.count("clinic"),
     )
     score.rate(w, c, snap)
+    season.remember(w, c, snap)
     c.history.append(snap)
     c.receipts = (c.receipts + [c.day.get("receipts", 0)])[-7:]
     income = c.day.get("income", 0) // pop
