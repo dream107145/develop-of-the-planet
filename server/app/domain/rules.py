@@ -17,7 +17,7 @@ LOT = 1000
 
 @dataclass(frozen=True)
 class Rules:
-    version: str = "v3-stage2-1"
+    version: str = "v3-stage3-1"
 
     # --- SPEC: charter, doc 15 section 3
     population: int = 1_000_000
@@ -87,6 +87,17 @@ class Rules:
     credit_initial_cap: int = 5_000_000 * C
     credit_rate: int = 500  # per day, simple interest
     stale_minutes: int = 6 * HOUR
+
+    # --- Approved with the Stage 3 plan (T3 to T5)
+    price_low: int = 500_000  # no order or contract below this share of the reference price
+    price_high: int = 2_000_000
+    open_orders: int = 20  # per country; the same limit holds for its contracts and offers
+    contract_stage: int = 2
+    contract_days: int = 30
+    contract_deposit: int = 100_000  # of the total value, from each side; also the price of a missed delivery
+    contract_misses: int = 3
+    offer_days: int = 3
+    autopilot_days: int = 7
 
     # --- ASSUMED: see docs/STAGE0_ASSUMPTIONS.md
     contractor_share: int = PPM  # A1: contract margin paid to households; the rest goes to firms

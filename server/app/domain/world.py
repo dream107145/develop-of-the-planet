@@ -13,7 +13,11 @@ from .ledger import Goods, Ledger
 from .rules import DAY, HOUR, LOT, PPM, C, Rules
 from .state import Country, Order, Project, Shipment
 
+KEEP_TRADES = 30 * DAY  # older trades stay in the database only, so that a planet stays quick to load
+KEEP_COMMANDS = 2000
 MARKET_COMMANDS = ("order", "cancel_order", "purchase")
+
+PLAIN = "slots minute last_id claimed done stats trades trade_count command_count loss_ppm".split()
 
 
 class World:
@@ -27,7 +31,8 @@ class World:
         self.shipments: list[Shipment] = []
         self.done: dict[str, object] = {}  # idempotency key -> result
         self.stats: dict[str, int] = {}
-        self.trades: list[list] = []
+        self.trades: list[list] = []  # the last 30 days
+        self.trade_count = self.command_count = 0  # ever
         self.loss_ppm = 0
         self.reserve_handling = 10_000 * LOT
         # Food, delivered utilities, rent and public payroll of the doc 15 starter day.
@@ -147,11 +152,10 @@ class World:
             case _:
                 raise RuleError("RULE_FORBIDDEN", command)
         self.done[full_key] = result
+        self.command_count += 1
+        if len(self.done) > KEEP_COMMANDS:
+            del self.done[next(iter(self.done))]
         return result
-
-    def reserve_sell(self, res: str, price: int, qty: int) -> None:
-        """The planetary reserve sells its finite stock at a published markup."""
-        market.place(self, market.RESERVE, "gov", res, "sell", price, qty, hours=24)
 
     # --- clock
 
@@ -176,6 +180,9 @@ class World:
                 market.expire_orders(self)
             if stop % DAY == 0:
                 self.reserve_handling = 10_000 * LOT
+                self.trades = [t for t in self.trades if t[0] >= stop - KEEP_TRADES]
+            if stop % HOUR == 0:
+                market.rematch(self)
 
     # --- audit and snapshots
 
@@ -197,9 +204,8 @@ class World:
             layout.audit(self, c)
 
     def to_state(self) -> dict:
-        plain = ("seed", "slots", "minute", "last_id", "claimed", "done", "stats", "trades", "loss_ppm")
         return {
-            **{k: getattr(self, k) for k in plain},
+            **{k: getattr(self, k) for k in ("seed", *PLAIN)},
             "reserve_handling": self.reserve_handling,
             "rules": self.rules.hash,
             "countries": {k: asdict(c) for k, c in self.countries.items()},
@@ -227,7 +233,7 @@ class World:
         if data["rules"] != rules.hash:
             raise RuleError("CONFLICT", "snapshot was made with different rules")
         w = cls(rules, catalog, 0, data["seed"], journal)
-        for k in ("slots", "minute", "last_id", "claimed", "done", "stats", "trades", "loss_ppm"):
+        for k in PLAIN:
             setattr(w, k, data[k])
         w.reserve_handling = data["reserve_handling"]
         if journal:

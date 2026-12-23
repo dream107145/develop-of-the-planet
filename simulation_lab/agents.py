@@ -62,10 +62,12 @@ class Agent:
 
     def buy(self, w, c, res, qty, premium, actor="firm", credit=False, essential=False) -> None:
         """Bid at a premium over reference, with an all-in limit covering the fee and the longest route."""
+        have = w.goods.have(c.acct("firm"), res) + w.goods.have(c.acct("gov"), res)
+        if self.domestic or credit or have < LOT or c.trades == 0:  # the reserve is the safety net
+            safe = min(qty, reserve_share(w, c, res))
+            if safe > 0 and self.do(w, "purchase", res=res, qty=safe, actor=actor, credit=credit):
+                qty -= safe
         if self.domestic:
-            qty = min(qty, reserve_share(w, c, res))
-            if qty > 0:
-                self.do(w, "purchase", res=res, qty=qty, actor=actor, credit=credit)
             return
         if qty < 1000:
             return
@@ -218,7 +220,7 @@ class Agent:
             ask = self.ask.get(res, 104)
             ask = ask - 3 if have >= self.stocked.get(res, have + 1) else ask + 2
             maker = next(b for b, made in MAKES.items() if made == res)
-            self.ask[res] = min(150, max(self.cost_percent(w, maker), ask))
+            self.ask[res] = min(150, max(50, self.cost_percent(w, maker), ask))
             self.stocked[res] = have
             price = w.catalog.resources[res].price * self.ask[res] // 100
             qty = min(spare, 400 * LOT)

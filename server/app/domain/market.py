@@ -4,7 +4,7 @@ import hashlib
 
 from .economy import credit_limit, handling_capacity, storage_capacity, stored
 from .errors import RuleError
-from .rules import LOT, PPM
+from .rules import LOT, PPM, C
 from .state import Order, Shipment
 
 RESERVE = "reserve"
@@ -39,10 +39,12 @@ def place(w, cid, actor, res, side, price, qty, max_total=0, hours=24, credit=Fa
         raise RuleError("RULE_FORBIDDEN", f"{res} is not tradable")
     if side not in ("buy", "sell") or actor not in ("firm", "gov"):
         raise RuleError("RULE_FORBIDDEN", "bad side or actor")
-    if price <= 0:
-        raise RuleError("INVALID_PRICE")
     if qty <= 0 or hours <= 0:
         raise RuleError("INVALID_UNIT")
+    if cid != RESERVE:
+        check_price(w, res, price)
+        if sum(o.cid == cid for o in w.orders) >= w.rules.open_orders:
+            raise RuleError("OVER_CAP", f"a country can have {w.rules.open_orders} open orders at a time")
     escrow = 0
     if side == "sell":
         if credit:
@@ -74,6 +76,20 @@ def place(w, cid, actor, res, side, price, qty, max_total=0, hours=24, credit=Fa
     else:
         _close(w, order)
     return order.id
+
+
+def price_limits(w, res: str) -> tuple[int, int]:
+    """The lowest and highest price that is allowed (T5): goods cannot be given away as a sale."""
+    price, r = w.catalog.resources[res].price, w.rules
+    return -(-price * r.price_low // PPM), price * r.price_high // PPM
+
+
+def check_price(w, res: str, price: int) -> None:
+    low, high = price_limits(w, res)
+    if not low <= price <= high:
+        raise RuleError(
+            "INVALID_PRICE", f"the price per lot must be between {low // C:,} and {high // C:,} C"
+        )
 
 
 def _check_credit(w, c, actor: str, res: str, total: int) -> None:
@@ -154,6 +170,26 @@ def _match(w, new: Order) -> None:
             _close(w, rest)
 
 
+def rematch(w) -> None:
+    """Try waiting orders again: a terminal may have room now. The older order of a pair sets the price."""
+    for res in sorted({o.res for o in w.orders}):
+        buys = sorted(
+            (o for o in w.orders if o.res == res and o.side == "buy"), key=lambda o: (-o.price, o.id)
+        )
+        sells = sorted(
+            (o for o in w.orders if o.res == res and o.side == "sell"), key=lambda o: (o.price, o.id)
+        )
+        for buy in buys:
+            for sell in sells:
+                if sell.price > buy.price or not buy.left:
+                    break
+                if sell.left and sell.cid != buy.cid:
+                    _fill(w, buy, sell, min(buy, sell, key=lambda o: o.id).price)
+    for order in [o for o in w.orders if not o.left]:
+        w.orders.remove(order)
+        _close(w, order)
+
+
 def _fill(w, buy: Order, sell: Order, price: int) -> None:
     hubs = distance(w, buy.cid, sell.cid)
     per_lot = price + price * w.rules.match_fee // PPM + w.rules.freight * hubs
@@ -200,6 +236,7 @@ def _ship(w, buy: Order, sell: Order, price: int, qty: int, hubs: int) -> None:
         )
     )
     w.trades.append([w.minute, buy.res, price, qty])
+    w.trade_count += 1
 
 
 def _close(w, order: Order) -> None:

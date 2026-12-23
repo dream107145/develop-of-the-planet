@@ -1,6 +1,6 @@
 # Stage 3 plan: trade between countries
 
-**Status:** waiting for the owner's approval, including decisions T1 to T5.
+**Status:** approved by the owner on 2026-12-24, including T1 to T5.
 
 **Goal:** a player can buy and sell on a planetary market, agree regular deliveries with another country, and leave the game for two days with an autopilot that follows their limits.
 
@@ -72,7 +72,7 @@ H3 to H6 each extend the automated tour that plays the real client.
 
 **Differences from the mockups:** C and lots as units; no pause or speed buttons; no fleets, trains or terminal expansion, because the rules do not define them; no free-form "if this, then that" editor, only a fixed list of safe rules; no defense rules.
 
-## 5. Decisions needed
+## 5. Decisions (all accepted)
 
 | # | Question | Recommendation |
 |---|---|---|

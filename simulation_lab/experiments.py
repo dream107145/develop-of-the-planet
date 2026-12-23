@@ -2,7 +2,7 @@
 
     python -m simulation_lab.experiments [--seeds 30] [--workers 16]
 
-Writes simulation_lab/reports/stage2.json. Same seeds and rules always give the same results.
+Writes simulation_lab/reports/stage3.json. Same seeds and rules always give the same results.
 """
 
 import argparse
@@ -114,7 +114,6 @@ def main_run(seed, share=PPM, activity=None, careless=False):
 def domestic_run(seed, developed=True):
     """Stage 2 as players will get it: no market, only an equal share of the reserve for each country."""
     p = Planet(seed, plan(48, seed))
-    p.market = False
     for a in p.agents.values():
         a.domestic = True
         a.offline = not developed
@@ -135,6 +134,36 @@ def domestic_run(seed, developed=True):
             for cid, c in w.countries.items()
         ]
     return out
+
+
+def thin_run(seed, active):
+    """The first players of a 48-country planet: how much trade is there with only a few of them?"""
+    p = Planet(seed, plan(active, seed), slots=48)
+    p.run(30)
+    w = p.w
+    lots = sum(t[3] for t in w.trades if t[0] >= 23 * DAY) / LOT / active
+    return [
+        summary(p, cid)
+        | {
+            "upgraded": c.upgrades,
+            "no_medicine": sum(w.goods.have(c.acct(a), "medicine") for a in ("firm", "gov")) < LOT,
+            "lots_week": lots,
+        }
+        for cid, c in w.countries.items()
+    ]
+
+
+def thin_table(rows) -> dict:
+    return {
+        "countries": len(rows),
+        "solvent": share(rows, "solvent"),
+        "covered": share(rows, "covered"),
+        "stage3": round(100 * sum(c["stage"] >= 3 for c in rows) / len(rows), 1),
+        "upgraded": share(rows, "upgraded"),
+        "no_medicine": share(rows, "no_medicine"),
+        "firm_m": round(median(c["firm"] for c in rows) / 10**8, 1),
+        "lots_week": round(median(c["lots_week"] for c in rows)),
+    }
 
 
 def domestic_table(runs) -> dict:
@@ -410,6 +439,7 @@ def analyse(raw) -> dict:
         },
         "domestic": domestic_table(raw["domestic"]),
         "domestic_without_building": domestic_table(raw["quiet"]),
+        "active_countries": {n: thin_table([c for r in runs for c in r]) for n, runs in raw["thin"].items()},
         "repeatable": raw["repeat"]["hash"] == base[0]["hash"],
     }
 
@@ -418,7 +448,7 @@ def main() -> None:
     args = argparse.ArgumentParser()
     args.add_argument("--seeds", type=int, default=30)
     args.add_argument("--workers", type=int, default=16)
-    args.add_argument("--out", default="stage2.json")
+    args.add_argument("--out", default="stage3.json")
     opt = args.parse_args()
     seeds, few = range(opt.seeds), range(max(1, opt.seeds // 3))
     with ProcessPoolExecutor(opt.workers) as pool:
@@ -439,11 +469,13 @@ def main() -> None:
         }
         shocks = {k: go(shock_run, seeds, k) for k in ("energy", "drought", "freeze", "inactive")}
         margins = {f"{n}%": go(main_run, few, n * PPM // 100) for n in (0, 50)}
+        thin = {n: go(thin_run, seeds, n) for n in (2, 4, 8, 16, 48)}
         repeat = pool.submit(main_run, 0)
         raw = {k: [f.result() for f in v] for k, v in jobs.items()}
         raw["shocks"] = {k: [f.result() for f in v] for k, v in shocks.items()}
         raw["contractor"] = {k: [f.result() for f in v] for k, v in margins.items()}
         raw["contractor"]["100%"] = raw["main"][: len(few)]
+        raw["thin"] = {k: [f.result() for f in v] for k, v in thin.items()}
         raw["repeat"] = repeat.result()
     result = {"rules": Rules().version, "rules_hash": Rules().hash, "seeds": opt.seeds, **analyse(raw)}
     OUT.mkdir(exist_ok=True)

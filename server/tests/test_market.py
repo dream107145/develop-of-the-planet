@@ -1,6 +1,7 @@
 import pytest
 from app.domain.errors import RuleError
 from app.domain.rules import DAY, HOUR, PPM, C
+from app.domain.world import KEEP_COMMANDS
 from helpers import LOT, world
 
 
@@ -51,7 +52,7 @@ def test_all_in_limit_blocks_expensive_delivery():
 
 def test_no_self_trade_and_bad_orders():
     w = world(2)
-    sell(w, "c0", 5, 100)
+    sell(w, "c0", 5, 90_000)
     buy(w, "c0", 5, 200_000, 2_000_000)
     assert not w.shipments
     with pytest.raises(RuleError, match="RULE_FORBIDDEN"):
@@ -59,11 +60,11 @@ def test_no_self_trade_and_bad_orders():
     with pytest.raises(RuleError, match="RULE_FORBIDDEN"):
         buy(w, "c1", 1, 100, 100, res="land_equipment")
     with pytest.raises(RuleError, match="INSUFFICIENT_FUNDS"):
-        buy(w, "c1", 1, 100, 10**13)
+        buy(w, "c1", 1, 170_000, 10**13)
     with pytest.raises(RuleError, match="INSUFFICIENT_STOCK"):
-        sell(w, "c1", 4000, 100)
+        sell(w, "c1", 4000, 170_000)
     with pytest.raises(RuleError, match="OVER_CAP"):
-        buy(w, "c1", 10_000, 1, 100)
+        buy(w, "c1", 10_000, 170_000, 100)
     w.check()
 
 
@@ -98,7 +99,7 @@ def test_credit_buys_essentials_only_and_is_repaid():
     c = w.countries["c1"]
     sell(w, "c0", 50, 170_000)
     with pytest.raises(RuleError, match="RULE_FORBIDDEN"):
-        buy(w, "c1", 5, 1, 100, res="steel", actor="gov", credit=True)
+        buy(w, "c1", 5, 1_000_000, 100, res="steel", actor="gov", credit=True)
     with pytest.raises(RuleError, match="OVER_CAP"):
         buy(w, "c1", 50, 170_000, 5_000_001 * C, actor="gov", credit=True)
     treasury = w.ledger["c1:gov"]
@@ -111,3 +112,55 @@ def test_credit_buys_essentials_only_and_is_repaid():
     w.run_until(DAY)
     w.check()
     assert c.debt == 0 and c.defaults == 0
+
+
+def test_waiting_orders_match_once_the_terminal_has_room():
+    w = world(3)
+    for cid, busy in (("c0", 1000), ("c1", 0)):
+        w.countries[cid].handled = busy * LOT
+    sell(w, "c0", 20, 150_000)
+    buy(w, "c1", 20, 170_000, 4_000_000)
+    assert not w.shipments and len(w.orders) == 2
+    w.run_until(DAY - HOUR)
+    assert not w.trades
+    w.orders[0].expires = w.orders[1].expires = 3 * DAY
+    w.run_until(DAY + HOUR)
+    w.check()
+    # The seller was first, so the seller's price counts. The buyer gets the rest of the limit back.
+    assert [t[1:] for t in w.trades] == [["food", 150_000, 20 * LOT]]
+    assert not w.orders and w.ledger["market"] == 0
+
+
+@pytest.mark.parametrize("price", [1, 84_999, 340_001])
+def test_goods_cannot_be_given_away_as_a_sale(price):
+    w = world(2)
+    with pytest.raises(RuleError, match="INVALID_PRICE"):
+        sell(w, "c0", 5, price)
+    with pytest.raises(RuleError, match="INVALID_PRICE"):
+        buy(w, "c1", 5, price, 10_000_000)
+    sell(w, "c0", 5, 85_000, key="low")
+    sell(w, "c0", 5, 340_000, key="high")
+
+
+def test_a_country_has_at_most_twenty_open_orders():
+    w = world(2)
+    for n in range(20):
+        sell(w, "c0", 1, 170_000, key=str(n))
+    with pytest.raises(RuleError, match="OVER_CAP"):
+        sell(w, "c0", 1, 170_000, key="one too many")
+    sell(w, "c1", 1, 170_000)  # others are not affected
+    w.submit("x", "c0", "cancel_order", order=w.orders[0].id)
+    sell(w, "c0", 1, 170_000, key="again")
+
+
+def test_memory_of_old_trades_and_commands_is_limited():
+    w = world(2)
+    sell(w, "c0", 5, 170_000)
+    buy(w, "c1", 5, 170_000, 1_000_000)
+    for n in range(KEEP_COMMANDS):
+        w.submit(f"t{n}", "c0", "staffing", type="farm", target=PPM)
+    assert len(w.done) == KEEP_COMMANDS and w.command_count == KEEP_COMMANDS + 2
+    w.run_until(30 * DAY)
+    assert len(w.trades) == 1
+    w.run_until(31 * DAY)
+    assert not w.trades and w.trade_count == 1

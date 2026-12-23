@@ -8,9 +8,9 @@ from itertools import islice
 
 from app.domain.catalog import Catalog
 from app.domain.errors import RuleError
-from app.domain.rules import HOUR, Rules
+from app.domain.rules import DAY, HOUR, Rules
 from app.domain.state import Order, Shipment
-from app.domain.world import World
+from app.domain.world import KEEP_COMMANDS, KEEP_TRADES, World
 
 COUNTRY = (
     "slot activated minute position population income_tax tax_next stage streak debt defaults loss_carry "
@@ -115,7 +115,7 @@ class PlanetStore:
 
     def _mark_history(self) -> None:
         w = self.world
-        self._trades, self._commands = len(w.trades), len(w.done)
+        self._trades, self._commands = w.trade_count, w.command_count
         self._days = {c.id: len(c.history) for c in w.countries.values()}
 
     # --- create and load
@@ -205,14 +205,28 @@ class PlanetStore:
 
         balances = {r["name"]: r["balance"] for r in await read("accounts", "name")}
         genesis_total = -balances.pop("genesis")
-        trades = await read("trades", "seq")
+        # Only what the world keeps in memory; the rest is history.
+        trades = await conn.fetch(
+            "SELECT * FROM trades WHERE planet_id = $1 AND minute >= $2 ORDER BY seq",
+            planet_id,
+            planet["minute"] // DAY * DAY - KEEP_TRADES,
+        )
+        commands = await conn.fetch(
+            """SELECT * FROM (SELECT * FROM commands WHERE planet_id = $1 ORDER BY seq DESC LIMIT $2) last
+               ORDER BY seq""",
+            planet_id,
+            KEEP_COMMANDS,
+        )
+        count = "SELECT coalesce(max(seq) + 1, 0) FROM {} WHERE planet_id = $1"
         plain = ("seed", "slots", "minute", "last_id", "loss_ppm", "reserve_handling")
         state = {
             **{k: planet[k] for k in plain},
             "stats": _load(planet["stats"]),
             "rules": rules.hash,
             "claimed": {str(c["slot"]): cid for cid, c in countries.items()},
-            "done": {r["key"]: _load(r["result"]) for r in await read("commands", "seq")},
+            "done": {r["key"]: _load(r["result"]) for r in commands},
+            "trade_count": await conn.fetchval(count.format("trades"), planet_id),
+            "command_count": await conn.fetchval(count.format("commands"), planet_id),
             "trades": [[r["minute"], r["res"], r["price"], r["qty"]] for r in trades],
             "countries": countries,
             "orders": [{k: r[k] for k in ("id", *ORDER)} for r in await read("orders", "id")],
@@ -315,10 +329,12 @@ class PlanetStore:
 
     async def _append_history(self, conn) -> None:
         w = self.world
-        trades = [(self.id, n, *t) for n, t in enumerate(w.trades[self._trades :], self._trades)]
+        new = len(w.trades) - (w.trade_count - self._trades)
+        trades = [(self.id, n, *t) for n, t in enumerate(w.trades[new:], self._trades)]
+        new = len(w.done) - (w.command_count - self._commands)
         commands = [
             (self.id, key, n, _dump(result))
-            for n, (key, result) in enumerate(islice(w.done.items(), self._commands, None), self._commands)
+            for n, (key, result) in enumerate(islice(w.done.items(), new, None), self._commands)
         ]
         days = [
             (self.id, c.id, d["day"], *(d[k] for k in DAY_REPORT))

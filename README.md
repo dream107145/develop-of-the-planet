@@ -10,7 +10,7 @@ A persistent multiplayer strategy game about running a country. Stage 0 (the eco
 - [Stage 1 report](docs/STAGE1_REPORT.md)
 - [Stage 2 plan](docs/STAGE2_PLAN.md)
 - [Stage 2 report](docs/STAGE2_REPORT.md)
-- [Stage 3 plan](docs/STAGE3_PLAN.md), waiting for approval
+- [Stage 3 plan](docs/STAGE3_PLAN.md)
 - [Design specs](design/Develop_of_the_Planet_Docs_V3/README.md), the source of truth
 
 ## Run it
