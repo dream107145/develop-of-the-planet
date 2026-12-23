@@ -17,7 +17,7 @@ LOT = 1000
 
 @dataclass(frozen=True)
 class Rules:
-    version: str = "v3-stage0-1"
+    version: str = "v3-stage0-2"
 
     # --- SPEC: charter, doc 15 section 3
     population: int = 1_000_000
@@ -53,6 +53,7 @@ class Rules:
     admin_posts: int = 14_000
     public_contract: int = 10_000 * C  # per day
     plots: int = 100
+    deposit_types: int = 3  # of the four, per location
 
     # --- SPEC: daily economy, docs 02 and 15
     wage: int = 20 * C  # per post per day
@@ -61,6 +62,7 @@ class Rules:
     profit_tax: int = 150_000
     rent: int = 70  # per occupied bed per day
     discretionary_base: int = 100  # milli-lots per 1,000 citizens per day
+    stage_demand: tuple[int, ...] = (1, 3, 6, 8, 10, 10)  # non-essential demand by civilization stage
     spoilage: int = 5_000  # food, per day
     price_step: int = 100_000
     price_floor: int = 500_000
@@ -100,11 +102,6 @@ class Rules:
     reserve_goods_share: int = 100_000  # A8
     reserve_markup: int = 1_500_000  # A8
     repay_share: int = 100_000  # A9: of treasury cash above the runway floor, per day
-
-    # --- PROPOSED: defaults keep the approved behavior; see docs/STAGE0_PROPOSALS.md
-    reserve_medicine_share: int = 100_000  # P1
-    stage_demand: tuple[int, ...] = (PPM,) * 6  # P3: non-essential demand by civilization stage
-    care_reach: int = 1  # P4: multiplies the people served by each clinic and school
 
     @property
     def hash(self) -> str:

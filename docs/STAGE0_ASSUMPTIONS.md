@@ -23,7 +23,7 @@ The numeric values are in the `ASSUMED` section of `server/app/domain/rules.py`.
 
 - **Credit limit** (doc 02, section 11): "20% of trailing 7-day government receipts × 7" is read as 20% of the 7-day total, times 7. That gives about 4.2M C, close to the stated 5M C starting cap.
 - **Stage 2 requirement** (doc 16): it asks for a "productive upgrade", but building upgrades only unlock at stage 3. Finishing any new building counts instead.
-- **"Essential coverage"** means food, water, power and shelter. Starter health coverage is 10%, so including it would block stage 2 for everyone.
+- **"Essential coverage"** means food, water, power and shelter. Starter health coverage is 20%, so including it would block stage 2 for everyone.
 - **Stage 3 "value-adding chains"** means producing at least two of steel, cement, medicine, consumer goods and machinery.
 
 ## Simplifications

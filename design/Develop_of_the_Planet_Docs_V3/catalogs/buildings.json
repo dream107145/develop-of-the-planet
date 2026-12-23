@@ -620,7 +620,7 @@
       "medicine": "2"
     },
     "outputs_or_capacity": {
-      "health_coverage": "100000"
+      "health_coverage": "200000"
     },
     "site_rule": "Serviced urban zone",
     "pollution_weight_per_fully_utilized_day": 0,
@@ -665,7 +665,7 @@
       "power": "4"
     },
     "outputs_or_capacity": {
-      "education_coverage": "100000"
+      "education_coverage": "200000"
     },
     "site_rule": "Serviced urban zone",
     "pollution_weight_per_fully_utilized_day": 0,

@@ -36,8 +36,7 @@ class Agent:
         self.ask: dict[str, int] = {}  # percent of reference price
         self.stocked: dict[str, int] = {}
         self.offline = False
-        self.care_cap = 6
-        self.adapts = False  # True: try another industry when stuck at stage 2
+        self.care_cap = 5  # enough for everyone
         self.trim_utilities = True
         self.arable = True  # False: no land for more farms
         self.n = 0
@@ -218,7 +217,7 @@ class Agent:
                 have[bid] -= 1
             elif cat[bid].stage <= c.stage:
                 return bid
-        if self.adapts and c.stage == 2:
+        if c.stage == 2:  # stuck: try another industry
             for bid in ("medicine_lab", "consumer_workshop", "cement_mill", "steel_mill"):
                 if not c.count(bid) and not any(p.type == bid for p in c.projects):
                     return bid

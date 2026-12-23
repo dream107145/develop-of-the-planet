@@ -96,14 +96,14 @@ Each entry contains the progression stage, footprint, owner, construction durati
 ### 14. Clinic — clinic
 - **Availability:** Public services · economic_core · stage 1; Public owner; 1 plot(s).
 - **Build:** 1,400,000 C; 6 hours; bill: stone 80, cement 40, steel 10 lots.
-- **Operation:** 3,000 posts; 1,000 C upkeep/day plus funded payroll; inputs/day: water 2, power 4, medicine 2; outputs or capacity: health coverage 100000.
+- **Operation:** 3,000 posts; 1,000 C upkeep/day plus funded payroll; inputs/day: water 2, power 4, medicine 2; outputs or capacity: health coverage 200000.
 - **Site/environment:** Serviced urban zone; environment weight 0.
 - **3D asset:** Low-rise contemporary medical center. Operational animation: Window lights. Base asset bld_clinic; construction states, condition variants and LODs per 21. Upgrade levels 1–3 use the shared standard_capacity_v3 policy in 18.
 
 ### 15. Education Center — education_center
 - **Availability:** Public services · economic_core · stage 1; Public owner; 1 plot(s).
 - **Build:** 1,400,000 C; 6 hours; bill: stone 80, cement 40, steel 10 lots.
-- **Operation:** 3,000 posts; 1,000 C upkeep/day plus funded payroll; inputs/day: water 2, power 4; outputs or capacity: education coverage 100000.
+- **Operation:** 3,000 posts; 1,000 C upkeep/day plus funded payroll; inputs/day: water 2, power 4; outputs or capacity: education coverage 200000.
 - **Site/environment:** Serviced urban zone; environment weight 0.
 - **3D asset:** Campus buildings and landscaped courtyard. Operational animation: Window lights. Base asset bld_education_center; construction states, condition variants and LODs per 21. Upgrade levels 1–3 use the shared standard_capacity_v3 policy in 18.
 

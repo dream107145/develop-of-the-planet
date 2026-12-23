@@ -47,10 +47,12 @@ def summary(p, cid):
     w, c, a = p.w, p.w.countries[cid], p.agents[cid]
     h = c.history
     week = h[-7:]
+    reach = w.catalog.building("clinic").capacity["health_coverage"]
     last = h[-1]
     return {
         "strategy": a.strategy,
         "place": p.profile[cid],
+        "site": "+".join(sorted(c.deposits)),
         "activity": a.activity,
         "ndi": round(ndi(w, c), 2),
         "start_ok": covered(h[:3]),
@@ -59,7 +61,7 @@ def summary(p, cid):
         "profit7": median(d["profit"] for d in week),
         "gov7": (week[-1]["gov"] - week[0]["gov"]) / max(1, len(week) - 1),
         "home7": (week[-1]["home"] - week[0]["home"]) / max(1, len(week) - 1),
-        "clinic_use": sum(d["health"] for d in week) / (100_000 * sum(d["clinics"] for d in week)),
+        "clinic_use": sum(d["health"] for d in week) / (reach * sum(d["clinics"] for d in week)),
         "tax": last["tax"],
         "gdp": last["gdp"],
         "welfare": last["welfare"],
@@ -91,6 +93,16 @@ def main_run(seed, share=PPM, activity=None):
             "orders": dict(p.w.stats),
             "volume7": dict(volume),
         }
+    reach = p.w.catalog.building("clinic").capacity["health_coverage"]
+    out["days"] = [
+        {
+            "supplied": sum(d["health"] for d in today),
+            "needed": reach * sum(d["clinics"] for d in today),
+            "short": sum(d["health"] < reach * d["clinics"] * 9 // 10 for d in today),
+            "profit": median(d["profit"] for d in today),
+        }
+        for today in zip(*(c.history for c in p.w.countries.values()), strict=True)
+    ]
     out["hash"] = p.w.state_hash
     return out
 
@@ -238,6 +250,10 @@ def analyse(raw) -> dict:
         }
         before = now
 
+    def supply(first, last):
+        days = [d for run in base for d in run["days"][first - 1 : last]]
+        return round(100 * sum(d["supplied"] for d in days) / sum(d["needed"] for d in days), 1)
+
     def table(rows, key):
         return {
             str(k): {
@@ -285,8 +301,20 @@ def analyse(raw) -> dict:
         "strategy90": table(r["90"], "strategy"),
         "place30": table(r["30"], "place"),
         "geo_gap30": gap(by(r["30"], "place", "ndi")),
+        "site_gap30": gap(by(r["30"], "site", "ndi")),
+        "site30": table(r["30"], "site"),
         "essential_orders": fill,
-        "clinic_need_met": {d: round(100 * sum(x["clinic_use"] for x in r[d]) / len(r[d]), 1) for d in r},
+        "clinic_supply": {f"{a}-{b}": supply(a, b) for a, b in ((1, 7), (8, 30), (31, 90), (1, 30), (1, 90))},
+        "by_day": {
+            str(n): {
+                "clinic_supply": supply(n, n),
+                "countries_short": round(
+                    100 * sum(run["days"][n - 1]["short"] for run in base) / len(r["90"]), 1
+                ),
+                "profit_c": round(median(run["days"][n - 1]["profit"] for run in base) / 100),
+            }
+            for n in range(1, 91)
+        },
         "health90": round(median(x["health"] for x in r["90"]) / 10_000, 1),
         "volume": {d: dict(v.most_common()) for d, v in volume.items()},
         "offline": parity,

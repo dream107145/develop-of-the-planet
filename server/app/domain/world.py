@@ -3,6 +3,7 @@
 import hashlib
 import json
 from dataclasses import asdict
+from itertools import combinations
 
 from . import construction, market
 from .catalog import Catalog
@@ -40,8 +41,7 @@ class World:
             for res, qty in rules.starter_goods.items():
                 self.goods.add(f"charter:{s}", res, qty, "genesis")
         for res, qty in rules.starter_goods.items():
-            share = rules.reserve_medicine_share if res == "medicine" else rules.reserve_goods_share
-            self.goods.add("reserve", res, qty * slots * share // PPM, "genesis")
+            self.goods.add("reserve", res, qty * slots * rules.reserve_goods_share // PPM, "genesis")
 
     def next_id(self) -> int:
         self.last_id += 1
@@ -51,6 +51,12 @@ class World:
         """Enough for five basic extractors over 30 days (doc 15 section 4 sets the 30-day minimum)."""
         rate = max(b.deposits.get(dep, 0) for b in self.catalog.buildings.values())
         return rate * 5 * 30
+
+    def deal_deposits(self, slot: int) -> tuple[str, ...]:
+        """The deposit types at a slot: every combination appears equally often across the planet."""
+        kinds = sorted({d for b in self.catalog.buildings.values() for d in b.deposits})
+        hands = list(combinations(kinds, self.rules.deposit_types))
+        return hands[(slot + slot // len(hands) + self.seed) % len(hands)]
 
     def activate(
         self,
@@ -67,6 +73,8 @@ class World:
             raise RuleError("CHARTER_UNAVAILABLE", str(slot))
         if cid in self.countries or cid == market.RESERVE or ":" in cid:
             raise RuleError("DUPLICATE_CHARTER", cid)
+        if deposits is None:
+            deposits = self.deal_deposits(slot)
         r, source = self.rules, f"charter:{slot}"
         c = Country(
             id=cid,
@@ -83,7 +91,7 @@ class World:
                 d: self.deposit_size(d)
                 for b in self.catalog.buildings.values()
                 for d in b.deposits
-                if deposits is None or d in deposits
+                if d in deposits
             },
             prices={k: v.price for k, v in self.catalog.resources.items()},
         )

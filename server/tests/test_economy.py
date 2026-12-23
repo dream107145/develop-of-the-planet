@@ -26,7 +26,7 @@ def test_doc15_worked_day_physical_flows():
     assert w.goods.sinks["medicine"]["used"] == 2 * LOT
     day = w.countries["c0"].history[0]
     assert all(day[k] == PPM for k in ("food", "water", "power", "shelter"))
-    assert day["health"] == day["education"] == 100_000
+    assert day["health"] == day["education"] == 200_000
     assert day["gdp"] == w.baseline_gdp
 
 
@@ -117,3 +117,12 @@ def test_shortage_lowers_productivity_after_a_day_of_grace():
     assert c.productivity == PPM and c.short_days == 1
     w.run_until(2 * DAY)
     assert PPM * 85 // 100 < c.productivity < PPM * 95 // 100  # food is one of four needs, about half met
+
+
+def test_extra_demand_grows_with_stage():
+    w = world()
+    c = w.countries["c0"]
+    seen = []
+    for c.stage in range(1, 7):
+        seen.append(economy._discretionary(w, c) // (100 * LOT))
+    assert seen == [1, 3, 6, 8, 10, 10]

@@ -1,6 +1,6 @@
 # Stage 1 plan: playable foundation
 
-**Status:** proposed, awaiting owner approval. Nothing in this plan has been started.
+**Status:** approved by the owner on 2026-12-24, including E1–E4.
 
 **Goal:** a person can sign in, see a fictional planet, claim a country and watch it live on a server. This is the first version you can open and look at.
 
@@ -73,15 +73,15 @@ Seven of the 50 designed screens. Layout and style follow the mockups; content f
 |---|---|---|
 | Python 3.11 | Installed | None |
 | PostgreSQL 18 | Installed and running | Permission to create a separate development database and user |
-| PostGIS | Missing | Install the PostGIS package for PostgreSQL 18 (Stack Builder, included with PostgreSQL, offers it) |
-| Godot 4 | Not found | Install the standard version |
+| PostGIS | Being installed | Install PostGIS 3.7 for PostgreSQL 18 |
+| Godot 4 | Installed (4.8, standard) | None |
 | Python packages | Partly installed | Added to the project during F0 |
 
 The database password goes into a local `.env` file that git ignores. It should not be sent in chat.
 
 ## 6. Decisions
 
-Approving this plan accepts the recommendations.
+The owner accepted all four recommendations.
 
 | # | Question | Recommendation |
 |---|---|---|
@@ -94,7 +94,7 @@ Approving this plan accepts the recommendations.
 
 - **Database speed.** The engine takes milliseconds per country-day in memory, but saving is slower. F5 measures it with 48 countries before more is built.
 - **Map quality.** A generated map can look dull or unfair. F3 produces images of several seeds for the owner to choose from.
-- **Rules may still change.** Each slot stores its own list of deposits, so the location change (P2b) can be adopted later without rebuilding the map. Results are in [STAGE0_PROPOSALS.md](STAGE0_PROPOSALS.md).
+- **Rules may still change.** Each slot stores its own list of deposits, so the number of deposit types can change later without rebuilding the map.
 
 ## 8. Working rules
 

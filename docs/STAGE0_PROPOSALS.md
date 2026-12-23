@@ -2,7 +2,7 @@
 
 **Recommendation:** adopt three changes together: three deposit types per location (P2b), demand that grows with development (P3b), and clinics and schools that serve twice as many people (P4). Drop P1.
 
-**Status:** tested in simulation only. The approved rules are unchanged, and every proposal is switched off by default.
+**Status:** decided. The owner approved the recommendation on 2026-12-24 (decisions V3-006 and V3-007 in doc 13), and it is now part of rules version `v3-stage0-2`. This page is kept as the record of the test. "Approved rules" below means the rules before the change, `v3-stage0-1`. The test script was removed afterwards and is in git at commit `ba2bb40`.
 
 **Method:** 12 random planets, 48 countries each, 90 days. Every variant used the same 12 planets, so differences come from the rule and not from luck. The players are scripts. Full numbers are in `simulation_lab/reports/proposals.json`.
 
@@ -24,7 +24,7 @@ In every variant, all countries kept each essential need at least 90% covered, a
 
 ## What we learned
 
-**P1, more medicine: drop it.** Neither version helped. On-time delivery rose only from 8% to 9–10%. Players order a 10-day buffer, and early supply cannot fill it whatever the starting stock. Clinics themselves received about 96% of what they needed in the first week.
+**P1, more medicine: drop it.** Neither version helped. On-time delivery rose only from 8% to 9–10%. Players order a 10-day buffer, and early supply cannot fill it whatever the starting stock. Clinics themselves received about 96% of what they needed in the first week. (Correction: supply then falls to about half around days 8–18, which this test did not measure. See [STAGE0_REPORT.md](STAGE0_REPORT.md).)
 
 This leaves the medicine target failing. A fairer target would measure whether clinics get the medicine they need, instead of whether every buffer order is filled. That changes an acceptance rule, so it is the owner's decision.
 

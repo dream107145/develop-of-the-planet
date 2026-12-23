@@ -141,3 +141,12 @@ def test_snapshot_refuses_other_rules():
     w = world()
     with pytest.raises(RuleError, match="CONFLICT"):
         World.loads(w.dumps(), Rules(freight=1), load_catalog())
+
+
+def test_deposits_are_dealt_evenly_three_per_location():
+    from collections import Counter
+
+    w = World(Rules(), load_catalog(), 48, seed=5)
+    hands = Counter(w.deal_deposits(s) for s in range(48))
+    assert all(len(set(h)) == 3 for h in hands) and set(hands.values()) == {12}
+    assert set(w.activate(0, "c0").deposits) == set(w.deal_deposits(0))
