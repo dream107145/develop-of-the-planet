@@ -3,6 +3,7 @@ extends Control
 
 const UI := preload("res://ui.gd")
 const World := preload("res://view/world.gd")
+const Relief := preload("res://view/relief.gd")
 const FOOT := 48  # height of the strip at the bottom
 const SETTINGS := "user://settings.cfg"
 const SCREENS := {
@@ -219,7 +220,12 @@ func load_map(planet: String) -> String:
 		maps[planet] = reply.data
 	if not globes.has(planet):
 		globes[planet] = await World.bake(maps[planet], self)
+	await Relief.prepare(maps[planet], self)  # it may have made room for another planet
 	return ""
+
+
+func _exit_tree() -> void:
+	Relief.forget()
 
 
 func sign_out() -> void:

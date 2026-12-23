@@ -166,6 +166,12 @@ func _look() -> String:
 		return "the arrow keys do not choose countries"
 	map.show_all()
 	await get_tree().create_timer(0.8).timeout
+	await shot("04_whole_planet")
+	var bad: String = await _wheel(map)
+	if bad:
+		return bad
+	map.show_all()
+	await get_tree().create_timer(0.8).timeout
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	var free: Array = app.screen.charters.filter(func(c): return not c.claimed)
@@ -177,6 +183,52 @@ func _look() -> String:
 		return "clicking the map did not choose the country"
 	await shot("05_country")
 	return "" if await press("Claim") and await at("create") else "could not choose the country"
+
+
+## Scroll from the whole planet down to single trees, drag, and jump with the small map.
+func _wheel(map: Control) -> String:
+	var world: Node2D = map.world
+	if world.relief.rivers.size() < 20 or world.relief.lakes.is_empty() or world.relief.chunks.size() < 20:
+		return "the planet has no rivers, lakes or plants"
+	for river in world.relief.rivers:
+		if river.to_sea and world.relief.is_land(river.points[-1]):
+			return "a river to the sea ends on land"
+	var far: float = map._zoom
+	var spot: Vector2 = map.screen_center(20)
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+	wheel.pressed = true
+	wheel.position = spot
+	for turn in 9:
+		map._gui_input(wheel)
+	await until(func(): return map._zoom_to == 0.0)
+	if map._zoom < far * 8:
+		return "the wheel does not zoom in"
+	if map.screen_center(20).distance_to(spot) > 30:
+		return "the place under the mouse moves away while zooming"
+	if not world._trees.values().any(func(t): return t.visible and t.multimesh.instance_count > 0):
+		return "no trees up close"
+	await shot("04_zoomed_in")
+	for turn in 9:
+		map._gui_input(wheel)
+	await until(func(): return map._zoom_to == 0.0)
+	if map._zoom != map.CLOSEST:
+		return "the wheel does not reach the ground"
+	await until(func(): return world._grass_wanted.is_empty())
+	await shot("04_ground")
+	var small: Control = app.screen.find_child("SmallMap", true, false)
+	var jump := InputEventMouseButton.new()
+	jump.button_index = MOUSE_BUTTON_LEFT
+	jump.pressed = true
+	jump.position = small.size / 2
+	small._gui_input(jump)
+	if map.in_view().get_center().distance_to(Vector2(world.data.width, world.data.height) / 2) > 200:
+		return "the small map does not lead anywhere"
+	await press("HidePanel")
+	if app.screen._side.visible:
+		return "the panel cannot be hidden"
+	await press("HidePanel")
+	return ""
 
 
 ## Another player takes the country while the form is still open.
@@ -626,7 +678,13 @@ func _come_back() -> String:
 		return "could not continue"
 	app.go("map", {"planet": app.planets[0]})
 	await until(func(): return app.screen._map != null and not app.screen.charters.is_empty())
+	if not await until(func(): return not app.screen._plots._spots.is_empty()):
+		return "the planet map does not show the player's buildings"
+	await get_tree().create_timer(0.8).timeout
 	await shot("10_map_after")
+	app.screen._map.focus_on(app.screen._map.mine, 0.9)
+	await get_tree().create_timer(0.8).timeout
+	await shot("10_map_my_country")
 	app.screen.choose(int(app.screen.charters.filter(func(c): return c.claimed and c.country.computer)[0].slot))
 	await press("Records")
 	if not await until(func(): return "RECORDS" in text() and "Best welfare" in text()):

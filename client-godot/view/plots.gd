@@ -1,6 +1,8 @@
 extends Node2D
 ## A country's 100 plots on the map, in map units: buildings, work in progress and free places.
 
+signal built(places: Array)
+
 const UI := preload("res://ui.gd")
 const Building := preload("res://view/building.gd")
 const WIDE := 40.0
@@ -26,6 +28,7 @@ func show_state(state: Dictionary) -> void:
 	for spot in state.on_plots:
 		_spots[int(spot.plot)] = spot
 	queue_redraw()
+	built.emit(_spots.keys().map(place))
 
 
 func place(n: int) -> Vector2:

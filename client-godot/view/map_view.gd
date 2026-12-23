@@ -1,12 +1,14 @@
 extends Control
-## The interactive map: drag to move, wheel or +/- to zoom, click or arrow keys to choose a country.
+## The interactive map: drag to move, wheel or +/- to zoom, double-click to go closer, click or arrow keys to choose.
 
 signal chosen(slot: int)
 signal plot_chosen(plot: int)
+signal moved
 
 const UI := preload("res://ui.gd")
 const Flag := preload("res://view/flag.gd")
 const World := preload("res://view/world.gd")
+const CLOSEST := 14.0  # a few trees fill the screen
 const MARKS := {"forest": Color("2f9e4f"), "iron": Color("c4603f"), "stone": Color("aab4bb"), "fuel": Color("2a2d33")}
 var world: World
 var charters: Array = []
@@ -22,7 +24,10 @@ var routes: Array = []:  # {slot, incoming}: goods travelling to or from `mine`
 	set(list):
 		routes = list
 		_redraw()
-var still := false
+var still := false:
+	set(on):
+		still = on
+		world.still = on
 var plots: Node2D  # one country's buildings, if they are shown
 var _zoom := 0.0
 var _center := Vector2.ZERO
@@ -33,6 +38,11 @@ var _dragged := false
 var _move: Tween
 var _wanted := func(): return [Vector2(world.data.width, world.data.height) / 2, _least()]
 var _aimed := true
+var _tints := Node2D.new()
+var _zoom_to := 0.0  # the wheel asked for this zoom; the view follows smoothly
+var _fixed := Vector2.ZERO  # the place on the screen that stays where it is
+var _glide_on := Vector2.ZERO  # the map keeps moving a little after a quick drag
+var _moved_at := 0
 
 
 func _init(map: Dictionary) -> void:
@@ -41,6 +51,7 @@ func _init(map: Dictionary) -> void:
 	world = World.new(map)
 	_center = Vector2(map.width, map.height) / 2
 	add_child(world)
+	world.add_child(_tints)
 	world.add_child(_marks)
 	_marks.draw.connect(_draw_marks)
 	_labels.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -63,10 +74,20 @@ func _init(map: Dictionary) -> void:
 func set_plots(node: Node2D) -> void:
 	plots = node
 	world.add_child(plots)
+	plots.built.connect(world.build_on)
+	if plots.places:
+		plots.built.emit(plots._spots.keys().map(plots.place))
 
 
 func show_countries(list: Array) -> void:
 	charters = list
+	for old in _tints.get_children():
+		old.free()
+	for c in charters:
+		if c.claimed:
+			var tint: Polygon2D = world.area(int(c.slot))
+			tint.color = Color(Color(c.country.flag.colors[0]), 0.20 if c.country.computer else 0.42)
+			_tints.add_child(tint)
 	_redraw()
 
 
@@ -81,15 +102,35 @@ func _open() -> Rect2:
 
 func _least() -> float:
 	var free := _open().size
-	return minf(free.x / world.data.width, free.y / world.data.height)
+	var all := world.land.grow(90).size
+	return minf(free.x / all.x, free.y / all.y)
+
+
+## The part of the planet that panels do not cover.
+func in_view() -> Rect2:
+	var open := _open()
+	return Rect2((open.position - world.position) / _zoom, open.size / _zoom)
+
+
+func go_to(place: Vector2) -> void:
+	_aim(place, _zoom)
 
 
 func _place() -> void:
-	_zoom = clampf(_zoom, _least(), 3.0)
-	_center = _center.clamp(Vector2.ZERO, Vector2(world.data.width, world.data.height))
+	_zoom = clampf(_zoom, _least(), CLOSEST)
+	var half := _open().size / _zoom / 2  # the sea outside the outermost coasts needs no more than a margin
+	var room := world.land.grow(90)
+	for axis in 2:
+		if room.size[axis] <= half[axis] * 2:
+			_center[axis] = room.get_center()[axis]
+		else:
+			_center[axis] = clampf(_center[axis], room.position[axis] + half[axis], room.end[axis] - half[axis])
 	world.scale = Vector2.ONE * _zoom
 	world.position = _open().get_center() - _center * _zoom
+	world.show_part(Rect2(-world.position / _zoom, size / _zoom), _zoom)
+	_tints.modulate.a = lerpf(1.0, 0.0, smoothstep(0.35, 1.3, _zoom))  # close up, the land itself matters
 	_redraw()
+	moved.emit()
 
 
 func _redraw() -> void:
@@ -99,6 +140,7 @@ func _redraw() -> void:
 
 func _aim(center: Vector2, zoom: float) -> void:
 	_aimed = false
+	_zoom_to = 0.0
 	if _move:
 		_move.kill()
 	_center = center
@@ -110,6 +152,8 @@ func _glide(wanted: Callable) -> void:
 	_wanted = wanted
 	var center: Vector2 = wanted.call()[0]
 	var zoom: float = wanted.call()[1]
+	_zoom_to = 0.0
+	_glide_on = Vector2.ZERO
 	if still or _zoom == 0.0 or size.x < 200:
 		_aim(center, zoom)
 		_aimed = true
@@ -121,12 +165,20 @@ func _glide(wanted: Callable) -> void:
 	_move = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_move.tween_method(func(t: float):
 		_center = from[0].lerp(center, t)
-		_zoom = lerpf(from[1], zoom, t)
+		_zoom = from[1] * pow(zoom / from[1], t)
 		_place(), 0.0, 1.0, 0.6)
 
 
 func show_all() -> void:
-	_glide(func(): return [Vector2(world.data.width, world.data.height) / 2, _least()])
+	_glide(func(): return [world.land.get_center(), _least()])
+
+
+## A first look that fills the whole height, around one country if there is one.
+func show_wide(slot := -1) -> void:
+	_glide(func():
+		var free := _open().size
+		var zoom := maxf(free.y / world.land.size.y, free.x / world.land.size.x)
+		return [world.land.get_center() if slot < 0 else world.bounds[slot].get_center(), zoom * (1.15 if slot < 0 else 1.8)])
 
 
 ## Fill about `share` of the free space with one country.
@@ -143,15 +195,39 @@ func focus_on(slot: int, share := 0.6, others: Array = []) -> void:
 func zoom_by(factor: float, at := Vector2.INF) -> void:
 	if at == Vector2.INF:
 		at = _open().get_center()
-	var fixed := (at - world.position) / _zoom
-	var zoom := clampf(_zoom * factor, _least(), 3.0)
-	_aim(fixed - (at - _open().get_center()) / zoom, zoom)
+	var zoom := clampf((_zoom_to if _zoom_to else _zoom) * factor, _least(), CLOSEST)
+	_glide_on = Vector2.ZERO
+	if still:
+		_zoom_around(at, zoom)
+		return
+	if _move:
+		_move.kill()
+	_aimed = false
+	_zoom_to = zoom
+	_fixed = at
+
+
+func _zoom_around(at: Vector2, zoom: float) -> void:
+	var under := (at - world.position) / _zoom
+	_aim(under - (at - _open().get_center()) / zoom, zoom)
+
+
+func _process(delta: float) -> void:
+	if _zoom_to:
+		var wanted := _zoom_to
+		var next := _zoom * pow(wanted / _zoom, 1 - exp(-delta * 13))
+		var there := absf(next / wanted - 1) < 0.002
+		_zoom_around(_fixed, wanted if there else next)
+		_zoom_to = 0.0 if there else wanted
+	elif _glide_on.length() > 12:
+		_aim(_center - _glide_on * delta / _zoom, _zoom)
+		_glide_on *= exp(-delta * 5)
 
 
 func slot_at(place: Vector2) -> int:
 	var p := (place - world.position) / _zoom
 	for slot in world.borders.size():
-		if Geometry2D.is_point_in_polygon(p, world.borders[slot]):
+		if world.bounds[slot].has_point(p) and Geometry2D.is_point_in_polygon(p, world.borders[slot]):
 			return slot
 	return -1
 
@@ -177,6 +253,9 @@ func _gui_input(event: InputEvent) -> void:
 			if event.pressed:
 				_press = event.position
 				_dragged = false
+				_glide_on = Vector2.ZERO
+				if event.double_click:
+					zoom_by(2.2, event.position)
 				grab_focus(true)
 			else:
 				if not _dragged and _press != Vector2.INF:
@@ -187,16 +266,25 @@ func _gui_input(event: InputEvent) -> void:
 					elif slot >= 0:
 						chosen.emit(slot)
 				_press = Vector2.INF
+				if still or Time.get_ticks_msec() - _moved_at > 60:
+					_glide_on = Vector2.ZERO  # the hand had stopped before letting go
 			accept_event()
 		elif event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-			zoom_by(1.18 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1 / 1.18, event.position)
+			var by := pow(1.32, event.factor if event.factor else 1.0)
+			zoom_by(by if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1 / by, event.position)
 			accept_event()
+	elif event is InputEventMagnifyGesture:
+		zoom_by(event.factor, event.position)
+	elif event is InputEventPanGesture:
+		_aim(_center + event.delta * 14 / _zoom, _zoom)
 	elif event is InputEventMouseMotion:
 		if _press != Vector2.INF:
 			if event.position.distance_to(_press) > 5:
 				_dragged = true
 			if _dragged:
 				_aim(_center - event.relative / _zoom, _zoom)
+				_glide_on = _glide_on.lerp(event.velocity.limit_length(3500), 0.5)
+				_moved_at = Time.get_ticks_msec()
 		else:
 			_hover(slot_at(event.position))
 			if plots:
@@ -232,13 +320,14 @@ func _draw_marks() -> void:
 	if _zoom == 0.0:
 		return
 	var px := 1.0 / _zoom
-	for c in charters:
-		if c.claimed:
-			var tint := Color(c.country.flag.colors[0])
-			tint.a = 0.25 if c.country.computer else 0.42
-			_marks.draw_colored_polygon(world.borders[c.slot].slice(0, -1), tint)
-	for ring in world.borders:
-		_marks.draw_polyline(ring, Color(0.02, 0.05, 0.08, 0.75), 2.2 * px, true)
+	var seen := Rect2(-world.position / _zoom, size / _zoom)
+	var lines := world.rough if _zoom < 0.8 else world.borders
+	for n in world.borders.size():
+		if seen.intersects(world.bounds[n]):
+			_marks.draw_polyline(lines[n], Color(0.04, 0.07, 0.07, 0.42), 4.2 * px, true)
+	for n in world.borders.size():
+		if seen.intersects(world.bounds[n]):
+			_marks.draw_polyline(lines[n], Color(0.93, 0.91, 0.82, 0.62), 1.4 * px, true)
 	for r in routes:
 		_draw_route(r, px)
 	if hovered >= 0 and hovered != selected:
@@ -246,7 +335,6 @@ func _draw_marks() -> void:
 	if mine >= 0:
 		_marks.draw_polyline(world.borders[mine], UI.GOLD, 4.0 * px, true)
 	if selected >= 0:
-		_marks.draw_colored_polygon(world.borders[selected].slice(0, -1), Color(UI.TEAL, 0.13))
 		_marks.draw_polyline(world.borders[selected], Color(UI.TEAL, 0.28), 11.0 * px, true)
 		_marks.draw_polyline(world.borders[selected], UI.TEAL, 3.0 * px, true)
 
@@ -281,7 +369,7 @@ func _draw_labels() -> void:
 			continue  # the top bar names this country, and its buildings need the space
 		var big: bool = c.slot in [selected, mine]
 		var text: String = c.country.name if c.claimed else c.land_name
-		var points := 19 if big else 15
+		var points := 19 if big else 13 if _zoom < 0.27 else 16
 		var high := 0.0
 		if c.claimed:
 			var w := 34.0 if big else 27.0

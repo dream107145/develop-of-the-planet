@@ -2,6 +2,8 @@ extends "res://screens/screen.gd"
 ## 04 Planet map and 05 Country selection: the panel shows the planet, or the chosen country.
 
 const Profile := preload("res://view/profile.gd")
+const Plots := preload("res://view/plots.gd")
+const SmallMap := preload("res://view/small_map.gd")
 const WIDE := 400
 var planet: Dictionary
 var charters: Array = []
@@ -9,6 +11,8 @@ var package := {}
 var chosen := -1
 var compared: Array = []
 var _map: Control
+var _plots := Plots.new()
+var _side: Control
 var _panel := UI.column([], 9)
 var _actions := UI.column([], 6)  # always visible below the scrolling part
 var _compare := UI.column([], 8)
@@ -30,7 +34,12 @@ func _ready() -> void:
 	_map.inset = Vector4(0, 54, WIDE + 20, 0)
 	put(_map, PRESET_FULL_RECT)
 	_map.chosen.connect(choose)
-	_map.show_all()
+	_map.set_plots(_plots)
+	_map.plot_chosen.connect(func(_plot): choose(_map.mine))
+	for own in app.countries + ([app.leading] if app.leading else []):
+		if own.planet_id == planet.id:
+			_map.mine = int(own.slot)
+	_map.show_wide(_map.mine)
 	var back: Button
 	if app.leading and app.leading.planet_id == planet.id:
 		back = UI.button("Your country", app.go.bind("overview", {"country": app.leading}))
@@ -46,10 +55,22 @@ func _ready() -> void:
 		_map.select(_map.selected))
 	resources.tooltip_text = "Show or hide where deposits are"
 	var tools := UI.column([UI.button("+", func(): _map.zoom_by(1.4)), UI.button("−", func(): _map.zoom_by(1 / 1.4)),
-		UI.button("Whole planet", _map.show_all), resources], 6)
-	put(tools, PRESET_BOTTOM_LEFT, 20, -210, 150, -20)
+		UI.button("Whole planet", _map.show_all)], 6)
+	if _map.mine >= 0:
+		tools.add_child(UI.button("My country", func(): _map.focus_on(_map.mine, 0.9)))
+	tools.add_child(resources)
+	var wide := UI.button("Hide panel", func(): pass)
+	wide.name = "HidePanel"
+	wide.pressed.connect(func(): _show_side(wide, not _side.visible))
+	tools.add_child(wide)
+	put(tools, PRESET_BOTTOM_LEFT, 20, -20, 150, -20)
+	tools.grow_vertical = GROW_DIRECTION_BEGIN
+	if app.globes.get(planet.id):
+		var small := SmallMap.new(_map, app.globes[planet.id])
+		put(small, PRESET_TOP_LEFT, 20, 74, 270, 74 + small.custom_minimum_size.y)
 	var side := UI.panel(UI.column([UI.scroll(_panel), _actions], 12))
 	side.get_child(0).get_child(0).size_flags_vertical = SIZE_EXPAND_FILL
+	_side = side
 	put(side, PRESET_RIGHT_WIDE, -WIDE - 10, 64, -10, -10)
 	_compare_box = UI.panel(_compare)
 	put(_compare_box, PRESET_BOTTOM_LEFT, 170, -20, 170, -20)
@@ -60,6 +81,13 @@ func _ready() -> void:
 	await refresh()
 	if args.has("slot") and is_inside_tree():
 		choose(args.slot)
+
+
+func _show_side(button: Button, on: bool) -> void:
+	_side.visible = on
+	button.text = "Hide panel" if on else "Show panel"
+	_map.inset = Vector4(0, 54, WIDE + 20 if on else 0, 0)
+	_map.go_to(_map.in_view().get_center())
 
 
 func refresh() -> void:
@@ -77,15 +105,25 @@ func refresh() -> void:
 		if own.planet_id == planet.id:
 			_map.mine = int(own.slot)
 	_map.show_countries(charters)
+	_show_buildings()
 	_fill()
 	_fill_compare()
+
+
+## The player's own buildings, seen when they zoom in on their country.
+func _show_buildings() -> void:
+	for own in app.countries:
+		if own.planet_id == planet.id:
+			var reply: Dictionary = await app.api.fetch("countries/%s/management" % own.id)
+			if reply.ok and is_inside_tree():
+				_plots.show_state(reply.data)
 
 
 func choose(slot: int) -> void:
 	chosen = slot
 	_map.select(slot)
 	if slot >= 0:
-		_map.focus_on(slot, 0.42)
+		_map.focus_on(slot, 0.62)
 	_fill()
 
 
@@ -103,7 +141,7 @@ func _fill() -> void:
 func _fill_planet() -> void:
 	_panel.add_child(UI.row([Icons.icon("globe", UI.GOLD, 28), UI.label("Map and signs", "Heading")], 12))
 	_panel.add_child(HSeparator.new())
-	_panel.add_child(UI.label("Click a country to see its land. Drag to move and use the wheel to zoom.", "Muted", true))
+	_panel.add_child(UI.label("Click a country to see its land. Drag to move. Turn the wheel to go from the whole planet down to single trees.", "Muted", true))
 	_panel.add_child(HSeparator.new())
 	_panel.add_child(UI.label("MAP SIGNS", "Section"))
 	for kind in ["forest", "iron", "stone", "fuel"]:

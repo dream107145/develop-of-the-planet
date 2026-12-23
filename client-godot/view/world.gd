@@ -1,100 +1,250 @@
 extends Node2D
-## The planet's sea, land and borders in map units. Built once from the server's map.
+## The planet's sea, land, rivers and plants in map units. The server's map says what lies where; `Relief` adds the natural detail.
 
-const GROUND := {"g": "6f8f4f", "f": "3b6640", "d": "c6a871", "h": "8d825b", "m": "7d746c", "s": "c9d2d8"}
+const Relief := preload("res://view/relief.gd")
+const CLOSE := 96.0  # map units along one square of small plants
+const FAR_TREES := 0.42  # from this zoom on, trees are drawn one by one
+const NEAR_GRASS := 3.0
 var data := {}
+var relief: Relief
 var borders: Array[PackedVector2Array] = []  # closed rings
-var _shade := Node2D.new()
+var rough: Array[PackedVector2Array] = []  # the same with fewer points, for far views
+var bounds: Array[Rect2] = []
+var land := Rect2()  # around all countries
+var still := false:
+	set(on):
+		still = on
+		for m in _moving:
+			m.set_shader_parameter("moving", 0.0 if on else 1.0)
+var _moving: Array[ShaderMaterial] = []
+var _water: ShaderMaterial
+var _tree_look: ShaderMaterial
+var _grass_look: ShaderMaterial
+var _trees := {}  # chunk -> MultiMeshInstance2D
+var _grass := {}
+var _grass_wanted: Array = []
+var _built := {}  # places of buildings, where nothing grows
+var _quad: ArrayMesh
 
 
 func _init(map: Dictionary) -> void:
 	data = map
+	relief = Relief.ready.get(map.planet_id)
 	var extent := Vector2(map.width, map.height)
-	for region in map.regions:
-		var ring := PackedVector2Array()
-		for n in range(0, region.border.size(), 2):
-			ring.append(Vector2(region.border[n], region.border[n + 1]))
+	for n in map.regions.size():
+		var ring := relief.borders[n] if relief else Relief.bend(map.regions[n].border)
 		borders.append(ring)
-	var textures := _textures()
+		var box := Rect2(ring[0], Vector2.ZERO)
+		for p in ring:
+			box = box.expand(p)
+		bounds.append(box)
+		var few := PackedVector2Array()
+		for k in range(0, ring.size(), 4):
+			few.append(ring[k])
+		rough.append(few)
+		land = box if n == 0 else land.merge(box)
+	if relief == null or relief.ground == null:  # without a graphics driver there is nothing to show
+		return
 	var sea := Polygon2D.new()
 	var far := extent * 1.5  # keeps the view filled at the edges
 	sea.polygon = [-far, Vector2(extent.x + far.x, -far.y), extent + far, Vector2(-far.x, extent.y + far.y)]
-	sea.material = _material("res://shaders/sea.gdshader", "near_land", textures[1])
+	sea.material = _material("sea", {"near_land": relief.near, "coast": relief.coast, "extent": extent})
 	add_child(sea)
-	_shade.draw.connect(_draw_coast)
-	add_child(_shade)
-	var land_material := _material("res://shaders/land.gdshader", "ground", textures[0])
-	for ring in borders:
-		var land := Polygon2D.new()
-		land.polygon = ring.slice(0, -1)
-		land.material = land_material
-		add_child(land)
+	_moving.append(sea.material)
+	var look := _material("land", {"relief": relief.ground, "coast": relief.coast, "extent": extent})
+	for n in borders.size():
+		var part := area(n)
+		part.material = look
+		add_child(part)
+	_water = _material("river", {})
+	_moving.append(_water)
+	for river in relief.rivers:
+		_add_mesh(_ribbon(river))
+	for lake in relief.lakes:
+		_add_mesh(_pool(lake))
+	_quad = _square()
+	_tree_look = _material("plants", {"atlas": Relief.atlas})
+	_grass_look = _material("plants", {"atlas": Relief.atlas})
+	_moving.append_array([_tree_look, _grass_look])
 
 
-func _material(path: String, texture_name: String, texture: Texture2D) -> ShaderMaterial:
+## A country's land as one node.
+func area(slot: int) -> Polygon2D:
+	var part := Polygon2D.new()
+	part.polygon = borders[slot].slice(0, -1)
+	return part
+
+
+func _material(name: String, values: Dictionary) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = load(path)
-	m.set_shader_parameter("extent", Vector2(data.width, data.height))
-	m.set_shader_parameter(texture_name, texture)
+	m.shader = load("res://shaders/%s.gdshader" % name)
+	for key in values:
+		m.set_shader_parameter(key, values[key])
 	return m
 
 
-func _draw_coast() -> void:
-	for ring in borders:
-		_shade.draw_polyline(ring, Color(0.45, 0.85, 0.9, 0.22), 26.0, true)
-	for ring in borders:  # a dark lower edge makes the land look raised
-		var low := PackedVector2Array()
-		for point in ring:
-			low.append(point + Vector2(0, 13))
-		_shade.draw_colored_polygon(low.slice(0, -1), Color(0.03, 0.06, 0.08, 0.85))
+func _add_mesh(mesh: ArrayMesh) -> void:
+	var node := MeshInstance2D.new()
+	node.mesh = mesh
+	node.material = _water
+	add_child(node)
 
 
-## Ground colours with elevation in alpha, and how close the sea is to land. Odd rows sit half a cell to the right.
-func _textures() -> Array:
-	var columns: int = data.columns
-	var rows: int = data.rows
-	var width := columns * 2 + 1
-	var ground := Image.create(width, rows, false, Image.FORMAT_RGBA8)
-	var near := Image.create(width, rows, false, Image.FORMAT_L8)
-	var colors := {}
-	for letter in GROUND:
-		colors[letter] = Color(GROUND[letter])
-	var spread := []  # land pixels whose colour flows into the sea, so that coasts do not turn blue
-	var known := {}
-	for r in rows:
-		for c in columns:
-			var letter: String = data.terrain[r * columns + c]
-			if not colors.has(letter):
-				continue
-			var color: Color = colors[letter]
-			color.a = data.elevation[r * columns + c] / 99.0
-			for half in 2:
-				var at := Vector2i(c * 2 + r % 2 + half, r)
-				ground.set_pixelv(at, color)
-				near.set_pixelv(at, Color.WHITE)
-				known[at] = color
-				spread.append(at)
-	for step in 9:
-		var next := []
-		for at in spread:
-			for side in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-				var there: Vector2i = at + side
-				if not known.has(there) and there.x >= 0 and there.y >= 0 and there.x < width and there.y < rows:
-					known[there] = known[at]
-					ground.set_pixelv(there, known[at])
-					near.set_pixelv(there, Color.WHITE * (0.8 - step * 0.085))
-					next.append(there)
-		spread = next
-	return [ImageTexture.create_from_image(ground), ImageTexture.create_from_image(near)]
+static func _way(v: Vector2) -> Color:
+	return Color((v.x * 127 + 127) / 255, (v.y * 127 + 127) / 255, 0.7, 1)
 
 
-## One picture of the whole planet, for the globe.
+static func _mesh(kind: Mesh.PrimitiveType, points: PackedVector2Array, uvs: PackedVector2Array, colors := PackedColorArray(), order := PackedInt32Array()) -> ArrayMesh:
+	var parts := []
+	parts.resize(Mesh.ARRAY_MAX)
+	parts[Mesh.ARRAY_VERTEX] = points
+	parts[Mesh.ARRAY_TEX_UV] = uvs
+	if colors:
+		parts[Mesh.ARRAY_COLOR] = colors
+	if order:
+		parts[Mesh.ARRAY_INDEX] = order
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(kind, parts)
+	return mesh
+
+
+func _ribbon(river: Dictionary) -> ArrayMesh:
+	var points: PackedVector2Array = river.points
+	var sides := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	var colors := PackedColorArray()
+	var gone := 0.0
+	var last := points.size() - 1
+	var mouth := last
+	while river.to_sea and mouth > 0 and not relief.is_land(points[mouth]):
+		mouth -= 1
+	for n in points.size():
+		var way := (points[mini(n + 1, last)] - points[maxi(n - 1, 0)]).normalized().orthogonal()
+		if n:
+			gone += points[n].distance_to(points[n - 1])
+		for side in [-1, 1]:
+			sides.append(points[n] + way * side * river.widths[n])
+			uvs.append(Vector2((side + 1) / 2.0, gone))
+			var c := _way(way * side)
+			if river.to_sea:
+				c.a = 1.0 if n <= mouth else (last - n) / float(last - mouth)
+			colors.append(c)
+	return _mesh(Mesh.PRIMITIVE_TRIANGLE_STRIP, sides, uvs, colors)
+
+
+func _pool(lake: Dictionary) -> ArrayMesh:
+	var points := PackedVector2Array([lake.middle])
+	var uvs := PackedVector2Array([Vector2(0.5, 0)])
+	var colors := PackedColorArray([_way(Vector2.ZERO)])
+	var order := PackedInt32Array()
+	var seed_ := int(lake.middle.x) * 7 + int(lake.middle.y)
+	for n in 48:
+		var t := n / 48.0 * TAU
+		var r: float = lake.radius * (1 + 0.24 * sin(2 * t + seed_) + 0.13 * sin(3 * t + seed_ * 1.7) + 0.05 * sin(7 * t + seed_))
+		var way := Vector2.from_angle(t)
+		points.append(lake.middle + way * r * Vector2(1.25, 0.8))
+		uvs.append(Vector2(1, 3 * sin(t)))
+		colors.append(_way(way))
+		order.append_array([0, n + 1, (n + 1) % 48 + 1])
+	for n in colors.size():
+		colors[n].b = 0.93
+	return _mesh(Mesh.PRIMITIVE_TRIANGLES, points, uvs, colors, order)
+
+
+## The square a plant is painted on. Its foot is at the plant's place.
+func _square() -> ArrayMesh:
+	return _mesh(Mesh.PRIMITIVE_TRIANGLE_STRIP, [Vector2(-0.5, -0.88), Vector2(0.5, -0.88), Vector2(-0.5, 0.12), Vector2(0.5, 0.12)],
+		[Vector2.ZERO, Vector2(1, 0), Vector2(0, 1), Vector2.ONE])
+
+
+func _grow(list: PackedFloat32Array, look: ShaderMaterial, grass: bool) -> MultiMeshInstance2D:
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_2D
+	many.use_custom_data = true
+	many.mesh = _quad
+	var kept := list
+	if _built:
+		kept = PackedFloat32Array()
+		for n in range(0, list.size(), 12):
+			if not _built.has(Vector2i(Vector2(list[n + 3], list[n + 7]) / 10.0)):
+				kept.append_array(list.slice(n, n + 12))
+	many.instance_count = floori(kept.size() / 12.0)
+	if kept:
+		many.buffer = kept
+	var node := MultiMeshInstance2D.new()
+	node.multimesh = many
+	node.material = look
+	add_child(node)
+	move_child(node, _plants_from() if grass else _plants_from() + _grass.size())
+	return node
+
+
+## Plants lie above the water and below everything that was added later, such as buildings.
+func _plants_from() -> int:
+	return 1 + borders.size() + relief.rivers.size() + relief.lakes.size()
+
+
+## Keep plants off these places, which are in use.
+func build_on(places: Array) -> void:
+	var before := _built
+	_built = {}
+	for p in places:
+		for y in range(-2, 2):
+			for x in range(-2, 2):
+				if absi(2 * x + 1) + absi(2 * y + 1) < 6:
+					_built[Vector2i(p / 10.0) + Vector2i(x, y) + Vector2i(int(fposmod(p.x, 10) > 5), int(fposmod(p.y, 10) > 5))] = true
+	if before.hash() == _built.hash():
+		return
+	for list in [_trees, _grass]:
+		for key in list:
+			list[key].free()
+		list.clear()
+
+
+## Show the detail that fits the part of the planet in view.
+func show_part(view: Rect2, zoom: float) -> void:
+	if _water == null:
+		return
+	_water.set_shader_parameter("zoom", zoom)
+	var trees := smoothstep(FAR_TREES, FAR_TREES * 1.5, zoom)
+	_tree_look.set_shader_parameter("shown", trees)
+	for chunk in relief.chunks:
+		var seen := trees > 0 and view.grow(10).intersects(Rect2(Vector2(chunk) * Relief.CHUNK, Vector2.ONE * Relief.CHUNK))
+		if seen and not _trees.has(chunk):
+			_trees[chunk] = _grow(relief.chunks[chunk], _tree_look, false)
+		if _trees.has(chunk):
+			_trees[chunk].visible = seen
+	_grass_look.set_shader_parameter("shown", smoothstep(NEAR_GRASS, NEAR_GRASS * 1.35, zoom))
+	_grass_wanted.clear()
+	var low := Vector2i((view.position / CLOSE).floor())
+	var high := Vector2i((view.end / CLOSE).floor())
+	var squares := Rect2i(low, high - low + Vector2i.ONE)
+	for square in _grass.keys():
+		if zoom < NEAR_GRASS or not squares.grow(1).has_point(square):
+			_grass[square].queue_free()
+			_grass.erase(square)
+	if zoom >= NEAR_GRASS:
+		for y in range(low.y, high.y + 1):
+			for x in range(low.x, high.x + 1):
+				if not _grass.has(Vector2i(x, y)):
+					_grass_wanted.append(Vector2i(x, y))
+
+
+func _process(_delta: float) -> void:
+	if _grass_wanted:  # one square a frame keeps the movement smooth
+		var square: Vector2i = _grass_wanted.pop_front()
+		_grass[square] = _grow(relief.small_plants(square, CLOSE), _grass_look, true)
+
+
+## One picture of the whole planet, for the globe and the small map.
 static func bake(map: Dictionary, host: Node) -> ImageTexture:
+	await Relief.prepare(map, host)
 	var port := SubViewport.new()
 	port.size = Vector2i(3072, roundi(3072.0 * map.height / map.width))
 	port.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var world = load("res://view/world.gd").new(map)
 	world.scale = Vector2.ONE * port.size.x / map.width
+	world.show_part(Rect2(0, 0, map.width, map.height), 0.3)
 	port.add_child(world)
 	host.add_child(port)
 	await RenderingServer.frame_post_draw
