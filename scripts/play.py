@@ -73,9 +73,8 @@ def main() -> int:
     except KeyboardInterrupt:
         return 0
     finally:
-        for process in reversed(
-            running
-        ):  # safe at any moment: every planet hour is saved whole or not at all
+        # Safe at any moment: every planet hour is saved whole or not at all.
+        for process in reversed(running):
             process.terminate()
             process.wait()
 

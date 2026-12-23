@@ -15,7 +15,7 @@ The numeric values are in the `ASSUMED` section of `server/app/domain/rules.py`.
 | A5 | How fast buildings wear without upkeep | 2 points a day down when unpaid, 2 points up when paid, never below 20% | No rate given |
 | A6 | Extra administration cost above 60 plots | 1,000 C per plot per day | Doc 15 says "linear" without a rate |
 | A7 | Deposit size and forest regrowth | Five basic extractors for 30 days; forests regrow 200 lots a day | Doc 15 sets only the 30-day minimum |
-| A8 | Goods held by the planetary reserve, and their price | 10% of all starter goods, sold at 1.5 times reference | Matches the 10% money reserve |
+| A8 | Goods held by the planetary reserve, and their price | 10% of all starter goods, sold at 1.5 times reference | Matches the 10% money reserve. **Confirmed by the owner on 2026-12-24** (V3-011), with an equal share per country. |
 | A9 | Repayment speed of public credit | 10% a day of treasury cash above 3 days of spending | Doc 02 says "from agreed revenues" |
 | A10 | Who receives freight payments | Half to each country's terminal operator | Terminals are enterprise-owned |
 
@@ -29,7 +29,7 @@ The numeric values are in the `ASSUMED` section of `server/app/domain/rules.py`.
 ## Simplifications
 
 - Households share one cash account per country (decision D2).
-- Commands are applied on the hour. Stage 1 will accept them at any time.
+- Commands are applied on the hour. Since Stage 2 players can send them at any time; they take effect in the running hour.
 - Population is constant, as doc 02 allows for the first pilot.
 - Building condition is tracked per building type, not per building.
 - The profit tax counts cash in and out. Construction spending is not deducted.
@@ -37,4 +37,4 @@ The numeric values are in the `ASSUMED` section of `server/app/domain/rules.py`.
 - Matching fees collect in the operator account and are not spent. The plan for recycling them is still to be designed.
 - Goods that arrive when warehouses are full are accepted. Production stops until there is room.
 - Snapshots are JSON. The database arrives in Stage 1.
-- The 48-hour project queue limit is not enforced; scripted players run at most three projects at a time.
+- The 48-hour project queue limit is enforced since Stage 2.

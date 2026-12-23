@@ -1,6 +1,6 @@
 # Stage 2 plan: running your country
 
-**Status:** approved by the owner on 2026-12-24, including S1 to S5.
+**Status:** approved by the owner on 2026-12-24, including S1 to S5. All milestones are built: see [STAGE2_REPORT.md](STAGE2_REPORT.md).
 
 **Goal:** a player can build, upgrade, staff and tax, see why something goes wrong, and fix it. After Stage 1 you can only watch; after Stage 2 you can play.
 
