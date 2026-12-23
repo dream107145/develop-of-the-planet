@@ -96,4 +96,8 @@ async def events(socket: WebSocket) -> None:
         group.discard(changed)
         for task in tasks:
             task.cancel()
-        await asyncio.gather(*tasks, return_exceptions=True)
+        await asyncio.wait(tasks)
+        for task in tasks:
+            error = None if task.cancelled() else task.exception()
+            if error and not isinstance(error, WebSocketDisconnect):
+                log.warning("live updates stopped: %r", error)  # the client reconnects
