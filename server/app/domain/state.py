@@ -77,6 +77,7 @@ class Country:
     hour: dict | None = None
     day: dict[str, int] = field(default_factory=dict)
     projects: list[Project] = field(default_factory=list)
+    plots: dict[str, list] = field(default_factory=dict)  # see layout.py
     stage: int = 1
     streak: int = 0
     debt: int = 0

@@ -122,12 +122,14 @@ def attempt(w, c, command: str, **args) -> dict | None:
 # --- previews
 
 
-async def preview_project(conn, user_id: UUID, charter_id: UUID, bid: str, level: int = -1) -> dict:
+async def preview_project(
+    conn, user_id: UUID, charter_id: UUID, bid: str, level: int = -1, plot: int | None = None
+) -> dict:
     w, c, _ = await open_country(conn, user_id, charter_id)
-    return project_preview(w, c, bid, level)
+    return project_preview(w, c, bid, level, plot)
 
 
-def project_preview(w, c, bid: str, level: int) -> dict:
+def project_preview(w, c, bid: str, level: int, plot: int | None = None) -> dict:
     b, r = w.catalog.building(bid), w.rules
     if level not in (-1, 0, 1):
         raise RuleError("RULE_FORBIDDEN", "Level 3 is the highest level.")
@@ -139,7 +141,7 @@ def project_preview(w, c, bid: str, level: int) -> dict:
     ]
     cash, plots = w.ledger[payer], economy.plots_used(w, c)
     command, extra = ("build", {}) if level < 0 else ("upgrade", {"level": level})
-    problem = attempt(w, c, command, type=bid, **extra)
+    problem = attempt(w, c, command, type=bid, plot=plot, **extra)
     # What the finished work changes per day, at full staff.
     tables = (r.level_output, r.level_workers, r.level_upkeep)
     old = (0, 0, 0) if level < 0 else tuple(t[level] for t in tables)
@@ -150,6 +152,7 @@ def project_preview(w, c, bid: str, level: int) -> dict:
     return {
         "type": bid,
         "from_level": level,
+        "plot": plot,
         "price_minor": q["cost"],
         "payer": OWNER[q["payer"]],
         "payer_has_minor": cash,

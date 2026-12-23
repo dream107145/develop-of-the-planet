@@ -1,5 +1,5 @@
 import pytest
-from app.domain import economy
+from app.domain import economy, layout
 from app.domain.errors import RuleError
 from app.domain.rules import PPM, C
 from helpers import DAY, LOT, give, world
@@ -42,6 +42,8 @@ def scenario(w):
     a, b = w.countries["c0"], w.countries["c1"]
     a.bld.update(steel_mill=[2, 0, 0], iron_mine=[1, 0, 0], consumer_workshop=[1, 0, 0])
     b.bld.update(medicine_lab=[1, 0, 0], cement_mill=[1, 1, 0], quarry=[2, 0, 0])
+    layout.fill(w, a)
+    layout.fill(w, b)
     b.quality.update(farm=870, renewable_power=930)
     a.deposits["iron"] = 130 * LOT
     w.goods.remove("c1:firm", "food", 2990 * LOT, "test")

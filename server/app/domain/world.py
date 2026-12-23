@@ -5,7 +5,7 @@ import json
 from dataclasses import asdict
 from itertools import combinations
 
-from . import construction, market
+from . import construction, layout, market
 from .catalog import Catalog
 from .economy import advance
 from .errors import RuleError
@@ -101,6 +101,7 @@ class World:
         )
         for res, qty in r.starter_goods.items():
             self.goods.move(source, c.acct("firm"), res, qty)
+        layout.fill(self, c)
         self.claimed[str(slot)] = cid
         self.countries[cid] = c
         return c
@@ -121,9 +122,9 @@ class World:
             raise RuleError("FORBIDDEN", cid)
         match command:
             case "build":
-                result = construction.start(self, c, args["type"])
+                result = construction.start(self, c, args["type"], -1, args.get("plot"))
             case "upgrade":
-                result = construction.start(self, c, args["type"], args["level"])
+                result = construction.start(self, c, args["type"], args["level"], args.get("plot"))
             case "cancel_project":
                 result = construction.cancel(self, c, args["project"])
             case "order":
@@ -193,6 +194,7 @@ class World:
                 s.qty for s in self.shipments if s.buyer == c.id
             ):
                 raise RuleError("INCOMING_MISMATCH", c.id)
+            layout.audit(self, c)
 
     def to_state(self) -> dict:
         plain = ("seed", "slots", "minute", "last_id", "claimed", "done", "stats", "trades", "loss_ppm")
@@ -240,5 +242,7 @@ class World:
         by_age = sorted(data["countries"].values(), key=lambda c: (c["activated"], c["slot"]))
         for c in by_age:
             c["projects"] = [Project(**p) for p in c["projects"]]
-            w.countries[c["id"]] = Country(**c)
+            w.countries[c["id"]] = country = Country(**c)
+            if not country.plots:
+                layout.fill(w, country)
         return w

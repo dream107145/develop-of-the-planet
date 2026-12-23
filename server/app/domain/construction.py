@@ -1,5 +1,6 @@
 """Building and upgrading: quote, reserve, hourly progress, cancel (doc 02 section 7, doc 18 section 5)."""
 
+from . import layout
 from .errors import RuleError
 from .rules import HOUR, LOT, PPM
 from .state import Project
@@ -28,7 +29,7 @@ def quote(w, c, bid: str, from_level: int = -1) -> dict:
     }
 
 
-def start(w, c, bid: str, from_level: int = -1) -> int:
+def start(w, c, bid: str, from_level: int = -1, plot: int | None = None) -> int:
     from .economy import plots_used
 
     if from_level not in (-1, 0, 1):
@@ -45,6 +46,7 @@ def start(w, c, bid: str, from_level: int = -1) -> int:
         raise RuleError("RULE_FORBIDDEN", "this country does not have the deposit it needs")
     if sum(p.minutes - p.done for p in c.projects) + q["minutes"] > w.rules.queue_minutes:
         raise RuleError("OVER_CAP", "the building queue holds at most 48 hours of work")
+    plot = layout.find(w, c, bid, from_level, plot)
     firm = c.acct("firm")
     for res, qty in q["materials"].items():
         if w.goods.have(firm, res) < qty:
@@ -56,6 +58,7 @@ def start(w, c, bid: str, from_level: int = -1) -> int:
         w.next_id(), bid, from_level, q["payer"], q["cost"], q["minutes"], q["materials"], q["material_value"]
     )
     c.projects.append(project)
+    layout.reserve(w, c, bid, from_level, plot, project.id)
     if from_level >= 0:
         c.upgrading.setdefault(bid, [0, 0, 0])[from_level] += 1
     return project.id
@@ -84,6 +87,7 @@ def progress_projects(w, c, crews: int) -> None:
         p.paid_home, p.paid_firm = home, supplier
         if p.done >= p.minutes:
             c.projects.remove(p)
+            layout.finish(c, p, done=True)
             levels = c.bld.setdefault(p.type, [0, 0, 0])
             if p.from_level >= 0:
                 levels[p.from_level] -= 1
@@ -104,4 +108,5 @@ def cancel(w, c, project_id: int) -> None:
         w.goods.release(c.acct("firm"), res, qty - p.used.get(res, 0))
     if p.from_level >= 0:
         c.upgrading[p.type][p.from_level] -= 1
+    layout.finish(c, p, done=False)
     c.projects.remove(p)

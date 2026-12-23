@@ -3,6 +3,7 @@ import random
 
 import pytest
 from app.content import load_catalog
+from app.domain import layout
 from app.domain.errors import RuleError
 from app.domain.rules import DAY, HOUR, PPM, C, Rules
 from app.domain.world import World
@@ -173,6 +174,7 @@ def test_the_engine_does_not_depend_on_the_order_of_stored_entries():
         for c in w.countries.values():
             c.stage = 3
             c.bld |= {"medicine_lab": [1, 0, 0], "consumer_workshop": [2, 0, 0], "cement_mill": [1, 0, 0]}
+            layout.fill(w, c)
         for n in range(40):
             act(w, n, (f"c{n % 3}", ["buy", "sell", "build", "staff"][n % 4], n % 17, 50 + n, 0))
             w.run_until(w.minute + 5 * HOUR)

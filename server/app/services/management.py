@@ -1,8 +1,9 @@
 """What a president can act on, and why things go wrong. Every number comes from the saved simulation."""
 
+import json
 from uuid import UUID
 
-from app.domain import construction, diagnosis, economy, market
+from app.domain import construction, diagnosis, economy, layout, market
 from app.domain.rules import DAY, HOUR, LOT, PPM
 from app.services.commands import OWNER, finish_hours, name, open_country, own_country
 
@@ -17,7 +18,17 @@ def _lots(table: dict[str, int]) -> dict[str, float]:
 
 async def management(conn, user_id: UUID, charter_id: UUID) -> dict:
     w, c, _ = await open_country(conn, user_id, charter_id)
-    return describe(w, c)
+    land = await conn.fetchrow(
+        """SELECT ST_AsGeoJSON(border, 0) AS border, ST_X(center)::int AS x, ST_Y(center)::int AS y,
+                  deposit_places
+           FROM charters WHERE id = $1""",
+        charter_id,
+    )
+    border = tuple(tuple(p) for p in json.loads(land["border"])["coordinates"][0])
+    signs = tuple(tuple(p) for p in json.loads(land["deposit_places"]).values())
+    return describe(w, c) | {
+        "plot_places": layout.places(border, (land["x"], land["y"]), signs, w.rules.plots)
+    }
 
 
 def describe(w, c) -> dict:
@@ -47,7 +58,15 @@ def describe(w, c) -> dict:
             "used": sum(p.minutes - p.done for p in c.projects) // HOUR,
             "limit": r.queue_minutes // HOUR,
         },
-        "plots": {"used": economy.plots_used(w, c), "total": r.plots, "free_of_charge": r.admin_free_plots},
+        "plots": {
+            "used": economy.plots_used(w, c),
+            "total": r.plots,
+            "without_extra_cost": r.admin_free_plots,
+        },
+        "on_plots": [
+            {"plot": int(n), "type": t, "level": level, "project": project or None}
+            for n, (t, level, project) in sorted(c.plots.items(), key=lambda kv: int(kv[0]))
+        ],
         "stock": {
             k: {
                 "have_lots": f["have"] / LOT,

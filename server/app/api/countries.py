@@ -81,6 +81,7 @@ async def country_ledger(country_id: UUID, user: CurrentUser, request: Request) 
 class Construction(BaseModel):
     type: Name
     from_level: Annotated[int, Field(ge=-1, le=1)] = -1  # -1 is a new building; 0 and 1 upgrade it
+    plot: Annotated[int, Field(ge=0, le=9999)] | None = None  # None leaves the choice to the server
 
 
 class Project(Construction):
@@ -116,14 +117,18 @@ async def _do(request: Request, user, country_id: UUID, key: str, command: str, 
 @router.post("/countries/{country_id}/construction/preview")
 async def preview_project(country_id: UUID, body: Construction, user: CurrentUser, request: Request) -> dict:
     async with request.app.state.pool.acquire() as conn:
-        return await commands.preview_project(conn, user.id, country_id, body.type, body.from_level)
+        return await commands.preview_project(
+            conn, user.id, country_id, body.type, body.from_level, body.plot
+        )
 
 
 @router.post("/countries/{country_id}/projects", status_code=201)
 async def start_project(
     country_id: UUID, body: Project, user: CurrentUser, request: Request, key: Key
 ) -> dict:
-    args = {"type": body.type} | ({"level": body.from_level} if body.from_level >= 0 else {})
+    args = {"type": body.type, "plot": body.plot} | (
+        {"level": body.from_level} if body.from_level >= 0 else {}
+    )
     command = "upgrade" if body.from_level >= 0 else "build"
     return await _do(request, user, country_id, key, command, args, body.max_price_minor)
 

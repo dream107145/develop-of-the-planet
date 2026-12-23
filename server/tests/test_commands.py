@@ -264,6 +264,32 @@ def test_the_ledger_of_each_account_adds_up_every_day(api, land):
     assert spent == [-(255_000 + 2_550 + 5_000) * C]
 
 
+def test_a_player_chooses_the_plot(api, land):
+    path, ann = land[0]
+    m = ok(api.get(f"{path}/management", headers=ann))
+    assert len(m["on_plots"]) == 57 and len(m["plot_places"]) == 100
+    p = ok(call(api, "POST", f"{path}/construction/preview", ann, {"type": "farm", "plot": 5}, None))
+    assert p["problem"]["message"] == "That plot is already in use."
+    assert code(call(api, "POST", f"{path}/projects", ann, FARM | {"plot": 5})) == (409, "CONFLICT")
+    d = ok(call(api, "POST", f"{path}/projects", ann, FARM | {"plot": 80}, "plot-80-long"))
+    spot = {"plot": 80, "type": "farm", "level": -1, "project": d["result"]}
+    assert spot in d["management"]["on_plots"]
+    hours(api, 4)
+    m = ok(api.get(f"{path}/management", headers=ann))
+    assert spot | {"level": 0, "project": None} in m["on_plots"]
+    sound(api)
+
+
+def test_a_country_from_before_plots_gets_them(api, land):
+    path, ann = land[0]
+    ok(call(api, "POST", f"{path}/projects", ann, FARM))
+    api.sql("UPDATE countries SET plots = '{}'")
+    m = ok(call(api, "POST", f"{path}/projects", ann, FARM, "command-2"))["management"]
+    assert len(m["on_plots"]) == 59 and sum(p["project"] is not None for p in m["on_plots"]) == 2
+    hours(api, 5)
+    sound(api)
+
+
 def test_tax_preview_matches_what_is_collected(api, land):
     path, ann = land[0]
     p = ok(call(api, "POST", f"{path}/policies/income_tax/preview", ann, {"percent": 20}, None))

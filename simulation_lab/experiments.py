@@ -12,6 +12,7 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from statistics import median
 
+from app.domain import layout
 from app.domain.diagnosis import STILL, buildings
 from app.domain.geography import PROFILES
 from app.domain.rules import DAY, LOT, PPM, Rules
@@ -249,6 +250,7 @@ def island_run(seed):
     islands = list(p.agents)[::4]
     for cid in islands:
         p.w.countries[cid].bld["farm"] = [6, 0, 0]
+        layout.fill(p.w, p.w.countries[cid])
         p.agents[cid].arable = False
     p.run(30)
     rows = []
