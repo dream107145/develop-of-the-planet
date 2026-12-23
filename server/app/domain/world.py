@@ -13,7 +13,7 @@ from .ledger import Goods, Ledger
 from .rules import DAY, HOUR, LOT, PPM, C, Rules
 from .state import Country, Order, Project, Shipment
 
-MARKET_COMMANDS = ("order", "cancel_order")
+MARKET_COMMANDS = ("order", "cancel_order", "purchase")
 
 
 class World:
@@ -133,8 +133,10 @@ class World:
             case "income_tax":
                 if not 0 <= args["rate"] <= self.rules.income_tax_max:
                     raise RuleError("OVER_CAP", "income tax")
-                c.income_tax = args["rate"]
+                c.tax_next = -1 if args["rate"] == c.income_tax else args["rate"]
                 result = None
+            case "purchase":
+                result = market.buy_from_reserve(self, c, **args)
             case "staffing":
                 self.catalog.building(args["type"])
                 if not 0 <= args["target"] <= PPM:

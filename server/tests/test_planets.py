@@ -1,5 +1,12 @@
+import asyncio
+import json
+
 import asyncpg
 import pytest
+from app.content import load_catalog
+from app.repositories.planet_store import PlanetStore
+from app.services.planets import update_rules
+from test_claims import claim
 
 
 @pytest.fixture
@@ -15,7 +22,7 @@ def test_planet_list(api, planet):
         "claimed": 0,
         "free": 48,
         "minute": 0,
-        "rules_version": "v3-stage0-3",
+        "rules_version": "v3-stage2-1",
         "started_at": "",
     }
 
@@ -62,3 +69,26 @@ def test_the_map_cannot_be_changed(api, planet):
 def test_the_plain_address_explains_where_the_game_is(api):
     page = api.get("http://testserver/")
     assert page.status_code == 200 and "opens in its own window" in page.text
+
+
+def test_an_older_planet_moves_to_the_current_rules(api, make_planet, make_players):
+    planet, [ann] = make_planet(3), make_players(1)
+    assert claim(api, planet, 0, ann).status_code == 201
+    old = api.sql("SELECT config::text AS c FROM rule_sets")[0]["c"].replace("v3-stage2-1", "v3-stage0-3")
+    config = {k: v for k, v in json.loads(old).items() if k != "queue_minutes"}  # as Stage 1 stored it
+    api.sql("INSERT INTO rule_sets VALUES ('5a4b914ed541', 'v3-stage0-3', $1)", json.dumps(config))
+    api.sql("UPDATE planets SET rules_hash = '5a4b914ed541'")
+    money = api.sql("SELECT name, balance FROM accounts ORDER BY name")
+
+    async def go():
+        conn = await asyncpg.connect(api.database_url)
+        moved = [await update_rules(conn), await update_rules(conn)]
+        store = await PlanetStore.load(conn, planet, load_catalog())
+        await store.advance_hour(conn)
+        await conn.close()
+        return moved
+
+    before = api.sql("SELECT rules_hash FROM planets")
+    assert asyncio.run(go()) == [[("Nova Terra", "v3-stage0-3", "v3-stage2-1")], []]
+    assert api.sql("SELECT rules_hash FROM planets") != before
+    assert {r["name"] for r in money} <= {r["name"] for r in api.sql("SELECT name FROM accounts")}

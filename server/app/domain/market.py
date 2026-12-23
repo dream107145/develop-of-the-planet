@@ -8,6 +8,7 @@ from .rules import LOT, PPM
 from .state import Order, Shipment
 
 RESERVE = "reserve"
+RESERVE_HUBS = 5  # from everyone
 
 
 def ring_distance(a: int, b: int) -> int:
@@ -18,7 +19,7 @@ def ring_distance(a: int, b: int) -> int:
 def distance(w, a: str, b: str) -> int:
     """Hubs between two countries, 1 to 10, on a ring. The planetary reserve is 5 from everyone."""
     if RESERVE in (a, b):
-        return 5
+        return RESERVE_HUBS
     return ring_distance(w.countries[a].position, w.countries[b].position)
 
 
@@ -55,10 +56,7 @@ def place(w, cid, actor, res, side, price, qty, max_total=0, hours=24, credit=Fa
             raise RuleError("OVER_CAP", "storage")
         source = c.acct(actor)
         if credit:
-            if actor != "gov" or res not in ("food", "medicine", "fuel") or c.defaults:
-                raise RuleError("RULE_FORBIDDEN", "credit is for public purchases of essentials")
-            if c.debt + max_total > credit_limit(w, c):
-                raise RuleError("OVER_CAP", "credit limit")
+            _check_credit(w, c, actor, res, max_total)
             source = RESERVE
         w.ledger.move("order escrow", source, "market", max_total)
         if credit:
@@ -76,6 +74,68 @@ def place(w, cid, actor, res, side, price, qty, max_total=0, hours=24, credit=Fa
     else:
         _close(w, order)
     return order.id
+
+
+def _check_credit(w, c, actor: str, res: str, total: int) -> None:
+    if actor != "gov" or res not in ("food", "medicine", "fuel") or c.defaults:
+        raise RuleError("RULE_FORBIDDEN", "credit is for public purchases of essentials")
+    if c.debt + total > credit_limit(w, c):
+        raise RuleError("OVER_CAP", "credit limit")
+
+
+def reserve_share(w, c, res: str) -> int:
+    """What this country may still buy from the planetary reserve: every slot has the same share, once."""
+    share = w.rules.starter_goods.get(res, 0) * w.rules.reserve_goods_share // PPM
+    return max(0, share - c.reserve_bought.get(res, 0))
+
+
+def reserve_quote(w, res: str, qty: int) -> dict:
+    """The full delivered price from the reserve. It does not change with demand."""
+    price = w.catalog.resources[res].price * w.rules.reserve_markup // PPM
+    hubs = RESERVE_HUBS
+    value = qty * price // LOT
+    return {
+        "price": price,
+        "value": value,
+        "fee": value * w.rules.match_fee // PPM,
+        "freight": qty * w.rules.freight * hubs // LOT,
+        "minutes": 5 + 5 * hubs,
+    }
+
+
+def buy_from_reserve(w, c, res: str, qty: int, actor: str = "firm", credit: bool = False) -> int:
+    """Buy at the published price and ship at once (decision S1 of the Stage 2 plan)."""
+    if res not in w.rules.starter_goods:
+        raise RuleError("RULE_FORBIDDEN", f"the reserve does not hold {res}")
+    if actor not in ("firm", "gov"):
+        raise RuleError("RULE_FORBIDDEN", "bad payer")
+    if qty <= 0:
+        raise RuleError("INVALID_UNIT")
+    if qty > reserve_share(w, c, res):
+        raise RuleError("OVER_CAP", "more than this country's share of the reserve")
+    if qty > w.goods.have(RESERVE, res):
+        raise RuleError("INSUFFICIENT_STOCK", "the reserve has run out")
+    if stored(w, c) + c.incoming + qty > storage_capacity(w, c):
+        raise RuleError("OVER_CAP", "storage")
+    if qty > min(_handling_left(w, c.id), w.reserve_handling):
+        raise RuleError("NO_ROUTE", "the transport terminal is full for today")
+    q = reserve_quote(w, res, qty)
+    total = q["value"] + q["fee"] + q["freight"]
+    if credit:
+        _check_credit(w, c, actor, res, total)
+    # The same path as a matched order, but with nobody else's offers in between.
+    w.ledger.move("order escrow", RESERVE if credit else c.acct(actor), "market", total)
+    if credit:
+        c.debt += total
+    c.incoming += qty
+    w.goods.reserve(RESERVE, res, qty)
+    ends = w.minute + 60
+    buy = Order(w.next_id(), c.id, actor, res, "buy", q["price"], qty, qty, total, ends, credit, False)
+    sell = Order(w.next_id(), RESERVE, "gov", res, "sell", q["price"], qty, qty, 0, ends)
+    _ship(w, buy, sell, q["price"], qty, RESERVE_HUBS)
+    assert buy.left == buy.escrow == sell.left == 0
+    c.reserve_bought[res] = c.reserve_bought.get(res, 0) + qty
+    return buy.id
 
 
 def _match(w, new: Order) -> None:
@@ -98,8 +158,11 @@ def _fill(w, buy: Order, sell: Order, price: int) -> None:
     if per_lot * buy.left > buy.escrow * LOT:
         return  # delivered cost would break the buyer's all-in limit
     qty = min(buy.left, sell.left, _handling_left(w, buy.cid), _handling_left(w, sell.cid))
-    if qty <= 0:
-        return
+    if qty > 0:
+        _ship(w, buy, sell, price, qty, hubs)
+
+
+def _ship(w, buy: Order, sell: Order, price: int, qty: int, hubs: int) -> None:
     value = qty * price // LOT
     fee = value * w.rules.match_fee // PPM
     freight = qty * w.rules.freight * hubs // LOT

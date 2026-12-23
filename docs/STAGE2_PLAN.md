@@ -1,6 +1,6 @@
 # Stage 2 plan: running your country
 
-**Status:** waiting for the owner's approval, including the decisions in section 5.
+**Status:** approved by the owner on 2026-12-24, including S1 to S5.
 
 **Goal:** a player can build, upgrade, staff and tax, see why something goes wrong, and fix it. After Stage 1 you can only watch; after Stage 2 you can play.
 
@@ -66,7 +66,7 @@ Twelve of the 50 designed screens, grouped so that players do not get lost:
 
 **Differences from the mockups:** no pause or speed buttons, C and lots as units, no "dismantle" button (the rules do not define it), and no road or rail checks yet.
 
-## 5. Decisions needed
+## 5. Decisions (all accepted)
 
 | # | Question | Recommendation |
 |---|---|---|

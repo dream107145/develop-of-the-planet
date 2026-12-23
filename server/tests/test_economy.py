@@ -108,6 +108,22 @@ def test_tax_is_bounded():
         w.submit("x", "c0", "income_tax", rate=250_001)
 
 
+def test_a_new_tax_rate_starts_the_next_day():
+    w, same = world(), world()
+    c = w.countries["c0"]
+    w.submit("a", "c0", "income_tax", rate=0)
+    w.submit("b", "c0", "income_tax", rate=250_000)  # changing your mind replaces the first choice
+    w.run_until(DAY)
+    same.run_until(DAY)
+    assert c.history[0]["receipts"] == same.countries["c0"].history[0]["receipts"]
+    assert (c.income_tax, c.tax_next) == (250_000, -1)
+    w.run_until(2 * DAY)
+    assert c.history[1]["receipts"] > c.history[0]["receipts"] * 2 * 9 // 10
+    w.submit("c", "c0", "income_tax", rate=100_000)
+    w.submit("d", "c0", "income_tax", rate=250_000)  # back to today's rate: nothing is pending
+    assert c.tax_next == -1
+
+
 def test_shortage_lowers_productivity_after_a_day_of_grace():
     w = world()
     c = w.countries["c0"]

@@ -43,6 +43,8 @@ def start(w, c, bid: str, from_level: int = -1) -> int:
         raise RuleError("CONFLICT", "no idle building at that level")
     if any(d not in c.deposits for d in w.catalog.building(bid).deposits):
         raise RuleError("RULE_FORBIDDEN", f"{bid} needs a deposit this country does not have")
+    if sum(p.minutes - p.done for p in c.projects) + q["minutes"] > w.rules.queue_minutes:
+        raise RuleError("OVER_CAP", "the building queue holds at most 48 hours of work")
     firm = c.acct("firm")
     for res, qty in q["materials"].items():
         if w.goods.have(firm, res) < qty:

@@ -5,7 +5,7 @@ import asyncio
 
 import asyncpg
 
-from app.services.planets import create_planet
+from app.services.planets import create_planet, update_rules
 from app.settings import load_settings
 
 
@@ -16,10 +16,15 @@ async def main() -> None:
     create.add_argument("--name", required=True)
     create.add_argument("--seed", type=int, required=True)
     create.add_argument("--slots", type=int, default=48)
+    commands.add_parser("update-rules", help="move every planet to the rules of this version")
     args = parser.parse_args()
     conn = await asyncpg.connect(load_settings().database_url, timeout=10)
     try:
-        print("created planet", await create_planet(conn, args.name, args.seed, args.slots))
+        if args.command == "update-rules":
+            for name, old, new in await update_rules(conn):
+                print(f"{name}: rules {old} -> {new}")
+        else:
+            print("created planet", await create_planet(conn, args.name, args.seed, args.slots))
     finally:
         await conn.close()
 

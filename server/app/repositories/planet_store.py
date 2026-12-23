@@ -13,10 +13,11 @@ from app.domain.state import Order, Shipment
 from app.domain.world import World
 
 COUNTRY = (
-    "slot activated minute position population income_tax stage streak debt defaults loss_carry pollution "
-    "income_factor productivity short_days handled incoming completed upgrades trades receipts partners"
+    "slot activated minute position population income_tax tax_next stage streak debt defaults loss_carry "
+    "pollution income_factor productivity short_days handled incoming completed upgrades trades receipts "
+    "partners"
 ).split()
-COUNTERS = ["carry", "hour", "day"]
+COUNTERS = ["carry", "hour", "day", "reserve_bought"]
 PROJECT = "type from_level payer cost minutes done material_value paid_home paid_firm".split()
 BUILDING = {  # column: field of Country
     "levels": "bld",
@@ -123,12 +124,7 @@ class PlanetStore:
     async def create(cls, conn, rules: Rules, catalog: Catalog, slots: int, seed: int) -> "PlanetStore":
         world = World(rules, catalog, slots, seed, journal=True)
         async with conn.transaction():
-            await conn.execute(
-                "INSERT INTO rule_sets (hash, version, config) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING",
-                rules.hash,
-                rules.version,
-                json.dumps(asdict(rules)),
-            )
+            await cls.keep_rules(conn, rules)
             planet_id = await conn.fetchval(
                 """INSERT INTO planets (seed, slots, rules_hash, catalog_hash, minute, last_id,
                                         reserve_handling, loss_ppm, stats)
@@ -141,6 +137,15 @@ class PlanetStore:
             store = cls(planet_id, world, 0, {t: {} for t in TABLES}, 1)
             await store.save(conn)
         return store
+
+    @staticmethod
+    async def keep_rules(conn, rules: Rules) -> None:
+        await conn.execute(
+            "INSERT INTO rule_sets (hash, version, config) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING",
+            rules.hash,
+            rules.version,
+            json.dumps(asdict(rules)),
+        )
 
     @classmethod
     async def load(cls, conn, planet_id, catalog: Catalog) -> "PlanetStore":

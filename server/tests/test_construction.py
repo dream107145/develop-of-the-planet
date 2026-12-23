@@ -1,7 +1,7 @@
 import pytest
 from app.domain.errors import RuleError
 from app.domain.rules import HOUR, PPM, C, Rules
-from helpers import DAY, LOT, world
+from helpers import DAY, LOT, give, world
 
 
 def test_building_is_charged_once_and_completes():
@@ -91,6 +91,21 @@ def test_contractor_share_setting_conserves_money():
     w.run_until(DAY)
     w.check()
     assert w.ledger["c0:projects"] == 0
+
+
+def test_the_queue_holds_at_most_48_hours_of_work():
+    w = world()
+    give(w, "c0", "stone", 5000)
+    give(w, "c0", "cement", 3000)
+    give(w, "c0", "steel", 1000)
+    for n in range(8):  # eight clinics of six hours
+        w.submit(f"k{n}", "c0", "build", type="clinic")
+    with pytest.raises(RuleError, match="48 hours"):
+        w.submit("more", "c0", "build", type="clinic")
+    w.run_until(HOUR)
+    w.run_until(6 * HOUR)
+    w.submit("later", "c0", "build", type="clinic")
+    w.check()
 
 
 def test_extractor_needs_its_deposit():

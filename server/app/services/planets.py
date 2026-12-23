@@ -65,6 +65,28 @@ async def create_planet(conn, name: str, seed: int, slots: int = 48, rules: Rule
     return store.id
 
 
+async def update_rules(conn, rules: Rules | None = None) -> list[tuple[str, str, str]]:
+    """Move planets made with older rules to the current ones. Balances and goods stay as they are."""
+    rules, moved = rules or Rules(), []
+    async with conn.transaction():
+        await PlanetStore.keep_rules(conn, rules)
+        rows = await conn.fetch(
+            """SELECT p.id, p.name, r.version FROM planets p JOIN rule_sets r ON r.hash = p.rules_hash
+               WHERE p.rules_hash <> $1 ORDER BY p.started_at FOR UPDATE OF p""",
+            rules.hash,
+        )
+        for row in rows:
+            await conn.execute(
+                "UPDATE planets SET rules_hash = $2, version = version + 1 WHERE id = $1",
+                row["id"],
+                rules.hash,
+            )
+            store = await PlanetStore.load(conn, row["id"], load_catalog())  # refuses anything inconsistent
+            await store.save(conn)
+            moved.append((row["name"], row["version"], rules.version))
+    return moved
+
+
 OVERLAPS = """SELECT count(*) FROM charters a JOIN charters b
               ON a.planet_id = b.planet_id AND a.slot < b.slot AND a.border && b.border
               WHERE a.planet_id = $1 AND ST_Relate(a.border, b.border, 'T********')"""

@@ -61,13 +61,15 @@ class Country:
     minute: int
     position: int
     population: int
-    income_tax: int
+    income_tax: int  # today's rate
     bld: dict[str, list[int]]
     starter: dict[str, int]
     quality: dict[str, int]  # per mille, by building type
     deposits: dict[str, int]
     prices: dict[str, int]
     activated: int = 0
+    tax_next: int = -1  # the rate from the next day, or -1 for no change
+    reserve_bought: dict[str, int] = field(default_factory=dict)  # from this country's share, ever
     upgrading: dict[str, list[int]] = field(default_factory=dict)
     target: dict[str, int] = field(default_factory=dict)  # staffing target, ppm
     condition: dict[str, int] = field(default_factory=dict)

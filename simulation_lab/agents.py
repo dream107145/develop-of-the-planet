@@ -5,6 +5,7 @@ import random
 from app.domain import economy as eco
 from app.domain.construction import quote
 from app.domain.errors import RuleError
+from app.domain.market import reserve_share
 from app.domain.rules import LOT, PPM, C
 
 # Building targets in build order. Each plan has the two processing industries that stage 3 asks for.
@@ -41,6 +42,7 @@ class Agent:
         self.watches_inputs = (
             True  # False: a careless player who staffs and expands industries without inputs
         )
+        self.domestic = False  # True: no market, only this country's share of the reserve (Stage 2)
         self.arable = True  # False: no land for more farms
         self.n = 0
 
@@ -60,6 +62,11 @@ class Agent:
 
     def buy(self, w, c, res, qty, premium, actor="firm", credit=False, essential=False) -> None:
         """Bid at a premium over reference, with an all-in limit covering the fee and the longest route."""
+        if self.domestic:
+            qty = min(qty, reserve_share(w, c, res))
+            if qty > 0:
+                self.do(w, "purchase", res=res, qty=qty, actor=actor, credit=credit)
+            return
         if qty < 1000:
             return
         price = w.catalog.resources[res].price * premium // 100
@@ -193,6 +200,8 @@ class Agent:
         return -(-cost * 100 // sum(q * res[k].price // LOT for k, q in b.outputs.items()))
 
     def sell_surplus(self, w, c, needs, wanted) -> None:
+        if self.domestic:
+            return
         keep = {"food": 5 * c.population // 2, "fuel": 30 * LOT, "machinery": 8 * LOT}
         keep["medicine"] = c.count("clinic") * 2 * 15 * LOT
         for res in ("timber", "stone", "cement", "steel"):

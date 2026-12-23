@@ -16,6 +16,7 @@ class Planet:
         """plan: list of (strategy, profile, activity)."""
         self.w = World(rules or Rules(), load_catalog(), slots or len(plan), seed)
         self.seed, self.agents, self.profile = seed, {}, {}
+        self.market = True  # False: the reserve sells only through each country's share
         for strategy, profile, activity in plan:
             self.join(strategy, profile, activity)
 
@@ -32,7 +33,7 @@ class Planet:
     def run(self, days: int) -> None:
         w = self.w
         for _ in range(days * 2):
-            if w.minute % DAY == 0:
+            if w.minute % DAY == 0 and self.market:
                 self._reserve_offers()
             ids = list(self.agents)
             random.Random(f"{self.seed}:{w.minute}").shuffle(ids)  # nobody is always first in the queue

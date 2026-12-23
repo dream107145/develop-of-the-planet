@@ -17,7 +17,7 @@ LOT = 1000
 
 @dataclass(frozen=True)
 class Rules:
-    version: str = "v3-stage0-3"
+    version: str = "v3-stage2-1"
 
     # --- SPEC: charter, doc 15 section 3
     population: int = 1_000_000
@@ -77,6 +77,7 @@ class Rules:
 
     # --- SPEC: construction, trade, credit
     crew: int = 1000
+    queue_minutes: int = 48 * HOUR  # work a country may have waiting or in progress
     crowding_free: int = 10
     crowding_step: int = 30_000
     crowding_max: int = 400_000

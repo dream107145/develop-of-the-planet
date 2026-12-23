@@ -101,6 +101,7 @@ def begin_hour(w, c) -> None:
         labor -= got
         posts[owner] += got
         eff[bid] = got * PPM // full * c.condition.get(bid, PPM) // PPM * c.productivity // PPM
+    staffed = dict(eff)
     eff.pop("admin", None)
 
     wages = {}
@@ -140,6 +141,8 @@ def begin_hour(w, c) -> None:
     crews = min(len(c.projects), max(0, labor) // r.crew)
     c.hour = {
         "scale": {b: scale(b) for b in eff},
+        "staffed": staffed,
+        "cover": cover,
         "makers": [b for b in makers if scale(b)],
         "water": home_water,
         "power": home_power,
@@ -522,6 +525,8 @@ def end_day(w, c) -> None:
     c.income_factor = min(PPM * 3 // 2, income * PPM // r.income_reference)
     c.day = {}
     c.handled = 0
+    if c.tax_next >= 0:  # doc 02 section 6: a new rate starts with a new day
+        c.income_tax, c.tax_next = c.tax_next, -1
 
 
 def advance(w, c, to: int) -> None:

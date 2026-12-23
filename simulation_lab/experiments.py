@@ -2,7 +2,7 @@
 
     python -m simulation_lab.experiments [--seeds 30] [--workers 16]
 
-Writes simulation_lab/reports/stage0.json. Same seeds and rules always give the same results.
+Writes simulation_lab/reports/stage2.json. Same seeds and rules always give the same results.
 """
 
 import argparse
@@ -12,6 +12,7 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from statistics import median
 
+from app.domain.diagnosis import STILL, buildings
 from app.domain.geography import PROFILES
 from app.domain.rules import DAY, LOT, PPM, Rules
 
@@ -106,6 +107,54 @@ def main_run(seed, share=PPM, activity=None, careless=False):
         for today in zip(*(c.history for c in p.w.countries.values()), strict=True)
     ]
     out["hash"] = p.w.state_hash
+    return out
+
+
+def domestic_run(seed, developed=True):
+    """Stage 2 as players will get it: no market, only an equal share of the reserve for each country."""
+    p = Planet(seed, plan(48, seed))
+    p.market = False
+    for a in p.agents.values():
+        a.domestic = True
+        a.offline = not developed
+    out, done = {}, 0
+    for day in (3, 14, 30, 60, 90):
+        p.run(day - done)
+        done, w = day, p.w
+        out[str(day)] = [
+            summary(p, cid)
+            | {
+                "built": c.completed,
+                "upgraded": c.upgrades,
+                "home": w.ledger[c.acct("home")],
+                "idle": sorted(
+                    b for b, s in buildings(w, c).items() if s["run"] < STILL and c.target.get(b, PPM)
+                ),
+            }
+            for cid, c in w.countries.items()
+        ]
+    return out
+
+
+def domestic_table(runs) -> dict:
+    out = {}
+    for day in runs[0]:
+        rows = [c for run in runs for c in run[day]]
+        idle = Counter(b for c in rows for b in c["idle"])
+        out[day] = {
+            "solvent": share(rows, "solvent"),
+            "covered": share(rows, "covered"),
+            **{f"stage{s}": round(100 * sum(c["stage"] >= s for c in rows) / len(rows), 1) for s in (2, 3)},
+            "upgraded": round(100 * sum(c["upgraded"] > 0 for c in rows) / len(rows), 1),
+            "profit_c": round(median(c["profit7"] for c in rows) / 100),
+            "firm_m": round(median(c["firm"] for c in rows) / 10**8, 1),
+            "firm_worst_m": round(min(c["firm"] for c in rows) / 10**8, 1),
+            "gov_m": round(median(c["gov"] for c in rows) / 10**8, 1),
+            "home_m": round(median(c["home"] for c in rows) / 10**8, 1),
+            "welfare": round(median(c["welfare"] for c in rows) / 10_000, 1),
+            "built": median(c["built"] for c in rows),
+            "idle": {b: round(100 * n / len(rows), 1) for b, n in idle.most_common(6)},
+        }
     return out
 
 
@@ -357,6 +406,8 @@ def analyse(raw) -> dict:
             | {"solvent": share([c for run in runs for c in run["90"]["countries"]], "solvent")}
             for name, runs in raw["contractor"].items()
         },
+        "domestic": domestic_table(raw["domestic"]),
+        "domestic_without_building": domestic_table(raw["quiet"]),
         "repeatable": raw["repeat"]["hash"] == base[0]["hash"],
     }
 
@@ -365,6 +416,7 @@ def main() -> None:
     args = argparse.ArgumentParser()
     args.add_argument("--seeds", type=int, default=30)
     args.add_argument("--workers", type=int, default=16)
+    args.add_argument("--out", default="stage2.json")
     opt = args.parse_args()
     seeds, few = range(opt.seeds), range(max(1, opt.seeds // 3))
     with ProcessPoolExecutor(opt.workers) as pool:
@@ -380,6 +432,8 @@ def main() -> None:
             "recovery": go(recovery_run, seeds),
             "late": go(late_run, seeds),
             "island": go(island_run, seeds),
+            "domestic": go(domestic_run, seeds),
+            "quiet": go(domestic_run, few, False),
         }
         shocks = {k: go(shock_run, seeds, k) for k in ("energy", "drought", "freeze", "inactive")}
         margins = {f"{n}%": go(main_run, few, n * PPM // 100) for n in (0, 50)}
@@ -391,7 +445,7 @@ def main() -> None:
         raw["repeat"] = repeat.result()
     result = {"rules": Rules().version, "rules_hash": Rules().hash, "seeds": opt.seeds, **analyse(raw)}
     OUT.mkdir(exist_ok=True)
-    (OUT / "stage0.json").write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8", newline="\n")
+    (OUT / opt.out).write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8", newline="\n")
     print(json.dumps(result))
 
 
