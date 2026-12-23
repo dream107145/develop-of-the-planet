@@ -31,7 +31,11 @@ func _ready() -> void:
 	put(map, PRESET_FULL_RECT)
 	map.focus_on(int(charter.slot), 0.86)
 	_back = UI.button("Back to the map", app.go.bind("map", {"planet": args.planet, "slot": int(charter.slot)}))
-	top_strip([UI.label("Found your country", "Heading"), UI.label(args.planet.name, "Muted"), UI.grow(Control.new()), _back])
+	var head := UI.label("Found your nation — " + args.planet.name, "Title")
+	head.add_theme_font_size_override("font_size", 27)
+	with_icon(_back, "back", 14)
+	top_strip([_back, UI.grow(Control.new()), head, UI.grow(Control.new())])
+	app.place(args.planet.name)
 	var facts := HFlowContainer.new()
 	facts.add_theme_constant_override("h_separation", 26)
 	for fact in [["Land", PROFILES[charter.profile]], ["Sea access", "Yes" if charter.coastal else "No"], ["People", UI.number(args.package.population)], ["Treasury", UI.short_money(args.package.money_minor.gov)]]:
@@ -48,14 +52,16 @@ func _ready() -> void:
 	_go = UI.button("", _submit, "Primary")
 	_go.name = "Go"
 	var form := UI.column([
-		UI.label("COUNTRY NAME", "Section"), _name, UI.label("CAPITAL CITY", "Section"), _capital,
+		UI.row([Icons.icon("profile", UI.GOLD, 34), UI.label("Nation founding charter", "Heading")], 12), HSeparator.new(),
+		UI.label("COUNTRY NAME", "Section"), field("goals", _name), UI.label("CAPITAL CITY", "Section"), field("star", _capital),
 		UI.label("FLAG", "Section"), UI.row([_picture, UI.grow(_options)], 18),
 		UI.label("FOCUS", "Section"), UI.label("Only suggests goals. It gives no bonus and no penalty.", "Muted", true)], 9)
+	var cards := UI.row([], 10)
 	for id in FOCUSES:
-		var b := UI.button("%s  —  %s" % FOCUSES[id], _set_focus.bind(id))
-		b.name = "focus_" + id
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		form.add_child(b)
+		var about := UI.label(FOCUSES[id][1], "Small", true)
+		var inside := UI.column([UI.row([Icons.icon({"food": "wheat", "industry": "factory", "trade": "trade"}[id], UI.AMBER, 24), UI.label(FOCUSES[id][0], "Strong")], 8), about], 4)
+		cards.add_child(UI.grow(UI.tile(inside, _set_focus.bind(id), "focus_" + id, false, 88)))
+	form.add_child(cards)
 	var side := UI.panel(UI.column([UI.scroll(form), _error, _go], 10))
 	side.get_child(0).get_child(0).size_flags_vertical = SIZE_EXPAND_FILL
 	put(side, PRESET_RIGHT_WIDE, -600, 64, -10, -10)
@@ -103,7 +109,7 @@ func _fill_flag() -> void:
 func _changed() -> void:
 	_asked = false
 	_error.text = ""
-	_go.text = "Found " + (_name.text.strip_edges() if _name.text.strip_edges() else "your country")
+	_go.text = "FOUND " + (_name.text.strip_edges() if _name.text.strip_edges() else "your country").to_upper()
 	_go.disabled = _name.text.strip_edges().length() < 3 or _capital.text.strip_edges().length() < 3
 
 
@@ -111,11 +117,11 @@ func _submit() -> void:
 	if not _asked:
 		_asked = true
 		_error.text = "You can lead only one country on this planet, and this choice is final."
-		_go.text = "Yes, found " + _name.text.strip_edges()
+		_go.text = "YES, FOUND " + _name.text.strip_edges().to_upper()
 		return
 	_go.disabled = true
 	_back.disabled = true
-	_go.text = "Founding…"
+	_go.text = "FOUNDING…"
 	_error.text = ""
 	var body := {"country_name": _name.text, "capital_name": _capital.text, "flag": flag, "focus": focus}
 	var path := "planets/%s/charters/%d/claim" % [args.planet.id, charter.slot]
@@ -137,4 +143,4 @@ func _submit() -> void:
 	_changed()
 	_error.text = problem
 	_asked = true
-	_go.text = "Try again"
+	_go.text = "TRY AGAIN"

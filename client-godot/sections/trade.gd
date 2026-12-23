@@ -3,6 +3,7 @@ extends "res://sections/section.gd"
 
 const Bars := preload("res://view/bars.gd")
 const Flag := preload("res://view/flag.gd")
+const Balance := preload("res://view/balance.gd")
 const Contracts := preload("res://sections/contracts.gd")
 const LASTING := {24: "1 day", 72: "3 days", 168: "7 days"}
 var view := {}  # the last answer about the market
@@ -73,35 +74,56 @@ static func best(book: Array) -> Variant:
 	return null
 
 
+const COLUMNS := [["Commodity", 176, ""], ["Last price", 104, "For one lot"], ["24h change", 90, "How the price has changed"], ["Supply vs demand", 150, "Lots offered (blue) and lots wanted (red) now"],
+	["Best offer", 108, "Delivered to you, with fee and transport"], ["Your stock", 84, "Lots of your companies"], ["Market status", 120, ""]]
+
+
 func _market() -> void:
 	note("Countries buy from and sell to each other here. Prices are for one lot. Click a good to trade it.")
-	var grid := GridContainer.new()
-	grid.columns = 8
-	grid.add_theme_constant_override("h_separation", 16)
-	grid.add_theme_constant_override("v_separation", 8)
-	for head in [["Good", ""], ["Last price", ""], ["In 24 hours", "How the price has changed"], ["Cheapest offer", "Delivered to you, with fee and transport"], ["Best buyer pays", ""],
-			["Traded today", ""], ["You have", ""], ["", ""]]:
-		var h := UI.label(head[0], "Section")
-		h.tooltip_text = head[1]
+	var head := UI.row([], 10)
+	for c in COLUMNS:
+		var h := UI.label(c[0], "Small")
+		h.uppercase = true
+		h.tooltip_text = c[2]
 		h.mouse_filter = Control.MOUSE_FILTER_PASS
-		h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		grid.add_child(h)
+		head.add_child(_cell(h, c[1], c != COLUMNS[0]))
+	add(UI.panel(head, "Card"))
 	for g in view.goods:
-		grid.add_child(UI.label(UI.words(g.resource), "Strong"))
-		grid.add_child(UI.label(per_lot(g.last_minor)))
-		var change := UI.label("–" if g.change_percent == null else "%s%s%%" % ["+" if g.change_percent > 0 else "", UI.number(g.change_percent, 1)])
-		grid.add_child(change)
 		var sell: Variant = best(g.sell)
-		var buy: Variant = best(g.buy)
-		grid.add_child(UI.label(per_lot(sell.all_in_minor if sell else null)))
-		grid.add_child(UI.label(per_lot(buy.price_minor if buy else null)))
-		grid.add_child(UI.label(lots(g.traded_lots) if g.traded_lots else "–"))
-		grid.add_child(UI.label(UI.number(g.have_lots, 0 if g.have_lots >= 100 else 1)))
-		var b := UI.button("Trade…", choose.bind(g.resource))
-		b.name = "Trade_" + g.resource
-		grid.add_child(b)
-	add(grid)
+		var change := UI.label("–" if g.change_percent == null else "%s%s%%" % ["+" if g.change_percent > 0 else "", UI.number(g.change_percent, 1)])
+		if g.change_percent:
+			change.add_theme_color_override("font_color", UI.GOOD if g.change_percent > 0 else UI.BAD)
+		var offered := 0.0
+		var wanted := 0.0
+		for l in g.sell:
+			offered += l.lots
+		for l in g.buy:
+			wanted += l.lots
+		var state := ["No offers", UI.MUTED]
+		if wanted > offered:
+			state = ["High demand", UI.AMBER]
+		elif offered > 0 and wanted > 0:
+			state = ["Active", UI.GOOD]
+		elif offered > 0:
+			state = ["For sale", UI.BLUE]
+		var cells := [good_name(g.resource), UI.label(per_lot(g.last_minor), "Strong"), change, Balance.new(offered, wanted), UI.label(per_lot(sell.all_in_minor if sell else null)),
+			UI.label(UI.number(g.have_lots, 0 if g.have_lots >= 100 else 1), "Strong"), UI.chip(state[0], state[1])]
+		var row := UI.row([], 10)
+		for n in cells.size():
+			row.add_child(_cell(cells[n], COLUMNS[n][1], n > 0))
+		add(UI.tile(row, choose.bind(g.resource), "Trade_" + g.resource, false, 50))
 	note("“–” means that nobody offers or has traded this good lately. The planetary reserve also sells every country a small share: see Economy, Stock.")
+
+
+## One cell of the table, as wide as its column.
+static func _cell(c: Control, wide: float, middle: bool) -> Control:
+	if not middle:
+		c.custom_minimum_size.x = wide
+		return UI.grow(c)
+	var box := CenterContainer.new()
+	box.custom_minimum_size.x = wide
+	box.add_child(c)
+	return box
 
 
 func data(id: String) -> Dictionary:
@@ -162,7 +184,7 @@ func _trade() -> void:
 	back.name = "AllGoods"
 	back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	add(back)
-	var left := UI.column([UI.label(UI.words(good), "Heading")], 9)
+	var left := UI.column([UI.row([Icons.icon(good, UI.AMBER, 34), UI.column([UI.label("Commodity", "Kicker"), UI.label(UI.words(good), "Heading")], -2)], 12)], 9)
 	var right := UI.column([], 9)
 	left.custom_minimum_size.x = 440
 	var both := UI.row([UI.grow(left), UI.grow(right)], 24)

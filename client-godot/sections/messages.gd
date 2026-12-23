@@ -4,7 +4,6 @@ extends "res://sections/section.gd"
 
 func fill() -> void:
 	var all: Array = home.state.messages
-	add(UI.label("What happened lately", "Heading"))
 	if all.is_empty():
 		note("Nothing yet. Deliveries, sales and finished buildings appear here.")
 	var day := -1

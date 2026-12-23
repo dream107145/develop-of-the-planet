@@ -3,26 +3,30 @@ extends "res://screens/screen.gd"
 
 const Plots := preload("res://view/plots.gd")
 const Coach := preload("res://view/coach.gd")
-const SECTIONS := {  # name: label, script, tabs, panel width
-	"overview": ["Overview", preload("res://sections/overview.gd"), ["Now", "Trends"], 480],
-	"goals": ["Goals", preload("res://sections/goals.gd"), [], 520],
-	"build": ["Build", preload("res://sections/build.gd"), ["Catalog", "Projects"], 480],
-	"economy": ["Economy", preload("res://sections/economy.gd"), ["Accounts", "Budget", "Production", "Stock"], 960],
-	"trade": ["Trade", preload("res://sections/trade.gd"), ["Market", "Orders", "Contracts", "Shipments"], 960],
-	"people": ["People", preload("res://sections/people.gd"), ["Jobs", "Welfare"], 640],
-	"policies": ["Policies", preload("res://sections/policies.gd"), [], 480],
-	"recovery": ["Recovery", preload("res://sections/recovery.gd"), [], 560],
-	"autopilot": ["Autopilot", preload("res://sections/autopilot.gd"), [], 720],
-	"rankings": ["Rankings", preload("res://sections/rankings.gd"), ["Foundation", "Growth", "Established"], 760],
-	"profile": ["Profile", preload("res://sections/profile.gd"), [], 560],
-	"messages": ["Messages", preload("res://sections/messages.gd"), [], 560],
-	"building": ["", preload("res://sections/building.gd"), [], 480],
+const TopBar := preload("res://view/top_bar.gd")
+const SECTIONS := {  # name: label, script, tabs, panel width, icon, small title, title
+	"overview": ["Overview", preload("res://sections/overview.gd"), ["Now", "Trends"], 480, "overview", "", "National overview"],
+	"goals": ["Goals", preload("res://sections/goals.gd"), [], 520, "goals", "National advancement", "Goals and civilization"],
+	"build": ["Construction", preload("res://sections/build.gd"), ["Catalog", "Projects"], 500, "build", "Choose what to build", "Construction"],
+	"economy": ["Economy", preload("res://sections/economy.gd"), ["Accounts", "Budget", "Production", "Stock"], 980, "economy", "Money, goods and production", "National economy"],
+	"trade": ["Trade", preload("res://sections/trade.gd"), ["Market", "Orders", "Contracts", "Shipments"], 980, "trade", "Planetary exchange", "Planetary marketplace"],
+	"people": ["People", preload("res://sections/people.gd"), ["Jobs", "Welfare"], 640, "people", "Work and living standards", "Population and welfare"],
+	"policies": ["Policies", preload("res://sections/policies.gd"), [], 500, "policies", "Decisions of the president", "National policies"],
+	"recovery": ["Recovery", preload("res://sections/recovery.gd"), [], 580, "recovery", "Shortages, debt and emergency supplies", "Economic recovery"],
+	"autopilot": ["Autopilot", preload("res://sections/autopilot.gd"), [], 740, "autopilot", "Rules for the time you are away", "National automation"],
+	"rankings": ["Rankings", preload("res://sections/rankings.gd"), ["Foundation", "Growth", "Established"], 800, "rankings", "Planetary leaderboard", "Planetary rankings"],
+	"profile": ["", preload("res://sections/profile.gd"), [], 580, "profile", "History, records and medals", "National profile"],
+	"messages": ["", preload("res://sections/messages.gd"), [], 580, "messages", "Construction, trade and deliveries", "Notifications"],
+	"building": ["", preload("res://sections/building.gd"), [], 500, "factory", "One of your buildings", "Building operations"],
 }
+const TAB_ICONS := {"Now": "overview", "Trends": "economy", "Catalog": "home", "Projects": "build", "Accounts": "coins", "Budget": "policies", "Production": "chain", "Stock": "box",
+	"Market": "cart", "Orders": "contract", "Contracts": "trade", "Shipments": "truck", "Jobs": "people", "Welfare": "smile", "Foundation": "home", "Growth": "economy", "Established": "star"}
 const WHERE := {  # what the server calls the place that fixes something: section and tab
 	"stock": ["economy", "Stock"], "production": ["economy", "Production"], "economy": ["economy", "Accounts"], "people": ["people", "Jobs"], "build": ["build", "Catalog"],
 	"projects": ["build", "Projects"], "recovery": ["recovery", ""], "market": ["trade", "Market"], "orders": ["trade", "Orders"], "shipments": ["trade", "Shipments"], "contracts": ["trade", "Contracts"], "autopilot": ["autopilot", ""],
 	"policies": ["policies", ""], "profile": ["profile", ""]}
-const NAV := 150
+const NAV := 116
+const HIGH := TopBar.HIGH
 var country: Dictionary
 var data := {}  # the dashboard
 var state := {}  # what can be managed
@@ -37,10 +41,12 @@ var seen_before := -1.0  # messages up to this number were read before the list 
 var _sections := {}
 var _map: Control
 var _side: PanelContainer
-var _top := UI.row([], 26)
+var _top := TopBar.new()
+var _menu := UI.column([], 4)  # opened by the country's name
+var _menu_box: PanelContainer
+var _head := UI.row([], 12)
 var _tabs := UI.row([], 6)
-var _nav := UI.column([], 6)
-var _next: Label
+var _nav := UI.column([], 0)
 var _until := 0.0
 var _wide := 0
 
@@ -64,22 +70,30 @@ func _ready() -> void:
 		if slot != int(country.slot):
 			app.go("map", {"planet": {"id": country.planet_id, "name": country.planet}, "slot": slot}))
 	_map.plot_chosen.connect(_choose_plot)
-	put(UI.panel(_top, "Strip"), PRESET_TOP_WIDE, 0, 0, 0, 64)
+	put(_top, PRESET_TOP_WIDE, 0, 0, 0, HIGH)
+	_top.country.pressed.connect(func(): _menu_box.visible = not _menu_box.visible)
 	_nav.size_flags_horizontal = SIZE_EXPAND_FILL
 	var menu := ScrollContainer.new()  # large text may need more height than the window has
 	menu.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	menu.follow_focus = true
 	menu.add_child(_nav)
-	put(UI.panel(menu), PRESET_LEFT_WIDE, 10, 74, NAV + 10, -10)
+	put(UI.panel(menu, "Rail"), PRESET_LEFT_WIDE, 0, HIGH, NAV, 0)
 	var middle := UI.scroll(panel)
 	middle.size_flags_vertical = SIZE_EXPAND_FILL
-	_side = UI.panel(UI.column([_tabs, middle, footer], 12))
+	_side = UI.panel(UI.column([_head, _tabs, middle, footer], 11))
 	put(_side, PRESET_RIGHT_WIDE)
 	if country.get("practice"):
 		coach = Coach.new(self)
 		_side.get_child(0).add_child(coach)
 		_side.get_child(0).move_child(coach, 0)
+		for step in [["play", 1, "Let one hour pass"], ["forward", 4, "Let four hours pass"], ["fast", 24, "Let one day pass"]]:
+			_top.time.add_child(TopBar.tool(step[0], step[2], coach.advance.bind(step[1]), "Speed%d" % step[1]))
 		put(coach.frame, PRESET_TOP_LEFT)
+	else:
+		_top.time.add_child(Icons.icon("play", UI.TEAL, 18, "Real time. Nobody can pause this planet or make it faster."))
+	_menu_box = UI.panel(_menu)
+	put(_menu_box, PRESET_TOP_LEFT, 10, HIGH + 4, 270, HIGH + 4)
+	_menu_box.visible = false
 	panel.add_child(UI.label("Loading…", "Muted"))
 	for id in SECTIONS:
 		_sections[id] = SECTIONS[id][1].new(self, SECTIONS[id][2], SECTIONS[id][3])
@@ -90,16 +104,18 @@ func _ready() -> void:
 	focus_country()
 	app.api.watch(country.planet_id)
 	await refresh()
+	if args.has("section") and is_inside_tree():
+		open(args.section)
 
 
 func _arrange() -> void:
 	_wide = section.width()
-	var wide: int = mini(_wide, int(size.x) - NAV - 40)
+	var wide: int = mini(_wide, int(size.x) - NAV - 24)
 	_side.offset_left = -wide - 10
 	_side.offset_right = -10
-	_side.offset_top = 74
+	_side.offset_top = HIGH + 10
 	_side.offset_bottom = -10
-	_map.inset = Vector4(NAV + 20, 64, wide + 20, 0)
+	_map.inset = Vector4(NAV + 8, HIGH, wide + 20, 0)
 
 
 func focus_country() -> void:
@@ -252,16 +268,23 @@ func act(method: int, path: String, body: Variant = null) -> bool:
 	return true
 
 
+## A click anywhere else closes the small menu.
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and _menu_box and _menu_box.visible:
+		if not _menu_box.get_global_rect().has_point(event.position) and not _top.country.get_global_rect().has_point(event.position):
+			_menu_box.visible = false
+
+
 func _process(_delta: float) -> void:
-	if _next == null:
+	if data.is_empty():
 		return
 	var left := _until - Time.get_ticks_msec() / 1000.0
 	if data.planet.practice:
-		_next.text = "Practice: you move the time"
+		_top.next.text = "You move the time ▸"
 	elif data.planet.behind_minutes > 2:
-		_next.text = "Catching up on missed hours"
+		_top.next.text = "Catching up on missed hours"
 	else:
-		_next.text = "Next update in %d min" % ceili(left / 60) if left > 0 else "Updating now…"
+		_top.next.text = "Next update in %d min" % ceili(left / 60) if left > 0 else "Updating now…"
 
 
 func percent(value: Variant) -> String:
@@ -306,22 +329,26 @@ func fill() -> void:
 	var place := panel.get_parent().get_parent() as ScrollContainer
 	var at := place.scroll_vertical
 	_fill_top()
+	_fill_head()
 	UI.clear(_nav)
 	for id in SECTIONS:
 		if SECTIONS[id][0]:
 			var on: bool = id == section_name or (id == "build" and section_name == "building")
-			_nav_button(SECTIONS[id][0] + (" ●" if id == "autopilot" and state.autopilot.on else ""), show_profile if id == "profile" else open.bind(id), on, unread() if id == "messages" else 0)
-	_nav.add_child(HSeparator.new())
-	_nav_button("Planet map", app.go.bind("map", {"planet": {"id": country.planet_id, "name": country.planet}}))
-	_nav_button("Main menu", app.go.bind("menu"))
+			_nav_button(id, SECTIONS[id][0], SECTIONS[id][4], open.bind(id), on, id == "autopilot" and state.autopilot.on)
+	_nav_button("map", "Planetary map", "globe", app.go.bind("map", {"planet": {"id": country.planet_id, "name": country.planet}}))
+	_nav_button("menu", "Main menu", "home", app.go.bind("menu"))
+	app.place("%s  •  %s" % [data.country.name, SECTIONS[section_name][6] + ("" if section.tabs.size() < 2 else ", " + section.tab)])
 	UI.clear(_tabs)
 	_tabs.visible = section.tabs.size() > 1
 	for tab in section.tabs:
 		var b := UI.grow(UI.button(tab, func():
 			section.tab = tab
 			place.scroll_vertical = 0
-			fill(), "Chosen" if tab == section.tab else "Button"))
+			fill(), "TabOn" if tab == section.tab else "Tab"))
 		b.name = tab
+		b.icon = Icons.texture(TAB_ICONS[tab], 18)
+		b.add_theme_constant_override("icon_max_width", 18)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		_tabs.add_child(b)
 	UI.clear(panel)
 	UI.clear(footer)
@@ -332,24 +359,59 @@ func fill() -> void:
 		place.scroll_vertical = at
 
 
-func _nav_button(text: String, action: Callable, on := false, count := 0) -> void:
-	var b := UI.button("%s (%d)" % [text, count] if count else text, action, "Chosen" if on else "Button")
-	b.name = "Nav_" + text.replace(" ", "").replace("●", "")
-	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+## One area on the left: a picture with its name below.
+func _nav_button(id: String, text: String, icon: String, action: Callable, on := false, running := false) -> void:
+	var name := UI.label(text, "Small")
+	name.uppercase = true
+	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name.add_theme_color_override("font_color", Color.WHITE if on else UI.TEXT)
+	var picture := Icons.icon(icon, UI.TEAL if on or running else UI.CREAM, 28)
+	var b := UI.tile(UI.column([picture, name], 3), action, "Nav_" + id.capitalize(), false, 63)
+	b.theme_type_variation = "RailOn" if on else "RailOff"
+	b.get_child(0).alignment = BoxContainer.ALIGNMENT_CENTER
+	b.get_child(0).offset_left = 2
+	b.get_child(0).offset_right = -2
+	b.tooltip_text = "The autopilot is on" if running else ""
 	_nav.add_child(b)
 
 
+## What the open area is called, as on a letterhead.
+func _fill_head() -> void:
+	var s: Array = SECTIONS[section_name]
+	UI.clear(_head)
+	var words := UI.column([], 1)
+	if section_name == "overview":
+		_head.add_child(Flag.new(data.country.flag, 40))
+		words.add_child(UI.label("%s  •  Capital: %s" % [data.country.name, data.country.capital], "Kicker"))
+		words.add_child(UI.label(s[6], "Heading"))
+	else:
+		_head.add_child(Icons.icon(s[4], UI.GOLD, 34))
+		words.add_child(UI.label(s[5], "Kicker"))
+		words.add_child(UI.label(s[6], "Heading"))
+	for l in words.get_children():
+		l.clip_text = true
+		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_head.add_child(UI.grow(words))
+	if section_name in ["profile", "messages", "building"]:
+		var close := TopBar.tool("overview", "Back to the overview", open.bind("overview"), "Close")
+		_head.add_child(close)
+
+
 func _fill_top() -> void:
-	var c: Dictionary = data.country
-	UI.clear(_top)
-	_top.add_child(UI.row([Flag.new(c.flag, 58), UI.column([UI.label(c.name, "Strong"), UI.label("Capital: " + c.capital, "Muted")], -2)], 12))
-	for part in [["Treasury", UI.short_money(state.money_minor.treasury)], ["Companies", UI.short_money(state.money_minor.companies)], ["People", UI.number(c.population)],
-			["Food reserve", "%s days" % UI.number(data.food_reserve_days, 1)], ["Welfare", percent(data.welfare)], ["Civilization", "Stage %d" % state.stage]]:
-		_top.add_child(VSeparator.new())
-		_top.add_child(UI.column([UI.label(part[0], "Muted"), UI.label(part[1], "Strong")], -2))
-	_top.add_child(UI.grow(Control.new()))
-	var clock := UI.label("Day %d, %02d:00" % [data.planet.day, data.planet.hour], "Strong")
-	_next = UI.label("", "Muted")
-	var time := UI.column([clock, _next], -2)
-	time.tooltip_text = "On the practice planet, time only passes when you say so." if data.planet.practice else "Planet time. One hour here takes one real hour. The numbers change once an hour."
-	_top.add_child(time)
+	_top.fill(data, state.money_minor, state.stage)
+	UI.clear(_top.tools)
+	var count := unread()
+	var bell := TopBar.tool("messages", "What happened lately", open.bind("messages"), "Nav_Messages", UI.AMBER if count else UI.CREAM)
+	bell.text = str(count) if count else ""
+	_top.tools.add_child(bell)
+	UI.clear(_menu)
+	for item in [["profile", "National profile", show_profile, "Nav_Profile"], ["rankings", "Rankings", open.bind("rankings"), "Menu_Rankings"],
+			["globe", "Planetary map", app.go.bind("map", {"planet": {"id": country.planet_id, "name": country.planet}}), "Menu_Map"], ["home", "Main menu", app.go.bind("menu"), "Menu_Menu"]]:
+		var b := UI.button(item[1], func():
+			_menu_box.visible = false
+			item[2].call(), "Quiet")
+		b.name = item[3]
+		b.icon = Icons.texture(item[0], 20)
+		b.add_theme_constant_override("icon_max_width", 20)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		_menu.add_child(b)

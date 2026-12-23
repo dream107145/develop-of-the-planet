@@ -3,6 +3,7 @@ extends RefCounted
 
 const UI := preload("res://ui.gd")
 const Building := preload("res://view/building.gd")
+const Icons := preload("res://view/icons.gd")
 const Meter := preload("res://view/meter.gd")
 const LineChart := preload("res://view/line_chart.gd")
 const Deposit := preload("res://view/deposit.gd")
@@ -90,16 +91,26 @@ static func hours(n: Variant) -> String:
 	return "%d hour%s" % [n, "" if n == 1 else "s"]
 
 
+## A good with its picture.
+static func good_name(id: String, size := 24) -> HBoxContainer:
+	var warm: bool = id in ["food", "fuel", "consumer_goods", "timber", "power"]
+	return UI.row([Icons.icon(id, UI.AMBER if warm else Color("b9c9d6"), size), UI.label(UI.words(id), "Strong")], 10)
+
+
 static func share(value: float) -> String:
 	return UI.number(value, 0 if value == roundf(value) else 1) + "%"
 
 
 func warning(w: Dictionary, jump := true) -> void:
+	var color: Color = {"critical": UI.BAD, "warning": UI.WARN, "info": UI.MUTED}[w.level]
 	var tag := UI.label({"critical": "URGENT", "warning": "WARNING", "info": "NOTE"}[w.level], "Section")
-	tag.add_theme_color_override("font_color", {"critical": UI.BAD, "warning": UI.WARN, "info": UI.MUTED}[w.level])
-	var head := UI.row([UI.grow(tag)])
+	tag.add_theme_color_override("font_color", color)
+	var head := UI.row([Icons.icon("question" if w.level == "info" else "warning", color, 20), UI.grow(tag)])
 	if jump and w.get("screen") and home.SECTIONS.has(w.screen_section):
 		var b := UI.button("Fix this", func(): home.open(w.screen_section, w.screen_tab), "Quiet")
 		b.name = "Fix"
 		head.add_child(b)
-	add(UI.panel(UI.column([head, UI.label(w.text, "", true)], 2), "Card"))
+	var box := UI.panel(UI.column([head, UI.label(w.text, "", true)], 2), "Card")
+	if w.level != "info":
+		box.add_theme_stylebox_override("panel", UI.frame(Color(color, 0.17), Color(color, 0.07), Color(color, 0.55), 11, 5))
+	add(box)

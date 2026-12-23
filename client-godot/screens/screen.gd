@@ -2,6 +2,7 @@ extends Control
 const UI := preload("res://ui.gd")
 const Globe := preload("res://view/globe.gd")
 const Flag := preload("res://view/flag.gd")
+const Icons := preload("res://view/icons.gd")
 const MapView := preload("res://view/map_view.gd")
 const Meter := preload("res://view/meter.gd")
 const Deposit := preload("res://view/deposit.gd")
@@ -34,6 +35,27 @@ func add_globe(planet: String, x: float, y: float, share: float) -> Control:
 	resized.connect(place)
 	place.call()
 	return globe
+
+
+## A line to type in, with a picture in front of it.
+static func field(icon: String, line: LineEdit) -> PanelContainer:
+	for state in ["normal", "focus"]:
+		line.add_theme_stylebox_override(state, UI.box(Color.TRANSPARENT, Color.TRANSPARENT, 0, 0, 8))
+	var picture := Icons.icon(icon, UI.MUTED, 18)
+	var box := UI.panel(UI.row([picture, UI.grow(line)], 4), "Field")
+	var look := func(on: bool):
+		box.add_theme_stylebox_override("panel", UI.frame(Color("071421"), Color("0a1a29"), UI.GOLD if on else Color("3a627c"), 3, 5, Color.TRANSPARENT, Color(UI.GOLD, 0.25) if on else Color.TRANSPARENT))
+		box.get_theme_stylebox("panel").content_margin_left = 12
+	line.focus_entered.connect(look.bind(true))
+	line.focus_exited.connect(look.bind(false))
+	look.call(false)
+	return box
+
+
+static func with_icon(b: Button, icon: String, size := 20) -> Button:
+	b.icon = Icons.texture(icon, size)
+	b.add_theme_constant_override("icon_max_width", size)
+	return b
 
 
 func top_strip(children: Array) -> Control:

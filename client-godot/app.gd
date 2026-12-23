@@ -3,6 +3,7 @@ extends Control
 
 const UI := preload("res://ui.gd")
 const World := preload("res://view/world.gd")
+const FOOT := 48  # height of the strip at the bottom
 const SETTINGS := "user://settings.cfg"
 const SCREENS := {
 	"menu": preload("res://screens/menu.gd"), "login": preload("res://screens/login.gd"),
@@ -25,9 +26,12 @@ var seen := {}  # country id -> the number of the last message that was read
 var screen: Control
 var screen_name := ""
 var _holder := Control.new()
-var _status := UI.label("Connecting…", "Muted")
+var _status := UI.label("Connecting…")
 var _dot := UI.label("●")
+var _players := UI.label("")
+var _ping_text := UI.label("")
 var _live := UI.label("", "Muted")
+var _about := UI.label("", "Muted")  # which place is open, in the middle
 var _notice := UI.label("", "Strong", true)
 var _notice_box: PanelContainer
 var _ping_wait := 0.0
@@ -46,18 +50,28 @@ func _ready() -> void:
 	add_child(space)
 	add_child(_holder)
 	_holder.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	_holder.offset_bottom = -42
-	var strip := UI.panel(UI.row([_dot, _status, _live, UI.grow(Control.new()), UI.label("Together for a Greater Planet", "Muted")], 14), "Strip")
+	_holder.offset_bottom = -FOOT
+	_dot.add_theme_font_size_override("font_size", 24)
+	var parts := UI.row([_dot, _status], 14)
+	for l in [_players, _ping_text, _live]:
+		var bar := UI.label("|", "Muted")
+		parts.add_child(bar)
+		parts.add_child(l)
+		l.visibility_changed.connect(func(): bar.visible = l.visible)
+		l.visible = false
+	for c in [UI.grow(Control.new()), _about, UI.grow(Control.new()), _fading(110, false), UI.label("Together for a Greater Planet", "Motto"), _fading(40, true)]:
+		parts.add_child(c)
+	var strip := UI.panel(parts, "Strip")
 	add_child(strip)
 	strip.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
-	strip.offset_top = -42
+	strip.offset_top = -FOOT
 	_notice.custom_minimum_size.x = 400  # wrapped text needs a width before its height can be known
 	_notice_box = UI.panel(_notice)
 	_notice_box.visible = false
 	_notice_box.custom_minimum_size = Vector2(440, 0)
 	add_child(_notice_box)
 	_notice_box.set_anchors_and_offsets_preset(PRESET_CENTER_BOTTOM)
-	_notice_box.offset_bottom = -60
+	_notice_box.offset_bottom = -64
 	_notice_box.grow_vertical = GROW_DIRECTION_BEGIN
 	_notice_box.grow_horizontal = GROW_DIRECTION_BOTH
 	add_child(api)
@@ -78,6 +92,27 @@ func _ready() -> void:
 		api.load_session()
 	go("menu")
 	await load_player()
+
+
+## A thin gold line that fades out to one side.
+static func _fading(wide: float, to_right: bool) -> TextureRect:
+	var colors := Gradient.new()
+	colors.set_color(0, UI.GOLD if to_right else Color(UI.GOLD, 0))
+	colors.set_color(1, Color(UI.GOLD, 0) if to_right else UI.GOLD)
+	var picture := GradientTexture2D.new()
+	picture.gradient = colors
+	picture.height = 2
+	var line := TextureRect.new()
+	line.texture = picture
+	line.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	line.custom_minimum_size = Vector2(wide, 1)
+	line.size_flags_vertical = SIZE_SHRINK_CENTER
+	return line
+
+
+## Say in the footer which place is open.
+func place(text: String) -> void:
+	_about.text = text
 
 
 func load_settings() -> void:
@@ -110,6 +145,7 @@ func go(name: String, args := {}) -> void:
 		_holder.remove_child(screen)
 		screen.queue_free()
 	screen_name = name
+	place("")
 	screen = SCREENS[name].new()
 	screen.app = self
 	screen.args = args
@@ -132,11 +168,11 @@ func say(text: String) -> void:
 	_notice_box.reset_size()
 	if screen_name == "overview":  # over the map, beside the panel with its buttons
 		_notice_box.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT, PRESET_MODE_MINSIZE)
-		_notice_box.offset_left = 170
-		_notice_box.offset_right = 170 + _notice_box.custom_minimum_size.x
+		_notice_box.offset_left = 140
+		_notice_box.offset_right = 140 + _notice_box.custom_minimum_size.x
 	else:
 		_notice_box.set_anchors_and_offsets_preset(PRESET_CENTER_BOTTOM, PRESET_MODE_MINSIZE)
-	_notice_box.offset_bottom = -60
+	_notice_box.offset_bottom = -64
 	_notice_left = 7.0
 
 
@@ -169,6 +205,8 @@ func load_planets() -> String:
 	var reply: Dictionary = await api.fetch("planets")
 	if reply.ok:
 		planets = reply.data.planets
+		_players.text = "Players: %d" % planets.reduce(func(sum, p): return sum + p.claimed, 0)
+		_players.visible = true
 	return reply.message
 
 
@@ -221,8 +259,11 @@ func _ping() -> void:
 	_online = reply.ok
 	_ping_wait = 10.0 if _online else 2.0
 	_dot.add_theme_color_override("font_color", UI.GOOD if _online else UI.BAD)
-	var ping := "  |  Ping: %d ms" % (Time.get_ticks_msec() - start) if was else ""  # the first also waits for a connection
-	_status.text = "Server: online" + ping if _online else "Server: offline. Trying again…"
+	# The first answer also waits for a connection, and a failed one only shows how long we waited.
+	_ping_text.text = "Ping: %d ms" % (Time.get_ticks_msec() - start) if was and _online else ""
+	_ping_text.visible = _online and _ping_text.text != ""
+	_players.visible = _online and _players.text != ""
+	_status.text = "Server: Online" if _online else "Server: Offline. Trying again…"
 	if _online and not was and screen_name in ["menu", "planets"]:
 		screen.fill()
 		if api.token and player.is_empty():
@@ -230,4 +271,5 @@ func _ping() -> void:
 
 
 func _show_live() -> void:
-	_live.text = "" if screen_name not in ["map", "overview"] else "|  Live updates: on" if api.live else "|  Live updates: connecting…"
+	_live.visible = screen_name in ["map", "overview"]
+	_live.text = "" if screen_name not in ["map", "overview"] else "Live updates: on" if api.live else "Live updates: connecting…"

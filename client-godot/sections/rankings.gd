@@ -2,6 +2,7 @@ extends "res://sections/section.gd"
 ## 28 Rankings: countries of the same age, one score with its parts, and special rankings
 
 const Flag := preload("res://view/flag.gd")
+const Profile := preload("res://view/profile.gd")
 const BOARDS := {  # name, unit, what it measures
 	"overall": ["Overall", "points", "The National Development Index, from 0 to 100."],
 	"economy": ["Economy", "C a day", "What the country produces, at the same fixed prices for everyone."],
@@ -67,8 +68,9 @@ func fill() -> void:
 	for id in BOARDS:
 		var b := UI.grow(UI.button(BOARDS[id][0], func():
 			board = id
-			home.fill(), "Chosen" if id == board else "Button"))
+			home.fill(), "TabOn" if id == board else "Tab"))
 		b.name = "Board_" + id
+		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
 		choice.add_child(b)
 	add(choice)
 	note(BOARDS[board][2] + " Mean of the last %d days." % view.score_days)
@@ -89,6 +91,15 @@ func _table(group: Dictionary) -> void:
 		var x: Array = [a.places.get(board, 999), -(a.values[board] if a.values[board] != null else -1.0), a.slot]
 		var y: Array = [b.places.get(board, 999), -(b.values[board] if b.values[board] != null else -1.0), b.slot]
 		return x < y)
+	var head := UI.row([], 12)
+	for h in [["Rank", 46], ["Country", 0], ["President", 130], ["Trend" if board == "overall" else "", 130], [BOARDS[board][0] + (" score" if board == "overall" else ", " + BOARDS[board][1]), 150]]:
+		var l := UI.label(h[0], "Small")
+		l.uppercase = true
+		l.custom_minimum_size.x = h[1]
+		if h[1] == 150:
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		head.add_child(l if h[1] else UI.grow(l))
+	add(UI.panel(head, "Card"))
 	if list.is_empty():
 		note("No country has this age now.")
 	for n in list.size():
@@ -98,6 +109,8 @@ func _table(group: Dictionary) -> void:
 			continue
 		var place := UI.label(str(int(c.places[board])) if c.places.has(board) else "–", "Strong")
 		place.custom_minimum_size.x = 34
+		if c.places.get(board, 9) <= 3:
+			place.add_theme_color_override("font_color", Profile.COLORS[int(c.places[board])])
 		var name := UI.button(c.name, home.show_profile.bind(int(c.slot)), "Quiet")
 		name.name = "Profile_%d" % c.slot
 		name.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -109,15 +122,15 @@ func _table(group: Dictionary) -> void:
 		var change := UI.label(why if why else _change(c) if board == "overall" else "", "Muted")
 		change.custom_minimum_size.x = 130
 		var number := UI.label(value(board, c.values[board]), "Strong")
-		number.custom_minimum_size.x = 120
+		number.custom_minimum_size.x = 150
 		number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		var row := UI.row([place, Flag.new(c.flag, 34), UI.grow(name), about, change, number], 12)
-		if mine:
-			var card := UI.panel(row, "Card")
-			card.add_theme_stylebox_override("panel", UI.box(Color("12475a"), UI.TEAL, 1, 5, 6))
-			add(card)
-		else:
-			add(row)
+		var card := UI.panel(row, "CardOn" if mine else "Card")
+		var look: StyleBox = home.get_theme_stylebox("panel", "CardOn" if mine else "Card").duplicate()
+		look.content_margin_top = 2
+		look.content_margin_bottom = 2
+		card.add_theme_stylebox_override("panel", look)
+		add(card)
 	if list.size() > FIRST:
 		var more := UI.button("Show the first %d" % FIRST if _all else "Show all %d countries" % list.size(), func():
 			_all = not _all

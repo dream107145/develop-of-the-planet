@@ -22,7 +22,8 @@ func _ready() -> void:
 
 func _show(state: Variant) -> void:
 	UI.clear(_card)
-	_card.add_child(UI.label("Practice first?", "Title"))
+	_card.add_child(UI.row([Icons.icon("book", UI.GOLD, 36), UI.column([UI.label("Presidential briefing", "Kicker"), UI.label("Practice first?", "Title")], 2)], 14))
+	_card.add_child(HSeparator.new())
 	_card.add_child(UI.label("Learn to lead a country on a small planet of your own. Five short tasks take about ten minutes: read your country's needs, build a farm, find out why a workshop stands still, buy what it needs, and switch on the autopilot.", "", true))
 	_card.add_child(UI.label("Nothing there counts. Time passes when you say so, computers lead your neighbors, and the planet is deleted when you leave it.", "Muted", true))
 	var first: Button
@@ -37,7 +38,7 @@ func _show(state: Variant) -> void:
 		_button("Skip, and choose my real country", func():
 			app.no_practice = true
 			app.go("planets"), "SkipPractice")
-	first.grab_focus()
+	first.grab_focus(true)
 
 
 func _button(text: String, action: Callable, id: String, kind := "Button") -> Button:

@@ -177,7 +177,7 @@ func _gui_input(event: InputEvent) -> void:
 			if event.pressed:
 				_press = event.position
 				_dragged = false
-				grab_focus()
+				grab_focus(true)
 			else:
 				if not _dragged and _press != Vector2.INF:
 					var plot := plot_at(event.position)
@@ -297,7 +297,7 @@ func _draw_labels() -> void:
 			var places: Dictionary = world.data.regions[c.slot].deposit_places
 			for kind in places:
 				mark(_labels, kind, world.position + Vector2(places[kind][0], places[kind][1]) * _zoom, 11.0)
-	if has_focus():
+	if has_focus(true):  # only while the keyboard is in use
 		_labels.draw_rect(_open().grow(-2), Color(UI.GOLD, 0.7), false, 2.0)
 
 

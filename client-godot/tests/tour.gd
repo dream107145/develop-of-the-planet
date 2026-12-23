@@ -29,6 +29,7 @@ func _ready() -> void:
 	if only:
 		app.go("menu")  # close the country screen first, as the full tour does
 		await get_tree().process_frame
+	await get_tree().process_frame
 	get_tree().quit(0)
 
 
@@ -344,7 +345,7 @@ func _trade() -> String:
 	await shot("23_market")
 	await press("Trade_steel")
 	await press("Amount_50")
-	if not await until(func(): return "Traded at once" in text() and find("ConfirmOrder") != null and not find("ConfirmOrder").disabled and "Buy 50 lots" in find("ConfirmOrder").text):
+	if not await until(func(): return "Traded at once" in text() and find("ConfirmOrder") != null and not find("ConfirmOrder").disabled and "BUY 50 LOTS" in find("ConfirmOrder").text):
 		return "50 lots of steel cannot be bought"
 	var cost: float = app.screen.section.offer.total_minor
 	if not UI.money(cost) in text():
@@ -365,7 +366,7 @@ func _trade() -> String:
 	await press("Trade_timber")
 	await press("Side_sell")
 	await press("Amount_5")
-	if not await until(func(): return "Waits for a partner" in text() and "Sell 5 lots" in find("ConfirmOrder").text and not find("ConfirmOrder").disabled):
+	if not await until(func(): return "Waits for a partner" in text() and "SELL 5 LOTS" in find("ConfirmOrder").text and not find("ConfirmOrder").disabled):
 		return "timber cannot be offered"
 	await press("ConfirmOrder")
 	if not await until(func(): return "Sell 5 lots of timber" in text()):
@@ -378,13 +379,13 @@ func _trade() -> String:
 	await ask("pass_time", "1")
 	if not await until(func(): return absf(app.screen.state.stock.steel.have_lots - steel - 50) < 0.01):
 		return "the steel did not arrive"
-	if not "Messages (" in find("Nav_Messages").text:
+	if find("Nav_Messages").text == "":
 		return "there is no sign of new messages"
 	await press("Nav_Messages")
 	if not await until(func(): return "50 lots of steel arrived from" in text()):
 		return "the delivery is not in the messages"
 	await shot("46_messages")
-	if not await until(func(): return find("Nav_Messages").text == "Messages"):
+	if not await until(func(): return find("Nav_Messages").text == ""):
 		return "the messages stay unread"
 	await press("Nav_Overview")
 	return ""
@@ -393,7 +394,7 @@ func _trade() -> String:
 ## Accept another country's offer, then make one and take it back.
 func _contracts() -> String:
 	await ask("contract")
-	if not await until(func(): return "Messages (" in find("Nav_Messages").text):
+	if not await until(func(): return find("Nav_Messages").text != ""):
 		return "the offer is not announced"
 	await press("Nav_Messages")
 	if not "offers you a contract about 5 lots of iron ore a day" in text():
@@ -520,6 +521,7 @@ func _rankings() -> String:
 		return "another country's page does not open"
 	await shot("50_other_profile")
 	await press("ToRankings")
+	await press("Nav_Country")
 	await press("Nav_Profile")
 	if not await until(func(): return "Northhaven" in text() and "First upgraded building" in text() and "First trade" in text()):
 		return "the own story is not complete"
@@ -586,7 +588,7 @@ func _crisis() -> String:
 		return "the steel mill still pays its workers"
 	await press("Emergency_food")
 	await press("Lots_100")
-	if not await until(func(): return find("ConfirmBuy") != null and "Borrow and buy" in find("ConfirmBuy").text and not find("ConfirmBuy").disabled):
+	if not await until(func(): return find("ConfirmBuy") != null and "BORROW AND BUY" in find("ConfirmBuy").text and not find("ConfirmBuy").disabled):
 		return "an empty treasury cannot borrow for food"
 	await shot("48_borrow")
 	await press("ConfirmBuy")

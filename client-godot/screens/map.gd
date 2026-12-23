@@ -39,7 +39,8 @@ func _ready() -> void:
 	else:
 		back = UI.button("Back to planets", app.go.bind("planets"))
 	back.name = "Back"
-	top_strip([UI.label(planet.name, "Heading"), _count, UI.grow(Control.new()), back])
+	top_strip([Icons.icon("globe", UI.GOLD, 26), UI.label("Planetary map — " + planet.name, "Heading"), _count, UI.grow(Control.new()), with_icon(back, "back", 14)])
+	app.place(planet.name)
 	var resources := UI.button("Resources", func():
 		_map.resources = not _map.resources
 		_map.select(_map.selected))
@@ -55,7 +56,7 @@ func _ready() -> void:
 	_compare_box.grow_vertical = GROW_DIRECTION_BEGIN
 	_compare_box.visible = false
 	app.api.watch(planet.id if app.api.token else "")
-	_map.grab_focus()
+	_map.grab_focus(true)
 	await refresh()
 	if args.has("slot") and is_inside_tree():
 		choose(args.slot)
@@ -100,7 +101,8 @@ func _fill() -> void:
 
 
 func _fill_planet() -> void:
-	_panel.add_child(UI.label("Planet map", "Heading"))
+	_panel.add_child(UI.row([Icons.icon("globe", UI.GOLD, 28), UI.label("Map and signs", "Heading")], 12))
+	_panel.add_child(HSeparator.new())
 	_panel.add_child(UI.label("Click a country to see its land. Drag to move and use the wheel to zoom.", "Muted", true))
 	_panel.add_child(HSeparator.new())
 	_panel.add_child(UI.label("MAP SIGNS", "Section"))
@@ -131,7 +133,7 @@ func _fill_planet() -> void:
 
 
 func _fill_country(c: Dictionary) -> void:
-	var title := UI.row([UI.grow(UI.label(c.country.name if c.claimed else c.land_name, "Heading"))])
+	var title := UI.row([UI.grow(UI.column([UI.label("Country" if c.claimed else "Free territory", "Kicker"), UI.label(c.country.name if c.claimed else c.land_name, "Heading")], -2))])
 	if c.claimed:
 		title.add_child(Flag.new(c.country.flag, 58))
 	_panel.add_child(title)
@@ -164,7 +166,14 @@ func _fill_country(c: Dictionary) -> void:
 	_panel.add_child(UI.label("100% is normal output.", "Muted"))
 	for kind in c.quality_percent:
 		var q: float = c.quality_percent[kind]
-		_panel.add_child(UI.pair(BUILDINGS.get(kind, UI.words(kind)), "%s%%  %s" % [UI.number(q), quality_word(q)]))
+		var name := UI.grow(UI.label(BUILDINGS.get(kind, UI.words(kind)), "Muted"))
+		var bar := Meter.new((q - 60) / 0.8, UI.TEAL if q >= 95 else UI.WARN)
+		bar.custom_minimum_size.x = 80
+		bar.size_flags_horizontal = SIZE_SHRINK_END
+		var number := UI.label("%s%%  %s" % [UI.number(q), quality_word(q)], "Strong")
+		number.custom_minimum_size.x = 104
+		number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		_panel.add_child(UI.row([name, bar, number]))
 	if not c.claimed:
 		_panel.add_child(HSeparator.new())
 		_panel.add_child(UI.label("YOU START WITH", "Section"))

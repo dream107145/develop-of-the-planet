@@ -1,60 +1,114 @@
 extends "res://screens/screen.gd"
 ## 01 Main menu
 
-var _left := UI.column([], 11)
-var _right: Control
-var _info := UI.column([], 8)
+const Logo := preload("res://view/logo.gd")
+const TopBar := preload("res://view/top_bar.gd")
+var _left := UI.column([], 9)
+var _right := UI.column([], 14)
+var _top: Control
 var _globe: Control
 
 
 func _ready() -> void:
-	_globe = add_globe("", 0.53, 0.53, 0.88)
-	_left.custom_minimum_size.x = 350
-	put(_left, PRESET_CENTER_LEFT, 60, -300, 410, 300)
-	_right = UI.panel(_info)
-	put(_right, PRESET_TOP_RIGHT, -360, 90, -50, 90)
-	_right.visible = false
+	_globe = add_globe("", 0.56, 0.55, 0.92)
+	put(Logo.new(), PRESET_TOP_LEFT, 56, 76, 456, 248)
+	put(_left, PRESET_TOP_LEFT, 56, 270, 406, 270)
+	put(_right, PRESET_TOP_RIGHT, -330, 84, -20, 84)
 	fill()
+
+
+func _item(icon: String, text: String, action: Callable, kind := "Button") -> Button:
+	var b := UI.button(text, action, kind)
+	b.text = text
+	_left.add_child(b)  # it knows its theme only from here on
+	b.icon = Icons.texture(icon, 24)
+	b.add_theme_constant_override("icon_max_width", 24)
+	b.add_theme_constant_override("h_separation", 34)
+	b.add_theme_font_size_override("font_size", 19)
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.custom_minimum_size.y = 54 if kind == "Primary" else 46
+	for state in ["normal", "hover", "pressed", "focus"]:
+		var look: StyleBox = b.get_theme_stylebox(state, kind).duplicate()
+		look.content_margin_left = 24
+		b.add_theme_stylebox_override(state, look)
+	return b
 
 
 func fill() -> void:
 	UI.clear(_left)
-	for part in ["Develop", "of the Planet"]:
-		_left.add_child(UI.label(part, "Title"))
-	_left.add_child(UI.label("Build a country together with other players.", "Muted"))
-	_left.add_child(Control.new())
 	var first: Button
 	if app.countries:
-		first = UI.button("Continue: " + app.countries[0].name, app.resume, "Primary")
+		first = _item("play", "Continue: " + app.countries[0].name, app.resume, "Primary")
 	elif app.api.token:
-		first = UI.button("Choose a country", app.go.bind("planets"), "Primary")
+		first = _item("play", "Choose a country", app.go.bind("planets"), "Primary")
 	else:
-		first = UI.button("Sign in or register", app.go.bind("login"), "Primary")
+		first = _item("user", "Sign in or register", app.go.bind("login"), "Primary")
 	first.name = "Start"
-	_left.add_child(first)
 	if app.countries or not app.api.token:
-		_left.add_child(UI.button("Look at the planet", app.go.bind("planets")))
+		_item("globe", "Look at the planet", app.go.bind("planets"))
 	if app.api.token:
-		var learn := UI.button("Practice planet", app.go.bind("practice"))
-		learn.name = "Practice"
-		_left.add_child(learn)
-	_left.add_child(UI.button("Settings", app.go.bind("settings")))
+		_item("book", "Practice planet", app.go.bind("practice")).name = "Practice"
+	if app.countries:
+		_item("rankings", "Rankings", app.go.bind("overview", {"country": app.countries[0], "section": "rankings"})).name = "Rankings"
+	_item("gear", "Settings", app.go.bind("settings"))
+	_item("question", "About", func():
+		app.say("Develop of the Planet: lead a country on a planet that runs in real time, together with other players. This is an early version, still being built."))
 	if app.api.token:
-		_left.add_child(UI.button("Sign out", app.sign_out))
-		if app.player:
-			_left.add_child(UI.label("Signed in as " + app.player.name, "Muted"))
-	_left.add_child(UI.button("Exit", func(): get_tree().quit()))
-	first.grab_focus()
+		_item("key", "Sign out", app.sign_out)
+	_item("exit", "Exit", func(): get_tree().quit())
+	if app.player:
+		_left.add_child(UI.label("Signed in as " + app.player.name, "Muted"))
+	var motto := UI.label("Build. Trade. Prosper.", "Motto")
+	motto.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	motto.custom_minimum_size.y = 44
+	motto.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_left.add_child(motto)
+	first.grab_focus(true)
+	if app.countries:
+		_show_top()
+	elif _top:
+		_top.queue_free()
+		_top = null
 	if await app.load_planets() != "" or app.planets.is_empty() or not is_inside_tree():
 		return
 	var planet: Dictionary = app.planets[0]
-	UI.clear(_info)
-	_info.add_child(UI.label(planet.name, "Heading"))
-	_info.add_child(HSeparator.new())
-	_info.add_child(UI.pair("Planet time", planet_age(planet)))
-	_info.add_child(UI.pair("Countries led by players", "%d of %d" % [planet.claimed, planet.slots]))
-	_info.add_child(UI.pair("Led by a computer", UI.number(planet.computer)))
-	_info.add_child(UI.pair("Free countries", "%d" % planet.free))
-	_right.visible = true
-	if await app.load_map(planet.id) == "" and is_inside_tree():
-		_globe.set_surface(app.globes[planet.id])
+	if await app.load_map(planet.id) != "" or not is_inside_tree():
+		return
+	_globe.set_surface(app.globes[planet.id])
+	var board: Dictionary = await app.api.fetch("planets/%s/rankings" % planet.id)
+	if is_inside_tree():
+		_cards(planet, board.data.divisions if board.ok else [])
+
+
+func _cards(planet: Dictionary, groups: Array) -> void:
+	UI.clear(_right)
+	var small := Globe.new()
+	small.still = true
+	small.set_surface(app.globes[planet.id])
+	small.custom_minimum_size = Vector2(64, 64)
+	_right.add_child(UI.panel(UI.column([UI.row([small, UI.label(planet.name, "Heading")], 14), HSeparator.new(), UI.pair("Planet time", planet_age(planet)),
+		UI.pair("Led by players", "%d of %d" % [planet.claimed, planet.slots]), UI.pair("Led by a computer", UI.number(planet.computer)), UI.pair("Free countries", "%d" % planet.free)], 7)))
+	var all := []
+	for g in groups:
+		all.append_array(g.countries.filter(func(c): return c.values.overall != null))
+	all.sort_custom(func(a, b): return a.values.overall > b.values.overall)
+	var list := UI.column([UI.row([Icons.icon("rankings", UI.GOLD, 28), UI.label("Top countries", "Heading")], 12), HSeparator.new()], 7)
+	for n in mini(5, all.size()):
+		list.add_child(UI.row([UI.label(str(n + 1), "Strong"), Flag.new(all[n].flag, 32), UI.grow(UI.label(all[n].name)), UI.label(UI.number(all[n].values.overall, 1), "Strong")], 14))
+	if all.is_empty():
+		list.add_child(UI.label("The first scores appear after one whole day.", "Muted", true))
+	_right.add_child(UI.panel(list))
+
+
+## The numbers of the player's country, as on the country screen.
+func _show_top() -> void:
+	var reply: Dictionary = await app.api.fetch("countries/%s/dashboard" % app.countries[0].id)
+	if not reply.ok or not is_inside_tree() or not app.countries:
+		return
+	if _top:
+		_top.queue_free()
+	_top = TopBar.new()
+	put(_top, PRESET_TOP_WIDE, 0, 0, 0, TopBar.HIGH)
+	_top.fill(reply.data, reply.data.money_minor, int(reply.data.country.stage))
+	_top.country.pressed.connect(app.resume)
+	_top.country.name = "TopCountry"

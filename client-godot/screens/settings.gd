@@ -35,7 +35,8 @@ func _ready() -> void:
 			app.api.server = wanted
 		app.save_settings()
 		app.go("menu")
-	var box := UI.panel(UI.column([UI.label("Settings", "Heading"), UI.label("TEXT SIZE", "Section"), sizes, motion, full,
-		UI.label("SERVER ADDRESS", "Section"), address, error, UI.button("Save and go back", back, "Primary")], 12))
-	put(box, PRESET_CENTER, -250, -220, 250, 220)
+	var box := UI.panel(UI.column([UI.row([Icons.icon("gear", UI.GOLD, 34), UI.column([UI.label("Display and connection", "Kicker"), UI.label("System settings", "Heading")], -2)], 12), HSeparator.new(), UI.label("TEXT SIZE", "Section"), sizes, motion, full,
+		UI.label("SERVER ADDRESS", "Section"), field("globe", address), error, UI.button("Save and go back", back, "Primary")], 12))
+	add_globe(app.planets[0].id if app.planets else "", 0.5, 0.55, 1.0)
+	put(box, PRESET_CENTER, -250, 0, 250, 0)
 	box.grow_vertical = GROW_DIRECTION_BOTH

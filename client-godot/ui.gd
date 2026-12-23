@@ -1,13 +1,17 @@
 extends RefCounted
 ## Colours, theme, small building blocks and number formats shared by every screen.
 
+const Frame := preload("res://view/frame.gd")
 const BACK := Color("07131f")
 const PANEL := Color("0b1d2ef2")
-const LINE := Color("2b5a75")
+const LINE := Color("3a627c")
 const TEAL := Color("3fe0d0")
 const GOLD := Color("ecd09a")
 const TEXT := Color("e4eef5")
 const MUTED := Color("9db4c4")
+const CREAM := Color("f0e6d2")
+const AMBER := Color("f3bd4f")
+const BLUE := Color("6fa8dc")
 const GOOD := Color("6fdc9a")
 const WARN := Color("ffc861")
 const BAD := Color("ff8a78")
@@ -23,53 +27,84 @@ static func box(fill: Color, line: Color, width := 1, radius := 5, pad := 12) ->
 	return s
 
 
+## The box of panels and buttons; see view/frame.gd.
+static func frame(top: Color, bottom: Color, line: Color, pad := 12.0, cut := 7.0, bracket := Color.TRANSPARENT, glow := Color.TRANSPARENT) -> StyleBox:
+	var s := Frame.new()
+	s.top = top
+	s.bottom = bottom
+	s.line = line
+	s.cut = cut
+	s.bracket = bracket
+	s.glow = glow
+	s.set_content_margin_all(pad)
+	return s
+
+
+static func _font(names: Array, weight := 400, stretch := 100, slanted := false) -> SystemFont:
+	var f := SystemFont.new()
+	f.font_names = PackedStringArray(names)
+	f.font_weight = weight
+	f.font_stretch = stretch
+	f.font_italic = slanted
+	return f
+
+
 static func make_theme() -> Theme:
 	var t := Theme.new()
-	var plain := SystemFont.new()
-	plain.font_names = PackedStringArray(["Segoe UI", "Noto Sans", "sans-serif"])
-	var strong := SystemFont.new()
-	strong.font_names = plain.font_names
-	strong.font_weight = 600
-	var serif := SystemFont.new()
-	serif.font_names = PackedStringArray(["Georgia", "Noto Serif", "serif"])
+	var sans := ["Bahnschrift", "Roboto Condensed", "Arial Narrow", "Noto Sans", "sans-serif"]
+	var plain := _font(sans, 400, 87)
+	var strong := _font(sans, 600, 87)
+	var serif := _font(["Palatino Linotype", "Georgia", "Noto Serif", "serif"])
+	var slanted := _font(["Palatino Linotype", "Georgia", "Noto Serif", "serif"], 400, 100, true)
 	t.default_font = plain
 	t.default_font_size = 17
 	t.set_color("font_color", "Label", TEXT)
-	for v in [["Title", serif, 40, GOLD], ["Heading", serif, 25, GOLD], ["Section", strong, 15, GOLD],
-			["Strong", strong, 17, TEXT], ["Big", strong, 23, TEXT], ["Muted", plain, 15, MUTED], ["Error", plain, 16, BAD], ["Warn", plain, 16, WARN]]:
+	for v in [["Title", serif, 38, GOLD], ["Motto", slanted, 20, GOLD], ["Heading", strong, 23, CREAM], ["Section", strong, 16, GOLD], ["Kicker", strong, 14, GOLD],
+			["Strong", strong, 17, TEXT], ["Big", strong, 25, TEXT], ["Muted", plain, 15, MUTED], ["Small", plain, 13, MUTED], ["Error", plain, 16, BAD], ["Warn", plain, 16, WARN]]:
 		t.set_type_variation(v[0], "Label")
 		t.set_font("font", v[0], v[1])
 		t.set_font_size("font_size", v[0], v[2])
 		t.set_color("font_color", v[0], v[3])
-	var focus := box(Color.TRANSPARENT, GOLD, 2)
-	for kind in ["Button", "Primary", "Quiet", "Chosen"]:
+	var focus := frame(Color.TRANSPARENT, Color.TRANSPARENT, GOLD, 10)
+	var looks := {  # normal: fill at the top, at the bottom, line, glow
+		"Button": [Color("15304a"), Color("0c2135"), Color("3a627c"), Color.TRANSPARENT],
+		"Primary": [Color("12707c"), Color("0a4654"), TEAL, Color(TEAL, 0.5)],
+		"Chosen": [Color("145867"), Color("0c3a4a"), TEAL, Color(TEAL, 0.25)],
+		"Quiet": [Color.TRANSPARENT, Color.TRANSPARENT, Color.TRANSPARENT, Color.TRANSPARENT]}
+	for kind in looks:
 		if kind != "Button":
 			t.set_type_variation(kind, "Button")
-		var fill := Color("10293d")
-		var line := LINE
-		if kind == "Primary":
-			fill = Color("0d6d78")
-			line = TEAL
-		elif kind == "Quiet":
-			fill = Color.TRANSPARENT
-			line = Color.TRANSPARENT
-		elif kind == "Chosen":
-			fill = Color("12475a")
-			line = TEAL
-		t.set_stylebox("normal", kind, box(fill, line, 1, 5, 10))
-		t.set_stylebox("hover", kind, box(fill.lightened(0.12) if fill.a > 0 else Color("16344a"), TEAL, 1, 5, 10))
-		t.set_stylebox("pressed", kind, box(fill.darkened(0.2), TEAL, 1, 5, 10))
-		t.set_stylebox("disabled", kind, box(Color("0d1c29"), Color("24394a"), 1, 5, 10))
+		var k: Array = looks[kind]
+		var quiet: bool = kind == "Quiet"
+		t.set_stylebox("normal", kind, frame(k[0], k[1], k[2], 10, 6, Color.TRANSPARENT, k[3]))
+		t.set_stylebox("hover", kind, frame(Color("1b4058") if quiet else k[0].lightened(0.1), Color("123249") if quiet else k[1].lightened(0.1), TEAL, 10, 6, Color.TRANSPARENT, Color(TEAL, 0.35)))
+		t.set_stylebox("pressed", kind, frame(k[1], k[1].darkened(0.2), TEAL, 10, 6))
+		t.set_stylebox("disabled", kind, frame(Color("0d1c29"), Color("0a1621"), Color("24394a"), 10, 6))
 		t.set_stylebox("focus", kind, focus)
 		t.set_color("font_color", kind, TEXT)
+		t.set_color("font_hover_color", kind, Color.WHITE)
 		t.set_color("font_disabled_color", kind, Color("7a8f9e"))
-		if kind == "Primary":
+		t.set_color("icon_normal_color", kind, CREAM)
+		t.set_color("icon_disabled_color", kind, Color("7a8f9e"))
+		t.set_constant("h_separation", kind, 9)
+		if kind in ["Primary", "Chosen"]:
 			t.set_font("font", kind, strong)
-	t.set_stylebox("panel", "PanelContainer", box(PANEL, LINE, 1, 6, 18))
+	_flat_buttons(t, strong)
+	t.set_stylebox("panel", "PanelContainer", frame(Color("0e2538f5"), Color("081726f7"), Color("4a6b7d"), 18, 10, Color("c9ae76")))
 	t.set_type_variation("Card", "PanelContainer")
-	t.set_stylebox("panel", "Card", box(Color("10293db0"), Color("1f4358"), 1, 5, 11))
+	t.set_stylebox("panel", "Card", frame(Color("17344cc0"), Color("0f273bc0"), Color("2f5268"), 11, 5))
+	t.set_type_variation("CardOn", "PanelContainer")
+	t.set_stylebox("panel", "CardOn", frame(Color("145060e0"), Color("0c3445e0"), TEAL, 11, 5, Color.TRANSPARENT, Color(TEAL, 0.35)))
+	t.set_type_variation("Field", "PanelContainer")
+	t.set_stylebox("panel", "Field", frame(Color("071421"), Color("0a1a29"), Color("3a627c"), 3, 5))
+	t.set_type_variation("Rail", "PanelContainer")
+	var rail := box(Color("071624f2"), Color("37596d"), 0, 0, 0)
+	rail.border_width_right = 1
+	t.set_stylebox("panel", "Rail", rail)
 	t.set_type_variation("Strip", "PanelContainer")
-	var strip := box(Color("081826f5"), LINE, 0, 0, 9)
+	var strip := box(Color("0a1c2cfa"), Color("37596d"), 0, 0, 7)
+	strip.border_width_bottom = 1
+	strip.border_width_top = 1
 	strip.content_margin_left = 20
 	strip.content_margin_right = 20
 	t.set_stylebox("panel", "Strip", strip)
@@ -91,6 +126,37 @@ static func make_theme() -> Theme:
 	return t
 
 
+## Buttons without a box of their own: tabs, the areas on the left, and the country's name.
+static func _flat_buttons(t: Theme, strong: Font) -> void:
+	var clear_box := func(color: Color, pad: float) -> StyleBoxFlat: return box(color, Color.TRANSPARENT, 0, 0, pad)
+	for kind in ["Tab", "TabOn", "RailOff", "RailOn", "Country"]:
+		t.set_type_variation(kind, "Button")
+		t.set_font("font", kind, strong)
+		t.set_font_size("font_size", kind, 18 if kind == "Country" else 15)
+		t.set_color("font_color", kind, TEAL if kind == "TabOn" else TEXT)
+		t.set_color("icon_normal_color", kind, TEAL if kind == "TabOn" else CREAM)
+		t.set_constant("h_separation", kind, 8)
+		var normal: StyleBox = clear_box.call(Color.TRANSPARENT, 8)
+		if kind == "Tab":
+			normal = frame(Color("12293da0"), Color("0b1d2ea0"), Color("2f5268"), 8, 5)
+		elif kind == "TabOn":
+			normal = frame(Color("145060"), Color("0c3040"), TEAL, 8, 5, Color.TRANSPARENT, Color(TEAL, 0.25))
+		elif kind == "RailOff":
+			normal.border_width_bottom = 1
+			normal.border_color = Color("1f3d50")
+		elif kind == "RailOn":
+			normal = frame(Color("167a86d0"), Color("0c3d4ce0"), TEAL, 8, 0, Color.TRANSPARENT, Color(TEAL, 0.4))
+		else:
+			normal.border_width_bottom = 2
+			normal.border_color = Color("5b8fae")
+			normal.set_content_margin_all(6)
+		var hover: StyleBox = clear_box.call(Color("1b405880"), 8)
+		t.set_stylebox("normal", kind, normal)
+		t.set_stylebox("hover", kind, normal if kind in ["TabOn", "RailOn"] else hover)
+		t.set_stylebox("pressed", kind, hover)
+		t.set_stylebox("focus", kind, frame(Color.TRANSPARENT, Color.TRANSPARENT, GOLD, 8, 0 if kind.begins_with("Rail") else 5))
+
+
 static func _tick_box(on: bool) -> ImageTexture:
 	var picture := Image.create(20, 20, false, Image.FORMAT_RGBA8)
 	picture.fill(TEAL if on else MUTED)
@@ -106,6 +172,7 @@ static func label(text: String, kind := "", wrap := false) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.theme_type_variation = kind
+	l.uppercase = kind in ["Heading", "Section", "Kicker"]
 	if wrap:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -114,7 +181,7 @@ static func label(text: String, kind := "", wrap := false) -> Label:
 
 static func button(text: String, action: Callable, kind := "Button") -> Button:
 	var b := Button.new()
-	b.text = text
+	b.text = text.to_upper() if kind in ["Primary", "Tab", "TabOn"] else text
 	b.theme_type_variation = kind
 	b.pressed.connect(action)
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -167,6 +234,47 @@ static func scroll(child: Control) -> ScrollContainer:
 	m.add_child(child)
 	s.add_child(m)
 	return s
+
+
+## A button made of other controls, such as a line of a table.
+static func tile(inside: Control, action: Callable, id: String, on := false, high := 52.0) -> Button:
+	var b := button("", action, "Chosen" if on else "Button")
+	b.name = id
+	b.custom_minimum_size.y = high
+	inside.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 10)
+	inside.offset_top = 4
+	inside.offset_bottom = -4
+	for c in inside.find_children("*", "Control", true, false) + [inside]:
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(inside)
+	return b
+
+
+## A small framed word, such as the state of a market.
+static func chip(text: String, color: Color) -> PanelContainer:
+	var l := label(text, "Small")
+	l.uppercase = true
+	l.add_theme_color_override("font_color", color)
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", frame(Color(color, 0.16), Color(color, 0.1), Color(color, 0.6), 4, 3))
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p.add_child(l)
+	return p
+
+
+## One important number on a card.
+static func stat(name: String, value: String, about := "", color := MUTED, beside: Control = null) -> PanelContainer:
+	var number := row([label(value, "Big")], 10)
+	if beside:
+		number.add_child(beside)
+	var parts := column([label(name, "Muted"), number], 1)
+	if about:
+		var l := label(about, "Muted", true)
+		l.add_theme_color_override("font_color", color)
+		parts.add_child(l)
+	var p := panel(parts, "Card")
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return p
 
 
 static func clear(c: Node) -> void:

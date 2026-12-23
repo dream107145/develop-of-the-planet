@@ -3,6 +3,7 @@ extends PanelContainer
 ## The server decides which tasks are done; this only explains them.
 
 const UI := preload("res://ui.gd")
+const Icons := preload("res://view/icons.gd")
 const TASKS := {
 	1: ["See how your country is doing", "Your people need food, water, homes and power every day. The panel below shows what they have and what needs attention. The strip at the top shows your money: the treasury is public, the companies pay for farms and factories."],
 	2: ["Build a farm", "More people need more food. Choose the farm, read its price, and build it. The companies pay."],
@@ -23,7 +24,7 @@ var _hint := ""
 
 func _init(screen: Control) -> void:
 	home = screen
-	theme_type_variation = "Card"
+	theme_type_variation = "CardOn"
 	add_child(_box)
 	frame.mouse_filter = MOUSE_FILTER_IGNORE
 	frame.add_theme_stylebox_override("panel", UI.box(Color.TRANSPARENT, UI.GOLD, 3, 7))
@@ -67,7 +68,7 @@ func _fill() -> void:
 		_times()
 		return
 	var task: Array = TASKS[int(state.step)]
-	_box.add_child(UI.row([UI.grow(UI.label("TASK %d OF %d" % [state.step, state.steps], "Section")), _small("Skip practice", _leave, "LeavePractice")]))
+	_box.add_child(UI.row([Icons.icon("book", UI.GOLD, 20), UI.grow(UI.label("Presidential briefing: task %d of %d" % [state.step, state.steps], "Section")), _small("Skip practice", _leave, "LeavePractice")]))
 	_box.add_child(UI.label(task[0], "Strong"))
 	var words := UI.label(_text(task[1]), "", true)
 	_box.add_child(words)
@@ -98,7 +99,7 @@ func _text(usual: String) -> String:
 func _times() -> void:
 	var row := UI.row([UI.grow(UI.label("Let time pass", "Muted"))], 8)
 	for n in [1, 4, 24]:
-		row.add_child(_small("1 hour" if n == 1 else "%d hours" % n if n < 24 else "1 day", _advance.bind(n), "Pass%d" % n, "Button"))
+		row.add_child(_small("1 hour" if n == 1 else "%d hours" % n if n < 24 else "1 day", advance.bind(n), "Pass%d" % n, "Button"))
 	_box.add_child(row)
 
 
@@ -137,7 +138,7 @@ func _answer(word: String) -> void:
 		_fill()
 
 
-func _advance(hours: int) -> void:
+func advance(hours: int) -> void:
 	await _send("practice/advance", {"hours": hours})
 	if is_inside_tree():
 		home.refresh()

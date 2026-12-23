@@ -42,27 +42,44 @@ func _catalog() -> void:
 	for group in GROUPS:
 		line()
 		title(group)
+		var grid := GridContainer.new()
+		grid.columns = 2
+		for gap in ["h_separation", "v_separation"]:
+			grid.add_theme_constant_override(gap, 10)
 		for id in GROUPS[group]:
-			_offer(offers[id])
+			grid.add_child(_offer(offers[id]))
+		if grid.get_child_count() % 2:  # an odd one keeps its size
+			grid.add_child(UI.grow(Control.new()))
+		add(grid)
 
 
-func _offer(o: Dictionary) -> void:
-	var b := UI.button("", func(): pick(o.type))
-	b.name = "Pick_" + o.type
-	b.custom_minimum_size.y = 74
+func _offer(o: Dictionary) -> Control:
+	var name := UI.label(UI.words(o.type), "Strong")
+	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var words := UI.column([name], 1)
+	if o.locked:
+		var why := UI.label(o.locked, "Small", true)
+		why.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		words.add_child(why)
+	else:
+		var price := UI.row([Icons.icon("coins", UI.AMBER, 16), UI.label(UI.short_money(o.price_minor), "Small"), Icons.icon("clock", UI.MUTED, 16), UI.label(hours(o.hours), "Small")], 6)
+		price.alignment = BoxContainer.ALIGNMENT_CENTER
+		words.add_child(price)
+	var picture := Building.new(o.type, 0, 84)
+	picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var inside := UI.column([picture, words], 2)
+	inside.alignment = BoxContainer.ALIGNMENT_CENTER
+	var b := UI.tile(inside, func(): pick(o.type), "Pick_" + o.type, false, 142)
 	b.disabled = o.locked != null
-	var about := UI.label(o.locked if o.locked else "%s   %s" % [UI.short_money(o.price_minor), hours(o.hours)], "Muted", true)
-	var name := UI.row([UI.grow(UI.label(UI.words(o.type), "Strong")), UI.label("You have %d" % o.have if o.have else "", "Muted")])
-	var inside := UI.row([Building.new(o.type), UI.grow(UI.column([name, about], 0))], 12)
 	b.tooltip_text = WHAT[o.type]
-	inside.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
-	inside.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for c in inside.find_children("*", "Control", true, false):
-		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if o.locked:
 		inside.modulate.a = 0.6
-	b.add_child(inside)
-	add(b)
+	if o.have:
+		var have := UI.chip("%d built" % o.have, UI.TEAL)
+		have.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(have)
+		have.position = Vector2(8, 8)
+	return UI.grow(b)
 
 
 func pick(type: String) -> void:

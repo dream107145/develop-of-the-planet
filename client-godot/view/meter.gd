@@ -19,4 +19,10 @@ static func color(value: float) -> Color:
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color("0a1722"))
-	draw_rect(Rect2(Vector2.ZERO, Vector2(size.x * clampf(percent, 0, 100) / 100, size.y)), fixed if fixed.a > 0 else color(percent))
+	draw_rect(Rect2(Vector2.ZERO, size), Color("24485e"), false, 1)
+	var full := fixed if fixed.a > 0 else color(percent)
+	var wide := (size.x - 2) * clampf(percent, 0, 100) / 100
+	if wide < 1:
+		return
+	var points := PackedVector2Array([Vector2(1, 1), Vector2(1 + wide, 1), Vector2(1 + wide, size.y - 1), Vector2(1, size.y - 1)])
+	draw_polygon(points, PackedColorArray([full.darkened(0.45), full, full, full.darkened(0.45)]))

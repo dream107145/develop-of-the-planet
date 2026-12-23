@@ -24,6 +24,7 @@ const NAMES := {  # what a payment is called: [when money comes in, when it goes
 	"contract penalty": ["Paid to you for missed deliveries", ""],
 	"contract refund": ["Returned from contracts", ""],
 	"sale": ["Goods sold abroad and transport", ""]}
+const COLUMNS := [["Resource", 150], ["In storage", 82], ["Made / day", 82], ["Used / day", 82], ["Net", 74], ["Lasts", 92], ["Reserve share", 96], ["", 62], ["", 84]]
 var book := {}  # the ledger
 var day := 0  # 0 is today, 1 yesterday
 var buying := ""
@@ -93,6 +94,9 @@ func _day_choice() -> void:
 
 
 func _accounts() -> void:
+	var m: Dictionary = home.state.money_minor
+	add(UI.row([UI.stat("National treasury", UI.short_money(m.treasury), "Public money", UI.MUTED, Icons.icon("coins", UI.AMBER, 26)), UI.stat("Companies", UI.short_money(m.companies), "Wages, materials, factories", UI.MUTED, Icons.icon("factory", UI.BLUE, 26)),
+		UI.stat("Households", UI.short_money(m.households), "People's savings", UI.MUTED, Icons.icon("people", UI.BLUE, 26)), UI.stat("Public debt", UI.short_money(m.public_debt), "Debt free" if not m.public_debt else "Paid back by itself", UI.GOOD if not m.public_debt else UI.WARN, Icons.icon("policies", UI.GOLD, 26))], 10))
 	if book.is_empty():
 		note("Loading the accounts…")
 		return
@@ -188,36 +192,45 @@ func _stock() -> void:
 	var left := {}
 	for r in s.reserve:
 		left[r.resource] = r
-	var grid := GridContainer.new()
-	grid.columns = 8
-	grid.add_theme_constant_override("h_separation", 18)
-	grid.add_theme_constant_override("v_separation", 8)
-	for head in ["Good", "In storage", "Made a day", "Used a day", "Lasts", "Reserve share left", "", ""]:
-		var h := UI.label(head, "Section")
-		h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		grid.add_child(h)
+	var head := UI.row([], 10)
+	for n in COLUMNS.size():
+		var h := UI.label(COLUMNS[n][0], "Small")
+		h.uppercase = true
+		h.custom_minimum_size.x = COLUMNS[n][1]
+		head.add_child(UI.grow(h) if n == 0 else h)
+	add(UI.panel(head, "Card"))
 	for id in s.stock:
 		var g: Dictionary = s.stock[id]
-		grid.add_child(UI.label(UI.words(id), "Strong"))
-		grid.add_child(UI.label(UI.number(g.have_lots, 0 if g.have_lots >= 100 else 1)))
-		grid.add_child(UI.label("+" + UI.number(g.made_lots, 1) if g.made_lots else "–"))
-		grid.add_child(UI.label("−" + UI.number(g.used_lots, 1) if g.used_lots else "–"))
-		var lasts := UI.label("Enough" if g.days_left == null else "%s days" % UI.number(g.days_left, 1))
+		var color := UI.TEXT
 		if g.days_left != null:
-			lasts.add_theme_color_override("font_color", UI.BAD if g.days_left < 3 else UI.WARN if g.days_left < 10 else UI.TEXT)
-		grid.add_child(lasts)
-		grid.add_child(UI.label(UI.number(left[id].left_lots, 0 if left[id].left_lots == roundf(left[id].left_lots) else 1) if left.has(id) else "–"))
-		if left.has(id) and left[id].left_lots > 0:
-			var b := UI.button("Buy…", start_buying.bind(id))
-			b.name = "Buy_" + id
-			b.tooltip_text = "From the planetary reserve"
-			grid.add_child(b)
-		else:
-			grid.add_child(Control.new())
+			color = UI.BAD if g.days_left < 3 else UI.WARN if g.days_left < 10 else UI.TEXT
+		var net: float = g.made_lots - g.used_lots
+		var cells := [good_name(id), UI.label(UI.number(g.have_lots, 0 if g.have_lots >= 100 else 1), "Strong"), UI.label("+" + UI.number(g.made_lots, 1) if g.made_lots else "–"),
+			UI.label("−" + UI.number(g.used_lots, 1) if g.used_lots else "–"), UI.label(("+" if net > 0 else "") + UI.number(net, 1) if net else "–", "Strong"),
+			UI.label("Enough" if g.days_left == null else "%s days" % UI.number(g.days_left, 1), "Strong"),
+			UI.label(UI.number(left[id].left_lots, 0 if left[id].left_lots == roundf(left[id].left_lots) else 1) if left.has(id) else "–")]
+		cells[4].add_theme_color_override("font_color", UI.GOOD if net > 0 else UI.BAD if net < 0 else UI.TEXT)
+		cells[5].add_theme_color_override("font_color", color)
+		var b := UI.button("Buy…", start_buying.bind(id))
+		b.name = "Buy_" + id
+		b.tooltip_text = "From the planetary reserve"
+		if not left.has(id) or left[id].left_lots <= 0:
+			b.disabled = true
+			b.tooltip_text = "The planetary reserve has none left for you"
+		cells.append(b)
 		var trade := UI.button("Market…", func(): home.trade(id))
 		trade.name = "Market_" + id
-		grid.add_child(trade)
-	add(grid)
+		cells.append(trade)
+		var row := UI.row([], 10)
+		for n in cells.size():
+			cells[n].custom_minimum_size.x = COLUMNS[n][1]
+			row.add_child(UI.grow(cells[n]) if n == 0 else cells[n])
+		var box := UI.panel(row, "Card")
+		if color != UI.TEXT:
+			box.add_theme_stylebox_override("panel", UI.frame(Color(color, 0.17), Color(color, 0.07), Color(color, 0.55), 7, 5))
+		else:
+			box.add_theme_stylebox_override("panel", UI.frame(Color("17344cc0"), Color("0f273bc0"), Color("2f5268"), 7, 5))
+		add(box)
 	note("One lot of food feeds 1,000 people for a day. The planetary reserve sells every country the same limited share, once, at 1.5 times the normal price.")
 
 
