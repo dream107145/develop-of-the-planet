@@ -149,6 +149,8 @@ func _draft() -> void:
 		b.name = "With_%d" % c.slot
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		left.add_child(b)
+	if a.view.countries.any(func(c): return c.computer):
+		left.add_child(UI.label("Computer-run countries do not sign contracts. They trade on the market.", "Muted", true))
 	var sides := UI.row([], 6)
 	for s in [["sell", "You sell"], ["buy", "You buy"]]:
 		var b := UI.button(s[1], func(): _change(func(): side = s[0]), "Chosen" if side == s[0] else "Button")

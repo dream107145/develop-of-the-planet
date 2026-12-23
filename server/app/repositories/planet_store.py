@@ -17,7 +17,7 @@ COUNTRY = (
     "pollution income_factor productivity short_days handled incoming completed upgrades trades receipts "
     "partners contracts_due contracts_met"
 ).split()
-COUNTERS = ["carry", "hour", "day", "reserve_bought", "plots", "events", "autopilot"]
+COUNTERS = ["carry", "hour", "day", "reserve_bought", "plots", "events", "autopilot", "computer"]
 PROJECT = "type from_level payer cost minutes done material_value paid_home paid_firm".split()
 BUILDING = {  # column: field of Country
     "levels": "bld",

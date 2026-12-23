@@ -4,11 +4,25 @@ import json
 from functools import lru_cache
 
 from app.content import load_catalog
+from app.domain import agents
+from app.domain.agents import STRATEGIES
 from app.domain.errors import RuleError
 from app.domain.geography import EXTRACTORS, Site, generate_map
 from app.domain.market import ring_distance
 from app.domain.rules import C, Rules
 from app.repositories.planet_store import PlanetStore
+from app.repositories.planets import country_id
+
+TRADERS = 8  # decision T1: with fewer active countries there is nobody to trade with
+FREE_SHARE = 6  # computers never take more than one country in six, so 40 of 48 stay free
+PLANS = [
+    ("care", "industry"),
+    ("metals", "industry"),
+    ("agri", "food"),
+    ("builder", "trade"),
+    ("balanced", "food"),
+]
+GREYS = ["#8a94a3", "#6f7d8c", "#a3a08a", "#7d8a7f"]
 
 
 def _wkt(site: Site) -> tuple[str, str]:
@@ -82,6 +96,56 @@ async def update_rules(conn, rules: Rules | None = None) -> list[tuple[str, str,
     return moved
 
 
+async def add_computers(conn, planet_id) -> int:
+    """Fill a planet up to TRADERS active countries, spread over the trade hubs. Returns how many are new."""
+    async with conn.transaction():
+        await conn.execute("SELECT FROM planets WHERE id = $1 FOR UPDATE", planet_id)
+        lands = await conn.fetch("SELECT * FROM charters WHERE planet_id = $1 ORDER BY slot", planet_id)
+        taken = [r for r in lands if r["country_name"]]
+        missing = min(TRADERS, len(lands) // FREE_SHARE) - len(taken)
+        if missing <= 0:
+            return 0
+        store = await PlanetStore.load(conn, planet_id, load_catalog())
+        names = {r["country_name"].lower() for r in taken}
+        first = sum(r["computer"] for r in taken)
+        for n in range(first, first + missing):
+            strategy, focus = PLANS[n % len(PLANS)]
+            needs = {d for b in STRATEGIES[strategy] for d in store.world.catalog.buildings[b].deposits}
+            land = max(
+                (r for r in lands if r not in taken),
+                key=lambda r: (
+                    needs <= set(r["deposits"]),
+                    min((ring_distance(r["position"], t["position"]) for t in taken), default=0),
+                    -r["slot"],
+                ),
+            )
+            taken.append(land)
+            name = land["land_name"] if land["land_name"].lower() not in names else "New " + land["land_name"]
+            await conn.execute(
+                """UPDATE charters SET computer = true, country_name = $2, capital_name = $3, flag = $4,
+                                       focus = $5, claim_key = 'computer', claimed_at = now()
+                   WHERE id = $1""",
+                land["id"],
+                name,
+                f"{name} City",
+                json.dumps(
+                    {
+                        "pattern": "plain",
+                        "colors": [GREYS[n % len(GREYS)], "#ffffff", "#ffffff"],
+                        "emblem": "none",
+                    }
+                ),
+                focus,
+            )
+            slot = land["slot"]
+            c = store.world.activate(
+                slot, country_id(slot), json.loads(land["quality"]), land["position"], tuple(land["deposits"])
+            )
+            agents.appoint(store.world, c, strategy)
+        await store.save(conn)
+    return missing
+
+
 OVERLAPS = """SELECT count(*) FROM charters a JOIN charters b
               ON a.planet_id = b.planet_id AND a.slot < b.slot AND a.border && b.border
               WHERE a.planet_id = $1 AND ST_Relate(a.border, b.border, 'T********')"""
@@ -90,11 +154,11 @@ OVERLAPS = """SELECT count(*) FROM charters a JOIN charters b
 async def list_planets(conn) -> list[dict]:
     rows = await conn.fetch(
         """SELECT p.id, p.name, p.slots, p.started_at, p.minute, r.version AS rules_version,
-                  count(c.owner_id) AS claimed
+                  count(c.owner_id) AS claimed, count(*) FILTER (WHERE c.computer) AS computer
            FROM planets p JOIN rule_sets r ON r.hash = p.rules_hash JOIN charters c ON c.planet_id = p.id
            GROUP BY p.id, r.version ORDER BY p.started_at"""
     )
-    return [dict(r) | {"free": r["slots"] - r["claimed"]} for r in rows]
+    return [dict(r) | {"free": r["slots"] - r["claimed"] - r["computer"]} for r in rows]
 
 
 async def planet_map(conn, planet_id) -> dict:
@@ -167,13 +231,14 @@ async def charters(conn, planet_id) -> dict:
                 "quality_percent": {k: v / 10 for k, v in quality.items() if _useful(k, r["deposits"])},
                 "neighbors": r["neighbors"],
                 "average_trade_hubs": round(sum(hubs) / max(1, len(hubs)), 1),
-                "claimed": r["owner_id"] is not None,
+                "claimed": r["country_name"] is not None,
                 "country": None
-                if r["owner_id"] is None
+                if r["country_name"] is None
                 else {
                     "name": r["country_name"],
                     "capital": r["capital_name"],
                     "flag": json.loads(r["flag"]),
+                    "computer": r["computer"],
                     "player": r["owner"],
                     "claimed_at": r["claimed_at"],
                 },

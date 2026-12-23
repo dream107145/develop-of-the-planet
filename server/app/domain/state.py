@@ -120,6 +120,7 @@ class Country:
     partners: list[str] = field(default_factory=list)
     history: list[dict] = field(default_factory=list)
     autopilot: dict = field(default_factory=dict)  # see autopilot.py
+    computer: dict = field(default_factory=dict)  # see agents.py; empty if a player leads the country
     events: list[dict] = field(default_factory=list)  # the latest news for the president, oldest first
 
     def acct(self, actor: str) -> str:

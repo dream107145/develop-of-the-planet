@@ -3,11 +3,10 @@
 import random
 
 from app.content import load_catalog
+from app.domain.agents import Agent
 from app.domain.geography import location
 from app.domain.rules import HOUR, Rules
 from app.domain.world import World
-
-from .agents import Agent
 
 
 class Planet:

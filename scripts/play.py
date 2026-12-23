@@ -45,7 +45,8 @@ def main() -> int:
     env = os.environ | {"PYTHONPATH": str(ROOT / "server")}
     python = [sys.executable, "-m"]
     server = [*python, "uvicorn", "--factory", "app.api.main:create_app", "--port", str(PORT)]
-    for step in (["app.migrate"], ["app.admin", "update-rules"]):  # both do nothing if all is up to date
+    # These do nothing if all is up to date.
+    for step in (["app.migrate"], ["app.admin", "update-rules"], ["app.admin", "add-computers"]):
         if subprocess.call([*python, *step], cwd=ROOT, env=env):
             print("The database could not be updated. Is PostgreSQL running?")
             return 1

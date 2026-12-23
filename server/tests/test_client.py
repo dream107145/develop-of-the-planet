@@ -19,13 +19,13 @@ import pytest
 from app.content import load_catalog
 from app.domain import layout
 from app.repositories.planet_store import PlanetStore
-from app.services.planets import create_planet
+from app.services.planets import add_computers, create_planet
 from test_claims import FLAG, claim, sound
 from test_commands import call, ok
 
 ROOT = Path(__file__).parents[2]
-NAMES = ["East Reach", "Iron Vale", "Solmark", "Avaria", "Lowmere", "Tarn Union", "Costa Verde", "Highfold"]
-COLORS = ["#b3372f", "#6d3f7d", "#1f6b45", "#d9822b", "#2c5f9e", "#7fa650", "#3f9fb5", "#1c1f24"]
+NAMES = ["East Reach", "Iron Vale", "Solmark", "Avaria", "Lowmere"]
+COLORS = ["#b3372f", "#6d3f7d", "#1f6b45", "#d9822b", "#2c5f9e"]
 
 
 async def disaster(url, planet):
@@ -67,9 +67,9 @@ def test_first_visit_from_sign_up_to_a_running_country(api, make_players, tmp_pa
         finally:
             await conn.close()
 
-    world, players = asyncio.run(planet()), make_players(9)
+    world, players = asyncio.run(planet()), make_players(6)
     lands = []
-    for n, player in enumerate(players[:8]):
+    for n, player in enumerate(players[:5]):
         look = FLAG | {
             "colors": [COLORS[n], "#ffffff", "#ecd09a"],
             "pattern": ["bands", "cross", "columns"][n % 3],
@@ -77,6 +77,14 @@ def test_first_visit_from_sign_up_to_a_running_country(api, make_players, tmp_pa
         r = claim(api, world, 5 * n + 4, player, country_name=NAMES[n], flag=look)
         lands.append(f"countries/{r.json()['country']['id']}")
 
+    async def neighbours():
+        conn = await asyncpg.connect(api.database_url)
+        try:
+            return await add_computers(conn, UUID(world))
+        finally:
+            await conn.close()
+
+    assert asyncio.run(neighbours()) == 3
     pictures = Path(os.environ.get("CLIENT_PICTURES", tmp_path))
     pictures.mkdir(parents=True, exist_ok=True)
     for old in ("ask", "steps.txt"):
@@ -100,7 +108,7 @@ def test_first_visit_from_sign_up_to_a_running_country(api, make_players, tmp_pa
     def answer(what, detail=""):
         """Do what the client's tour asks for."""
         if what == "take_country":
-            assert claim(api, world, int(detail), players[8], country_name="Fast Land").status_code == 201
+            assert claim(api, world, int(detail), players[5], country_name="Fast Land").status_code == 201
         elif what == "stop_server":
             running[0].kill()
             running[0].wait()

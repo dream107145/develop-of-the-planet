@@ -235,7 +235,7 @@ func _draw_marks() -> void:
 	for c in charters:
 		if c.claimed:
 			var tint := Color(c.country.flag.colors[0])
-			tint.a = 0.42
+			tint.a = 0.25 if c.country.computer else 0.42
 			_marks.draw_colored_polygon(world.borders[c.slot].slice(0, -1), tint)
 	for ring in world.borders:
 		_marks.draw_polyline(ring, Color(0.02, 0.05, 0.08, 0.75), 2.2 * px, true)
@@ -290,6 +290,9 @@ func _draw_labels() -> void:
 		var spot := at + Vector2(-110, high + points * 0.4)
 		_labels.draw_string_outline(font, spot, text, HORIZONTAL_ALIGNMENT_CENTER, 220, points, 5, Color(0.02, 0.05, 0.08, 0.9))
 		_labels.draw_string(font, spot, text, HORIZONTAL_ALIGNMENT_CENTER, 220, points, UI.TEXT if c.claimed or big else Color("e9e2c8"))
+		if c.claimed and c.country.computer:
+			_labels.draw_string_outline(font, spot + Vector2(0, 14), "Computer", HORIZONTAL_ALIGNMENT_CENTER, 220, 12, 4, Color(0.02, 0.05, 0.08, 0.9))
+			_labels.draw_string(font, spot + Vector2(0, 14), "Computer", HORIZONTAL_ALIGNMENT_CENTER, 220, 12, Color("c9d3df"))
 		if resources and (_zoom > 0.42 or c.slot == selected):
 			var places: Dictionary = world.data.regions[c.slot].deposit_places
 			for kind in places:

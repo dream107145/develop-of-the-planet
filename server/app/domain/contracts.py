@@ -61,6 +61,8 @@ def offer(
         raise RuleError("INVALID_UNIT", f"a contract lasts 2 to {r.contract_days} days")
     check_price(w, res, price)
     _allowed(w, cid)
+    if w.countries[partner].computer:
+        raise RuleError("RULE_FORBIDDEN", "computer-run countries trade on the market only")
     if w.countries[partner].stage < r.contract_stage:
         raise RuleError(
             "RULE_FORBIDDEN", f"the other country has not reached civilization stage {r.contract_stage}"

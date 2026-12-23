@@ -56,8 +56,8 @@ async def claim(
         )
         if land is None:
             raise RuleError("NOT_FOUND", "There is no such country.")
-        if land["owner_id"]:
-            raise RuleError("CHARTER_UNAVAILABLE", "Another player has just claimed this country.")
+        if land["country_name"]:
+            raise RuleError("CHARTER_UNAVAILABLE", "This country already has a president.")
         age = (datetime.now(UTC) - planet["started_at"]).total_seconds() // 60
         if age - planet["minute"] > 60 + int(planet["stale"]):
             raise RuleError("CONFLICT", "The planet is catching up after a pause. Please try again soon.")

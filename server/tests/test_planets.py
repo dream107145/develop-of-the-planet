@@ -20,6 +20,7 @@ def test_planet_list(api, planet):
         "name": "Nova Terra",
         "slots": 48,
         "claimed": 0,
+        "computer": 0,
         "free": 48,
         "minute": 0,
         "rules_version": "v3-stage3-1",

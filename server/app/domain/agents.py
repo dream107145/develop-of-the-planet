@@ -1,13 +1,16 @@
-"""Scripted presidents. They use the same commands as a human and see only their own country."""
+"""Scripted presidents. They use the same commands as a human and see only their own country.
+
+The simulation lab plays whole planets with them. In the game they lead the computer-run countries.
+"""
 
 import random
 
-from app.domain import autopilot
-from app.domain import economy as eco
-from app.domain.construction import quote
-from app.domain.errors import RuleError
-from app.domain.market import reserve_share
-from app.domain.rules import LOT, PPM, C
+from . import autopilot
+from . import economy as eco
+from .construction import quote
+from .errors import RuleError
+from .market import reserve_share
+from .rules import HOUR, LOT, PPM, C
 
 # Building targets in build order. Each plan has the two processing industries that stage 3 asks for.
 STRATEGIES = {
@@ -29,6 +32,31 @@ MAKES = {
     "medicine_lab": "medicine",
     "consumer_workshop": "consumer_goods",
 }
+
+
+EVERY = 12 * HOUR
+
+
+def run(w) -> None:
+    """Twice a day, every computer-run country acts, in a different order each time."""
+    if w.minute % EVERY:
+        return
+    mine = [c for c in w.countries.values() if c.computer]
+    random.Random(f"{w.seed}:{w.minute}").shuffle(mine)  # nobody is always first in the queue
+    for c in mine:
+        act(w, c)
+
+
+def appoint(w, c, strategy: str) -> None:
+    """Hand a new country to the computer. Everything it remembers is saved with the country."""
+    c.computer = {"strategy": strategy, "ask": {}, "stocked": {}}
+    act(w, c)
+
+
+def act(w, c) -> None:
+    agent = Agent(c.id, c.computer["strategy"], w.seed)
+    agent.ask, agent.stocked = c.computer["ask"], c.computer["stocked"]
+    agent.act(w)
 
 
 class Agent:
@@ -135,7 +163,7 @@ class Agent:
                 self.buy(w, c, "food", c.population // 2, 160, actor="gov", credit=True, essential=True)
         clinics = c.count("clinic")
         medicine = w.goods.have(c.acct("firm"), "medicine") + w.goods.have(c.acct("gov"), "medicine")
-        lab = c.count("medicine_lab")
+        lab = c.count("medicine_lab") and self.input_cover(w, c, "medicine_lab") >= 1  # it can work
         goal = clinics * 2 * 10 * LOT
         if medicine < goal and not lab:
             self.buy(w, c, "medicine", goal, 155, actor="gov", essential=True)

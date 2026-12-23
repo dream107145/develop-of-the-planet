@@ -7,17 +7,18 @@ Writes simulation_lab/reports/stage3.json. Same seeds and rules always give the 
 
 import argparse
 import json
+import random
 from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from statistics import median
 
-from app.domain import layout
+from app.domain import agents, layout
+from app.domain.agents import STRATEGIES
 from app.domain.diagnosis import STILL, buildings
-from app.domain.geography import PROFILES
+from app.domain.geography import PROFILES, location
 from app.domain.rules import DAY, LOT, PPM, Rules
 
-from .agents import STRATEGIES
 from .metrics import ndi
 from .planet import Planet
 
@@ -151,6 +152,20 @@ def thin_run(seed, active):
         }
         for cid, c in w.countries.items()
     ]
+
+
+def neighbours_run(seed, computers=7):
+    """One player on a new planet, with the game's own computer-run countries around them."""
+    p = Planet(seed, plan(1, seed), slots=48)
+    for slot in range(1, computers + 1):
+        rng = random.Random(f"{seed}:computer:{slot}")
+        quality, position = location(rng, PLACES[(slot + seed) % 3]), rng.randrange(19)
+        agents.appoint(p.w, p.w.activate(slot, f"n{slot:02d}", quality, position), STYLES[(slot + seed) % 5])
+    p.run(30)
+    w, c = p.w, p.w.countries["n00"]
+    lots = sum(t[3] for t in w.trades if t[0] >= 23 * DAY) / LOT / (computers + 1)
+    medicine = sum(w.goods.have(c.acct(a), "medicine") for a in ("firm", "gov"))
+    return [summary(p, "n00") | {"upgraded": c.upgrades, "no_medicine": medicine < LOT, "lots_week": lots}]
 
 
 def thin_table(rows) -> dict:
@@ -447,6 +462,9 @@ def analyse(raw) -> dict:
         "domestic": domestic_table(raw["domestic"]),
         "domestic_without_building": domestic_table(raw["quiet"]),
         "active_countries": {n: thin_table([c for r in runs for c in r]) for n, runs in raw["thin"].items()},
+        "one_player_with_computers": {
+            n: thin_table([c for r in runs for c in r]) for n, runs in raw["near"].items()
+        },
         "repeatable": raw["repeat"]["hash"] == base[0]["hash"],
     }
 
@@ -477,12 +495,14 @@ def main() -> None:
         shocks = {k: go(shock_run, seeds, k) for k in ("energy", "drought", "freeze", "inactive")}
         margins = {f"{n}%": go(main_run, few, n * PPM // 100) for n in (0, 50)}
         thin = {n: go(thin_run, seeds, n) for n in (2, 4, 8, 16, 48)}
+        near = {n: go(neighbours_run, range(3 * opt.seeds), n) for n in (0, 7)}
         repeat = pool.submit(main_run, 0)
         raw = {k: [f.result() for f in v] for k, v in jobs.items()}
         raw["shocks"] = {k: [f.result() for f in v] for k, v in shocks.items()}
         raw["contractor"] = {k: [f.result() for f in v] for k, v in margins.items()}
         raw["contractor"]["100%"] = raw["main"][: len(few)]
         raw["thin"] = {k: [f.result() for f in v] for k, v in thin.items()}
+        raw["near"] = {k: [f.result() for f in v] for k, v in near.items()}
         raw["repeat"] = repeat.result()
     result = {"rules": Rules().version, "rules_hash": Rules().hash, "seeds": opt.seeds, **analyse(raw)}
     OUT.mkdir(exist_ok=True)

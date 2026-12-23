@@ -18,18 +18,20 @@ FARTHEST = 10  # hubs; money for the longest route is set aside and what is left
 async def partners(conn, planet_id: UUID) -> dict[str, dict]:
     """How to show each country: {simulation id: {slot, name, flag}}."""
     rows = await conn.fetch(
-        "SELECT id, slot, country_name, flag FROM charters WHERE planet_id = $1 AND country_name IS NOT NULL",
+        """SELECT id, slot, country_name, flag, computer FROM charters
+           WHERE planet_id = $1 AND country_name IS NOT NULL""",
         planet_id,
     )
     out = {
         planets.country_id(r["slot"]): {
             "slot": r["slot"],
-            "name": r["country_name"],
+            "name": r["country_name"] + (" (computer)" if r["computer"] else ""),
+            "computer": r["computer"],
             "flag": json.loads(r["flag"]),
         }
         for r in rows
     }
-    return out | {RESERVE: {"slot": None, "name": "Planetary reserve", "flag": None}}
+    return out | {RESERVE: {"slot": None, "name": "Planetary reserve", "flag": None, "computer": False}}
 
 
 async def trade(conn, user_id: UUID, charter_id: UUID) -> dict:
@@ -85,7 +87,7 @@ def describe(w, c, names: dict[str, dict]) -> dict:
             names[o.id]
             | {
                 "hubs": market.distance(w, c.id, o.id),
-                "can_sign": o.stage >= w.rules.contract_stage,
+                "can_sign": o.stage >= w.rules.contract_stage and not o.computer,
                 "reliability_percent": round(100 * o.contracts_met / o.contracts_due)
                 if o.contracts_due
                 else None,

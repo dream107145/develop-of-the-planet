@@ -5,7 +5,7 @@ import asyncio
 
 import asyncpg
 
-from app.services.planets import create_planet, update_rules
+from app.services.planets import add_computers, create_planet, update_rules
 from app.settings import load_settings
 
 
@@ -17,14 +17,21 @@ async def main() -> None:
     create.add_argument("--seed", type=int, required=True)
     create.add_argument("--slots", type=int, default=48)
     commands.add_parser("update-rules", help="move every planet to the rules of this version")
+    commands.add_parser("add-computers", help="give every planet enough computer-run countries to trade with")
     args = parser.parse_args()
     conn = await asyncpg.connect(load_settings().database_url, timeout=10)
     try:
         if args.command == "update-rules":
             for name, old, new in await update_rules(conn):
                 print(f"{name}: rules {old} -> {new}")
+        elif args.command == "add-computers":
+            for row in await conn.fetch("SELECT id, name FROM planets ORDER BY started_at"):
+                if count := await add_computers(conn, row["id"]):
+                    print(f"{row['name']}: {count} computer-run countries joined")
         else:
-            print("created planet", await create_planet(conn, args.name, args.seed, args.slots))
+            planet_id = await create_planet(conn, args.name, args.seed, args.slots)
+            await add_computers(conn, planet_id)
+            print("created planet", planet_id)
     finally:
         await conn.close()
 

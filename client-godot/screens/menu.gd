@@ -49,6 +49,7 @@ func fill() -> void:
 	_info.add_child(HSeparator.new())
 	_info.add_child(UI.pair("Planet time", planet_age(planet)))
 	_info.add_child(UI.pair("Countries led by players", "%d of %d" % [planet.claimed, planet.slots]))
+	_info.add_child(UI.pair("Led by a computer", UI.number(planet.computer)))
 	_info.add_child(UI.pair("Free countries", "%d" % planet.free))
 	_right.visible = true
 	if await app.load_map(planet.id) == "" and is_inside_tree():

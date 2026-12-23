@@ -100,6 +100,7 @@ func _fill_planet() -> void:
 		_panel.add_child(UI.row([Deposit.new(kind), UI.label(UI.words(kind) + " deposit")]))
 	var sample := Flag.new({"pattern": "bands", "colors": ["#2c5f9e", "#ffffff", "#ecd09a"], "emblem": "none"}, 24)
 	_panel.add_child(UI.row([sample, UI.label("Led by a player (colored land and flag)", "", true)]))
+	_panel.add_child(UI.label("“Computer” below the name: no person leads this country.", "Muted", true))
 	_panel.add_child(UI.label("No flag means the country is free.", "Muted", true))
 	if app.countries:
 		return
@@ -127,8 +128,10 @@ func _fill_country(c: Dictionary) -> void:
 		title.add_child(Flag.new(c.country.flag, 58))
 	_panel.add_child(title)
 	if c.claimed:
-		_panel.add_child(UI.pair("President", c.country.player))
+		_panel.add_child(UI.pair("President", "Computer" if c.country.computer else c.country.player))
 		_panel.add_child(UI.pair("Capital", c.country.capital))
+		if c.country.computer:
+			_panel.add_child(UI.label("No person leads this country. It follows simple rules, has no advantages and trades on the market only.", "Muted", true))
 	else:
 		var free := UI.label("✓ Free to claim", "Strong")
 		free.add_theme_color_override("font_color", UI.GOOD)
@@ -210,7 +213,7 @@ func _fill_compare() -> void:
 	for slot in compared:
 		var c: Dictionary = charters[slot]
 		grid.add_child(UI.button(c.country.name if c.claimed else c.land_name, choose.bind(slot), "Chosen" if slot == chosen else "Button"))
-	line.call("Status", func(c): return "Taken" if c.claimed else "Free")
+	line.call("Status", func(c): return "Free" if not c.claimed else "Computer" if c.country.computer else "Taken")
 	line.call("Land", func(c): return PROFILES[c.profile])
 	line.call("Sea access", func(c): return "Yes" if c.coastal else "No")
 	line.call("Trade distance", func(c): return "%s hubs" % c.average_trade_hubs)

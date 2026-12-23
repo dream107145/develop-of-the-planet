@@ -5,7 +5,7 @@ import json
 from dataclasses import asdict
 from itertools import combinations
 
-from . import autopilot, construction, contracts, layout, market
+from . import agents, autopilot, construction, contracts, layout, market
 from .catalog import Catalog
 from .economy import advance
 from .errors import RuleError
@@ -195,6 +195,7 @@ class World:
                 contracts.deliver_due(self)
                 market.rematch(self)
                 autopilot.run(self)
+                agents.run(self)
 
     # --- audit and snapshots
 

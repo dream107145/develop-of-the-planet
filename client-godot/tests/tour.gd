@@ -105,6 +105,12 @@ func _look() -> String:
 	app.screen.compared = []
 	app.screen._fill_compare()
 	var map: Control = app.screen._map
+	app.screen.choose(int(app.screen.charters.filter(func(c): return c.claimed and c.country.computer)[0].slot))
+	if not "No person leads this country" in text():
+		return "a computer-run country is not labelled"
+	await get_tree().create_timer(0.8).timeout
+	await shot("05_computer_country")
+	app.screen.choose(-1)
 	var key := InputEventKey.new()
 	key.pressed = true
 	key.keycode = KEY_RIGHT
