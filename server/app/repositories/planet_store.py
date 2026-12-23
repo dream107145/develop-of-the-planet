@@ -264,6 +264,7 @@ class PlanetStore:
                 await self._write_changes(conn, table, rows[table])
             next_transaction = await self._append_ledger(conn)
             await self._append_history(conn)
+            await conn.execute("SELECT pg_notify('planet_changes', $1)", str(self.id))  # sent on commit
         self.version += 1
         self._saved, self._next_transaction = rows, next_transaction
         w.ledger.journal.clear()
