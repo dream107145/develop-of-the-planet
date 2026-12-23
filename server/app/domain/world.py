@@ -5,19 +5,22 @@ import json
 from dataclasses import asdict
 from itertools import combinations
 
-from . import agents, autopilot, construction, contracts, layout, market
+from . import agents, autopilot, construction, contracts, layout, market, review
 from .catalog import Catalog
 from .economy import advance
 from .errors import RuleError
 from .ledger import Goods, Ledger
 from .rules import DAY, HOUR, LOT, PPM, C, Rules
-from .state import Contract, Country, Order, Project, Shipment
+from .state import Contract, Country, Order, Project, Review, Shipment
 
 KEEP_TRADES = 30 * DAY  # older trades stay in the database only, so that a planet stays quick to load
 KEEP_COMMANDS = 2000
 MARKET_COMMANDS = ("order", "cancel_order", "purchase", "contract_offer", "contract_accept")
 
-PLAIN = "slots minute last_id claimed done stats trades trade_count command_count loss_ppm".split()
+PLAIN = "slots minute last_id claimed done stats trades trade_count command_count loss_ppm".split() + [
+    "deals",
+    "deal_count",
+]
 
 
 class World:
@@ -33,6 +36,9 @@ class World:
         self.done: dict[str, object] = {}  # idempotency key -> result
         self.stats: dict[str, int] = {}
         self.trades: list[list] = []  # the last 30 days
+        self.deals: list[list] = []  # between two players, in the last days; see review.py
+        self.reviews: list[Review] = []
+        self.deal_count = 0
         self.trade_count = self.command_count = 0  # ever
         self.loss_ppm = 0
         self.reserve_handling = 10_000 * LOT
@@ -191,6 +197,7 @@ class World:
             if stop % DAY == 0:
                 self.reserve_handling = 10_000 * LOT
                 self.trades = [t for t in self.trades if t[0] >= stop - KEEP_TRADES]
+                review.look(self)
             if stop % HOUR == 0:
                 contracts.deliver_due(self)
                 market.rematch(self)
@@ -227,6 +234,7 @@ class World:
             "orders": [asdict(o) for o in self.orders],
             "shipments": [asdict(s) for s in self.shipments],
             "contracts": [asdict(k) for k in self.contracts],
+            "reviews": [asdict(x) for x in self.reviews],
             "balances": self.ledger.balances,
             "genesis_total": self.ledger.genesis_total,
             "goods": self.goods.to_state(),
@@ -261,6 +269,7 @@ class World:
         w.orders = [Order(**o) for o in data["orders"]]
         w.shipments = [Shipment(**s) for s in data["shipments"]]
         w.contracts = [Contract(**k) for k in data["contracts"]]
+        w.reviews = [Review(**x) for x in data["reviews"]]
         # Key order is part of processing order, so restore countries by activation, not by JSON sort order.
         by_age = sorted(data["countries"].values(), key=lambda c: (c["activated"], c["slot"]))
         for c in by_age:

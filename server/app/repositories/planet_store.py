@@ -9,13 +9,13 @@ from itertools import islice
 from app.domain.catalog import Catalog
 from app.domain.errors import RuleError
 from app.domain.rules import DAY, HOUR, Rules
-from app.domain.state import Contract, Order, Shipment
+from app.domain.state import Contract, Order, Review, Shipment
 from app.domain.world import KEEP_COMMANDS, KEEP_TRADES, World
 
 COUNTRY = (
     "slot activated minute position population income_tax tax_next stage streak debt defaults loss_carry "
     "pollution income_factor productivity short_days handled incoming completed upgrades trades receipts "
-    "partners contracts_due contracts_met"
+    "partners contracts_due contracts_met pacts"
 ).split()
 COUNTERS = ["carry", "hour", "day", "reserve_bought", "plots", "events", "autopilot", "computer"]
 PROJECT = "type from_level payer cost minutes done material_value paid_home paid_firm".split()
@@ -30,9 +30,12 @@ BUILDING = {  # column: field of Country
 ORDER = [f.name for f in fields(Order) if f.name != "id"]
 CONTRACT = [f.name for f in fields(Contract) if f.name != "id"]
 SHIPMENT = [f.name for f in fields(Shipment) if f.name != "id"]
+DEAL = ("seller", "buyer", "res", "qty", "price", "contract")
+REVIEW = [f.name for f in fields(Review) if f.name != "id"]
 DAY_REPORT = (
     "stage food water power shelter health education employment environment welfare gdp gov firm home debt "
-    "defaults profit firm_cost gov_cost receipts debt_service food_days handled plots tax clinics"
+    "defaults profit firm_cost gov_cost receipts debt_service food_days handled plots tax clinics "
+    "tech partners contracts score"
 ).split()
 
 # Tables whose rows change: key columns (after planet_id), then the other columns.
@@ -48,6 +51,7 @@ TABLES = {
     "orders": (["id"], ORDER),
     "shipments": (["id"], SHIPMENT),
     "contracts": (["id"], CONTRACT),
+    "reviews": (["id"], REVIEW),
 }
 
 
@@ -102,6 +106,7 @@ def _rows(w: World) -> dict[str, dict[tuple, tuple]]:
     out["orders"] = {(o.id,): tuple(getattr(o, k) for k in ORDER) for o in w.orders}
     out["shipments"] = {(s.id,): tuple(getattr(s, k) for k in SHIPMENT) for s in w.shipments}
     out["contracts"] = {(k.id,): tuple(getattr(k, f) for f in CONTRACT) for k in w.contracts}
+    out["reviews"] = {(x.id,): tuple(getattr(x, f) for f in REVIEW) for x in w.reviews}
     return out
 
 
@@ -118,7 +123,7 @@ class PlanetStore:
 
     def _mark_history(self) -> None:
         w = self.world
-        self._trades, self._commands = w.trade_count, w.command_count
+        self._trades, self._commands, self._deals = w.trade_count, w.command_count, w.deal_count
         self._days = {c.id: len(c.history) for c in w.countries.values()}
 
     # --- create and load
@@ -214,6 +219,11 @@ class PlanetStore:
             planet_id,
             planet["minute"] // DAY * DAY - KEEP_TRADES,
         )
+        deals = await conn.fetch(
+            "SELECT * FROM deals WHERE planet_id = $1 AND minute >= $2 ORDER BY seq",
+            planet_id,
+            planet["minute"] // DAY * DAY - rules.review_days * DAY,
+        )
         commands = await conn.fetch(
             """SELECT * FROM (SELECT * FROM commands WHERE planet_id = $1 ORDER BY seq DESC LIMIT $2) last
                ORDER BY seq""",
@@ -231,10 +241,13 @@ class PlanetStore:
             "trade_count": await conn.fetchval(count.format("trades"), planet_id),
             "command_count": await conn.fetchval(count.format("commands"), planet_id),
             "trades": [[r["minute"], r["res"], r["price"], r["qty"]] for r in trades],
+            "deals": [[r[k] for k in ("minute", *DEAL)] for r in deals],
+            "deal_count": await conn.fetchval(count.format("deals"), planet_id),
             "countries": countries,
             "orders": [{k: r[k] for k in ("id", *ORDER)} for r in await read("orders", "id")],
             "shipments": [{k: r[k] for k in ("id", *SHIPMENT)} for r in await read("shipments", "id")],
             "contracts": [{k: r[k] for k in ("id", *CONTRACT)} for r in await read("contracts", "id")],
+            "reviews": [{k: r[k] for k in ("id", *REVIEW)} for r in await read("reviews", "id")],
             "balances": balances,
             "genesis_total": genesis_total,
             "goods": goods,
@@ -335,6 +348,8 @@ class PlanetStore:
         w = self.world
         new = len(w.trades) - (w.trade_count - self._trades)
         trades = [(self.id, n, *t) for n, t in enumerate(w.trades[new:], self._trades)]
+        new = len(w.deals) - (w.deal_count - self._deals)
+        deals = [(self.id, n, *d) for n, d in enumerate(w.deals[new:], self._deals)]
         new = len(w.done) - (w.command_count - self._commands)
         commands = [
             (self.id, key, n, _dump(result))
@@ -347,6 +362,8 @@ class PlanetStore:
         ]
         if trades:
             await conn.copy_records_to_table("trades", records=trades)
+        if deals:
+            await conn.copy_records_to_table("deals", records=deals)
         if commands:
             await conn.copy_records_to_table(
                 "commands", records=commands, columns=["planet_id", "key", "seq", "result"]

@@ -2,7 +2,7 @@
 
     python -m simulation_lab.experiments [--seeds 30] [--workers 16]
 
-Writes simulation_lab/reports/stage3.json. Same seeds and rules always give the same results.
+Writes simulation_lab/reports/stage4.json. Same seeds and rules always give the same results.
 """
 
 import argparse
@@ -473,7 +473,7 @@ def main() -> None:
     args = argparse.ArgumentParser()
     args.add_argument("--seeds", type=int, default=30)
     args.add_argument("--workers", type=int, default=16)
-    args.add_argument("--out", default="stage3.json")
+    args.add_argument("--out", default="stage4.json")
     opt = args.parse_args()
     seeds, few = range(opt.seeds), range(max(1, opt.seeds // 3))
     with ProcessPoolExecutor(opt.workers) as pool:

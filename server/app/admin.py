@@ -5,6 +5,7 @@ import asyncio
 
 import asyncpg
 
+from app.services import reviews
 from app.services.planets import add_computers, create_planet, update_rules
 from app.settings import load_settings
 
@@ -18,12 +19,24 @@ async def main() -> None:
     create.add_argument("--slots", type=int, default=48)
     commands.add_parser("update-rules", help="move every planet to the rules of this version")
     commands.add_parser("add-computers", help="give every planet enough computer-run countries to trade with")
+    show = commands.add_parser("reviews", help="unusual trade between players that waits for your decision")
+    show.add_argument("--all", action="store_true", help="also show decided cases")
+    judge = commands.add_parser(
+        "review", help="decide a case; its contracts count for the score again if fine"
+    )
+    judge.add_argument("case", help="as printed by the reviews command")
+    judge.add_argument("decision", choices=("fine", "unfair"))
     args = parser.parse_args()
     conn = await asyncpg.connect(load_settings().database_url, timeout=10)
     try:
         if args.command == "update-rules":
             for name, old, new in await update_rules(conn):
                 print(f"{name}: rules {old} -> {new}")
+        elif args.command == "reviews":
+            print("\n".join(await reviews.listing(conn, args.all)) or "Nothing waits for a decision.")
+        elif args.command == "review":
+            await reviews.decide(conn, args.case, args.decision == "fine")
+            print("Saved. Both players get a message.")
         elif args.command == "add-computers":
             for row in await conn.fetch("SELECT id, name FROM planets ORDER BY started_at"):
                 if count := await add_computers(conn, row["id"]):

@@ -4,6 +4,7 @@ One delivery a day. The buyer sets the money aside a day ahead. Both sides leave
 fault for a missed delivery pays for it from that deposit: never more than was agreed.
 """
 
+from . import review
 from .economy import storage_capacity, stored
 from .errors import RuleError
 from .market import check_price, distance, handling_left, send
@@ -201,6 +202,10 @@ def deliver_due(w) -> None:
         if k.missed >= w.rules.contract_misses:
             _close(w, k, "failed")
         elif k.delivered + k.missed >= k.days:
+            if k.delivered * costs(w, k)["value"] >= w.rules.score_contract_value:
+                for c, partner in ((w.countries[k.seller], k.buyer), (w.countries[k.buyer], k.seller)):
+                    if partner not in c.pacts:
+                        c.pacts.append(partner)
             _close(w, k, "finished")
         elif not k.funded:
             _fund(w, k)
@@ -212,6 +217,7 @@ def _ship(w, k: Contract) -> None:
     w.ledger.move("shipment escrow", ACCOUNT, "shipments", cost["total"])
     w.countries[k.buyer].incoming += k.qty
     send(w, k.seller, "firm", k.buyer, k.actor, k.res, k.qty, cost["value"], cost["fee"], cost["freight"])
+    review.record(w, k.seller, k.buyer, k.res, k.qty, k.price, k.id)
     k.funded = 0
     k.delivered += 1
     for cid in (k.seller, k.buyer):

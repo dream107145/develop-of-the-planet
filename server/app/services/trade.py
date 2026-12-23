@@ -302,6 +302,15 @@ def _message(e: dict, names: dict[str, dict]) -> dict:
             by = "You" if e["by"] != e["partner"] else who
             other = who if by == "You" else "you"
             return {"text": f"{by} left the contract with {other} about {res}.", **contract}
+        case "review":
+            return {
+                "text": f"Your trade with {who} looks unusual, so a person will look at it. Until then, "
+                "contracts with them earn no points. Nothing is taken from you.",
+                "screen": "",
+            }
+        case "reviewed":
+            result = "is fine. Contracts count again" if e["fine"] else "was unfair. Contracts do not count"
+            return {"text": f"The check is done: your trade with {who} {result}.", "screen": ""}
         case "auto_buy":
             return {"text": f"Autopilot: ordered {lots} for {money} at most.", **auto}
         case "auto_sell":

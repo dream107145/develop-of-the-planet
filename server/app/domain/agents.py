@@ -334,8 +334,10 @@ class Agent:
     def upgrade(self, w, c) -> list[tuple[str, int]]:
         if c.stage < 3:
             return []
-        for bid in dict.fromkeys(STRATEGIES[self.strategy]):
-            if c.count(bid) and self.ask.get(MAKES[bid], 104) >= 100:
+        kinds = dict.fromkeys([*STRATEGIES[self.strategy], "renewable_power", "water_plant", "warehouse"])
+        # First every kind once, because the score counts different kinds; then whatever sells well.
+        for bid in sorted(kinds, key=lambda b: sum(c.bld.get(b, (0, 0, 0))[1:]) > 0):
+            if c.bld.get(bid, (0,))[0] and (bid not in MAKES or self.ask.get(MAKES[bid], 104) >= 100):
                 q = quote(w, c, bid, 0)
                 if w.ledger[c.acct("firm")] > q["cost"] + 8 * self.firm_day_cost(w, c):
                     if not self.do(w, "upgrade", type=bid, level=0):

@@ -17,7 +17,7 @@ LOT = 1000
 
 @dataclass(frozen=True)
 class Rules:
-    version: str = "v3-stage3-1"
+    version: str = "v3-stage4-1"
 
     # --- SPEC: charter, doc 15 section 3
     population: int = 1_000_000
@@ -98,6 +98,22 @@ class Rules:
     contract_misses: int = 3
     offer_days: int = 3
     autopilot_days: int = 7
+
+    # --- SPEC: score, doc 16 section 3; the two contract values were approved with the Stage 4 plan (U2)
+    score_gdp: int = 5 * C  # per person per day
+    score_employment: int = 700_000
+    score_cash_days: int = 10
+    score_upgrades: int = 5  # different kinds of building
+    score_partners: int = 5
+    score_contract_partners: int = 3
+    score_contract_value: int = 100_000 * C  # goods delivered under one contract
+    score_days: int = 7
+    season_days: int = 60
+    divisions: tuple[int, ...] = (14, 60)  # age in days at which a country moves to the next group
+    award_players: int = 10  # a group with fewer eligible players gets no awards
+    review_days: int = 7  # U5: trade between two players that is recorded for review
+    review_circle: int = 100_000 * C
+    review_gift: int = 700_000 * C
 
     # --- ASSUMED: see docs/STAGE0_ASSUMPTIONS.md
     contractor_share: int = PPM  # A1: contract margin paid to households; the rest goes to firms

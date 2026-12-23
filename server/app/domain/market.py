@@ -2,6 +2,7 @@
 
 import hashlib
 
+from . import review
 from .economy import credit_limit, handling_capacity, storage_capacity, stored
 from .errors import RuleError
 from .rules import LOT, PPM, C
@@ -210,6 +211,7 @@ def _ship(w, buy: Order, sell: Order, price: int, qty: int, hubs: int) -> None:
     sell.left -= qty
     send(w, sell.cid, sell.actor, buy.cid, buy.actor, buy.res, qty, value, fee, freight, buy)
     w.trades.append([w.minute, buy.res, price, qty])
+    review.record(w, sell.cid, buy.cid, buy.res, qty, price)
     w.trade_count += 1
 
 

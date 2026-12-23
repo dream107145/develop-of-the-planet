@@ -77,6 +77,20 @@ class Contract:
 
 
 @dataclass
+class Review:
+    """Trade between two countries that a person should look at. See review.py."""
+
+    id: int
+    minute: int
+    a: str
+    b: str
+    kind: str
+    value: int
+    status: str = "open"  # then "fine" or "unfair"
+    decided: int = -1
+
+
+@dataclass
 class Country:
     id: str
     slot: int
@@ -118,6 +132,7 @@ class Country:
     contracts_due: int = 0  # deliveries that were due, and those where this country did its part
     contracts_met: int = 0
     partners: list[str] = field(default_factory=list)
+    pacts: list[str] = field(default_factory=list)  # partners of fulfilled contracts that count for the score
     history: list[dict] = field(default_factory=list)
     autopilot: dict = field(default_factory=dict)  # see autopilot.py
     computer: dict = field(default_factory=dict)  # see agents.py; empty if a player leads the country
