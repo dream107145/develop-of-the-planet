@@ -38,6 +38,8 @@ class Agent:
         self.offline = False
         self.care_cap = 5  # enough for everyone
         self.trim_utilities = True
+        self.paces_care = False  # True: open a clinic only with ten days of medicine for all clinics
+        self.watches_inputs = False  # True: never staff or expand industries that lack inputs
         self.arable = True  # False: no land for more farms
         self.n = 0
 
@@ -114,8 +116,9 @@ class Agent:
         clinics = c.count("clinic")
         medicine = w.goods.have(c.acct("firm"), "medicine") + w.goods.have(c.acct("gov"), "medicine")
         lab = c.count("medicine_lab")
-        if medicine < clinics * 2 * 10 * LOT and not lab:
-            self.buy(w, c, "medicine", clinics * 2 * 10 * LOT, 155, actor="gov", essential=True)
+        goal = (clinics + (self.paces_care and clinics < self.care_cap)) * 2 * 10 * LOT
+        if medicine < goal and not lab:
+            self.buy(w, c, "medicine", goal, 155, actor="gov", essential=True)
         if c.trades == 0:  # one real delivery is part of the stage 2 milestone
             self.buy(w, c, "medicine", 3 * LOT, 155)
 
@@ -142,6 +145,10 @@ class Agent:
                 self.do(w, "staffing", type=bid, target=0)
             elif days < 3 and not now:
                 self.do(w, "staffing", type=bid, target=PPM)
+        if self.watches_inputs:
+            for bid in ("steel_mill", "cement_mill", "machine_factory", "medicine_lab", "consumer_workshop"):
+                if c.count(bid) and c.target.get(bid, PPM):
+                    self.set_staff(w, c, bid, max(0.1, self.input_cover(w, c, bid)))
         cover = w.goods.have(c.acct("firm"), "food") / c.population
         share = 0.95 if cover > 5 else 1.03 if cover > 3.5 else 9
         self.set_staff(w, c, "farm", c.population * share / max(1, self.output(w, c, "farm")))
@@ -155,6 +162,16 @@ class Agent:
                     self.set_staff(w, c, bid, 1)
                 elif losing or c.target.get(bid, PPM) < PPM:
                     self.set_staff(w, c, bid, load[res] * 1.06 / max(1, self.output(w, c, bid)))
+
+    def input_cover(self, w, c, bid) -> float:
+        """Days of full production that the scarcest stored input allows."""
+        inputs = w.catalog.buildings[bid].inputs
+        full = eco.capacity(w, c, bid) / 10_000
+        return min(
+            w.goods.have(c.acct("firm"), res) / max(1, rate * full)
+            for res, rate in inputs.items()
+            if w.catalog.resources[res].storable
+        )
 
     def set_staff(self, w, c, bid, share: float) -> None:
         target = min(PPM, int(share * 100 + 1) * PPM // 100)
@@ -227,6 +244,16 @@ class Agent:
             stock = w.goods.have(c.acct("firm"), res)
             short = stock < 3 * c.population if bid == "farm" else stock < 2 * self.output(w, c, bid)
             busy = c.target.get(bid, PPM) == PPM
+            if self.watches_inputs and any(
+                w.goods.have(c.acct("firm"), i) < rate
+                for i, rate in cat[bid].inputs.items()
+                if w.catalog.resources[i].storable
+            ):
+                if "timber" in cat[bid].inputs and "forest" in c.deposits:
+                    mills = c.count("timber_mill") + sum(p.type == "timber_mill" for p in c.projects)
+                    if mills < 3 and w.goods.have(c.acct("firm"), "timber") < cat[bid].inputs["timber"]:
+                        return "timber_mill"
+                continue
             if (
                 c.stage >= cat[bid].stage
                 and self.ask.get(res, 104) >= 104
@@ -290,5 +317,11 @@ class Agent:
         burn = max(0, last["gov_cost"] - last["receipts"]) + 85_000 * C
         if w.ledger[c.acct("gov")] > 60 * burn + 20_000_000 * C:
             bid = "clinic" if c.count("clinic") <= c.count("education_center") else "education_center"
+            if bid == "clinic" and self.paces_care and not self.medicine_for_another(w, c):
+                bid = "education_center"
             if c.count(bid) < self.care_cap:
                 self.do(w, "build", type=bid)
+
+    def medicine_for_another(self, w, c) -> bool:
+        have = sum(w.goods.have(c.acct(a), "medicine") for a in ("firm", "gov"))
+        return have >= (c.count("clinic") + 1) * 2 * 10 * LOT

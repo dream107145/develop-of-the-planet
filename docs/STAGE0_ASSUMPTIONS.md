@@ -1,6 +1,6 @@
 # Stage 0 assumptions
 
-The V3 specs leave some rules open. The engine needs an answer to run, so these are the ones it uses. None change a number the specs give. All need owner review before they become official rules.
+The V3 specs leave some rules open. The engine needs an answer to run, so these are the ones it uses. None change a number the specs give. A1 is confirmed. The others need owner review before they become official rules.
 
 The numeric values are in the `ASSUMED` section of `server/app/domain/rules.py`.
 
@@ -8,7 +8,7 @@ The numeric values are in the `ASSUMED` section of `server/app/domain/rules.py`.
 
 | # | Open question | Used in Stage 0 | Why |
 |---|---|---|---|
-| A1 | A building's price is far above its materials and crew wages. A farm costs 1.2M C but holds about 0.2M C of materials. Who receives the rest? | Households, as taxable contract labor | Doc 15 treats upkeep the same way. The experiments also test 0% and 50%. |
+| A1 | A building's price is far above its materials and crew wages. A farm costs 1.2M C but holds about 0.2M C of materials. Who receives the rest? | Households, as taxable contract labor | Doc 15 treats upkeep the same way. The experiments also test 0% and 50%. **Confirmed by the owner on 2026-12-24 (V3-008).** |
 | A2 | Reference income for non-essential spending | 3.17 C per person per day | Take-home income in the doc 15 example |
 | A3 | How daily prices react to supply and demand | Up when stock covers less than 1 day, down when it covers more than 45, at most 10% a day. Applies to food, medicine and consumer goods. Water, power and rent stay fixed. | Letting water and power prices fall with spare capacity would bankrupt starter firms |
 | A4 | Dividend size and cash floor | Half of after-tax profit, if firms keep 10 days of costs | Doc 02 requires a floor but gives no number |

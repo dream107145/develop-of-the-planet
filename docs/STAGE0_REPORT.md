@@ -58,7 +58,7 @@ Other stresses, all with 100% of countries solvent and every need at least 90% c
 
 **6. Doing nothing is safe but weak.** Inactive countries survive 90 days, but score 57 against about 83 and never pass stage 1. Acting in only a quarter of sessions still scores 81.
 
-**7. The result now depends on an open rule.** Assumption A1 says households receive the part of building prices not spent on materials or crew wages. With none of it going to them, only 86.9% of countries stay solvent for 90 days, against 99.6% with all of it. Under the old rules this choice made no difference to solvency. The owner should confirm A1.
+**7. The result now depends on an open rule.** Assumption A1 says households receive the part of building prices not spent on materials or crew wages. With none of it going to them, only 86.9% of countries stay solvent for 90 days, against 99.6% with all of it. Under the old rules this choice made no difference to solvency. The owner confirmed A1 on 2026-12-24 (V3-008).
 
 ## Correction
 
