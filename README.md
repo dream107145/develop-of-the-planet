@@ -5,6 +5,8 @@ A persistent multiplayer strategy game about running a country. The project is i
 - [Development plan](docs/DEVELOPMENT_PLAN.md)
 - [Stage 0 assumptions](docs/STAGE0_ASSUMPTIONS.md)
 - [Stage 0 report](docs/STAGE0_REPORT.md)
+- [Tested rule proposals](docs/STAGE0_PROPOSALS.md)
+- [Stage 1 plan](docs/STAGE1_PLAN.md)
 - [Design specs](design/Develop_of_the_Planet_Docs_V3/README.md), the source of truth
 
 ## Run it

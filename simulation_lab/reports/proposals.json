@@ -1,0 +1,563 @@
+{
+ "seeds": 12,
+ "variants": {
+  "approved rules": {
+   "starts_ok": 100.0,
+   "covered90": 100.0,
+   "solvent90": 100.0,
+   "stage3_day90": 100.0,
+   "viable_styles": 5,
+   "medicine_fill": {
+    "to7": 0.7,
+    "to30": 3.3,
+    "to90": 100.0
+   },
+   "medicine_fill_all": 7.7,
+   "clinic_need_day7": 95.5,
+   "lots_per_country_week": {
+    "7": 12.9,
+    "30": 457.4,
+    "90": 35.3
+   },
+   "goods_day90": {
+    "medicine": 14.1,
+    "fuel": 11.8,
+    "timber": 9.4
+   },
+   "partners90": 34.0,
+   "gdp": {
+    "7": 4.3,
+    "30": 4.62,
+    "90": 4.3
+   },
+   "score": {
+    "7": 64.7,
+    "30": 85.9,
+    "90": 80.4
+   },
+   "site_gap": {
+    "30": 0.0,
+    "90": 0.0
+   },
+   "place_gap": {
+    "30": 0.3,
+    "90": 0.5
+   },
+   "health90": 60.0,
+   "welfare90": 83.6,
+   "tax90": 25.0,
+   "treasury_day_k": -104.4,
+   "home_m": 61.9,
+   "firm_m": 56.1
+  },
+  "P1 reserve 30 lots": {
+   "starts_ok": 100.0,
+   "covered90": 100.0,
+   "solvent90": 100.0,
+   "stage3_day90": 100.0,
+   "viable_styles": 5,
+   "medicine_fill": {
+    "to7": 3.8,
+    "to30": 3.8,
+    "to90": 100.0
+   },
+   "medicine_fill_all": 9.2,
+   "clinic_need_day7": 96.2,
+   "lots_per_country_week": {
+    "7": 30.0,
+    "30": 439.4,
+    "90": 35.3
+   },
+   "goods_day90": {
+    "medicine": 14.1,
+    "fuel": 12.3,
+    "timber": 8.9
+   },
+   "partners90": 34.0,
+   "gdp": {
+    "7": 4.3,
+    "30": 4.6,
+    "90": 4.31
+   },
+   "score": {
+    "7": 65.2,
+    "30": 85.8,
+    "90": 80.4
+   },
+   "site_gap": {
+    "30": 0.0,
+    "90": 0.0
+   },
+   "place_gap": {
+    "30": 0.4,
+    "90": 0.5
+   },
+   "health90": 60.0,
+   "welfare90": 83.6,
+   "tax90": 25.0,
+   "treasury_day_k": -99.0,
+   "home_m": 61.4,
+   "firm_m": 56.2
+  },
+  "P1b starter 120 lots": {
+   "starts_ok": 100.0,
+   "covered90": 100.0,
+   "solvent90": 100.0,
+   "stage3_day90": 100.0,
+   "viable_styles": 5,
+   "medicine_fill": {
+    "to7": 3.9,
+    "to30": 3.7,
+    "to90": 100.0
+   },
+   "medicine_fill_all": 10.2,
+   "clinic_need_day7": 96.2,
+   "lots_per_country_week": {
+    "7": 17.2,
+    "30": 418.3,
+    "90": 35.0
+   },
+   "goods_day90": {
+    "medicine": 13.7,
+    "fuel": 13.4,
+    "timber": 8.0
+   },
+   "partners90": 33.0,
+   "gdp": {
+    "7": 4.3,
+    "30": 4.57,
+    "90": 4.32
+   },
+   "score": {
+    "7": 65.1,
+    "30": 85.7,
+    "90": 80.6
+   },
+   "site_gap": {
+    "30": 0.0,
+    "90": 0.0
+   },
+   "place_gap": {
+    "30": 0.8,
+    "90": 0.4
+   },
+   "health90": 60.0,
+   "welfare90": 83.6,
+   "tax90": 25.0,
+   "treasury_day_k": -89.1,
+   "home_m": 60.7,
+   "firm_m": 56.7
+  },
+  "P2 two deposits": {
+   "starts_ok": 100.0,
+   "covered90": 100.0,
+   "solvent90": 98.3,
+   "stage3_day90": 100.0,
+   "viable_styles": 5,
+   "medicine_fill": {
+    "to7": 0.9,
+    "to30": 3.7,
+    "to90": 25.6
+   },
+   "medicine_fill_all": 6.3,
+   "clinic_need_day7": 95.9,
+   "lots_per_country_week": {
+    "7": 79.4,
+    "30": 612.6,
+    "90": 128.6
+   },
+   "goods_day90": {
+    "timber": 93.5,
+    "fuel": 21.8,
+    "medicine": 9.2,
+    "stone": 3.0,
+    "iron_ore": 0.9,
+    "steel": 0.2
+   },
+   "partners90": 38.0,
+   "gdp": {
+    "7": 4.2,
+    "30": 4.76,
+    "90": 4.24
+   },
+   "score": {
+    "7": 65.6,
+    "30": 84.3,
+    "90": 80.5
+   },
+   "site_gap": {
+    "30": 3.0,
+    "90": 1.6
+   },
+   "place_gap": {
+    "30": 0.5,
+    "90": 0.4
+   },
+   "health90": 60.0,
+   "welfare90": 83.4,
+   "tax90": 25.0,
+   "treasury_day_k": -16.9,
+   "home_m": 61.0,
+   "firm_m": 55.5
+  },
+  "P2 two deposits, fixed plans": {
+   "starts_ok": 100.0,
+   "covered90": 100.0,
+   "solvent90": 99.8,
+   "stage3_day90": 86.6,
+   "viable_styles": 5,
+   "medicine_fill": {
+    "to7": 0.9,
+    "to30": 9.2,
+    "to90": 57.4
+   },
+   "medicine_fill_all": 16.7,
+   "clinic_need_day7": 95.8,
+   "lots_per_country_week": {
+    "7": 79.4,
+    "30": 235.7,
+    "90": 123.4
+   },
+   "goods_day90": {
+    "timber": 71.2,
+    "medicine": 28.8,
+    "fuel": 22.9,
+    "iron_ore": 0.3,
+    "steel": 0.1,
+    "stone": 0.0
+   },
+   "partners90": 38.0,
+   "gdp": {
+    "7": 4.2,
+    "30": 4.23,
+    "90": 4.23
+   },
+   "score": {
+    "7": 65.7,
+    "30": 81.3,
+    "90": 79.9
+   },
+   "site_gap": {
+    "30": 3.7,
+    "90": 3.2
+   },
+   "place_gap": {
+    "30": 1.6,
+    "90": 0.2
+   },
+   "health90": 50.0,
+   "welfare90": 81.5,
+   "tax90": 25.0,
+   "treasury_day_k": 23.4,
+   "home_m": 52.0,
+   "firm_m": 60.2
+  },
+  "P2b three deposits": {
+   "starts_ok": 100.0,
+   "covered90": 100.0,
+   "solvent90": 100.0,
+   "stage3_day90": 100.0,
+   "viable_styles": 5,
+   "medicine_fill": {
+    "to7": 0.7,
+    "to30": 3.9,
+    "to90": 100.0
+   },
+   "medicine_fill_all": 8.2,
+   "clinic_need_day7": 95.8,
+   "lots_per_country_week": {
+    "7": 50.9,
+    "30": 525.1,
+    "90": 61.8
+   },
+   "goods_day90": {
+    "timber": 34.6,
+    "fuel": 14.7,
+    "medicine": 12.5,
+    "machinery": 0.0
+   },
+   "partners90": 38.0,
+   "gdp": {
+    "7": 4.26,
+    "30": 4.54,
+    "90": 4.29
+   },
+   "score": {
+    "7": 65.8,
+    "30": 85.2,
+    "90": 80.4
+   },
+   "site_gap": {
+    "30": 1.2,
+    "90": 0.3
+   },
+   "place_gap": {
+    "30": 0.8,
+    "90": 0.4
+   },
+   "health90": 60.0,
+   "welfare90": 83.5,
+   "tax90": 25.0,
+   "treasury_day_k": -103.4,
+   "home_m": 60.9,
+   "firm_m": 57.5
+  },
+  "P3 demand x1 to x4": {
+   "starts_ok": 100.0,
+   "covered90": 100.0,
+   "solvent90": 100.0,
+   "stage3_day90": 100.0,
+   "viable_styles": 5,
+   "medicine_fill": {
+    "to7": 0.7,
+    "to30": 3.2,
+    "to90": 100.0
+   },
+   "medicine_fill_all": 7.6,
+   "clinic_need_day7": 95.5,
+   "lots_per_country_week": {
+    "7": 12.9,
+    "30": 599.4,
+    "90": 99.9
+   },
+   "goods_day90": {
+    "timber": 66.9,
+    "fuel": 17.4,
+    "medicine": 15.2,
+    "stone": 0.4,
+    "cement": 0.1,
+    "machinery": 0.0
+   },
+   "partners90": 40.0,
+   "gdp": {
+    "7": 4.3,
+    "30": 4.99,
+    "90": 4.31
+   },
+   "score": {
+    "7": 64.7,
+    "30": 85.3,
+    "90": 80.3
+   },
+   "site_gap": {
+    "30": 0.0,
+    "90": 0.0
+   },
+   "place_gap": {
+    "30": 5.3,
+    "90": 0.5
+   },
+   "health90": 60.0,
+   "welfare90": 83.5,
+   "tax90": 25.0,
+   "treasury_day_k": -88.7,
+   "home_m": 66.7,
+   "firm_m": 49.6
+  },
+  "P3b demand x1 to x10": {
+   "starts_ok": 100.0,
+   "covered90": 100.0,
+   "solvent90": 100.0,
+   "stage3_day90": 100.0,
+   "viable_styles": 5,
+   "medicine_fill": {
+    "to7": 0.7,
+    "to30": 3.2,
+    "to90": 98.7
+   },
+   "medicine_fill_all": 7.5,
+   "clinic_need_day7": 95.5,
+   "lots_per_country_week": {
+    "7": 12.9,
+    "30": 544.2,
+    "90": 478.6
+   },
+   "goods_day90": {
+    "timber": 421.0,
+    "fuel": 40.4,
+    "medicine": 16.0,
+    "stone": 0.6,
+    "iron_ore": 0.3,
+    "steel": 0.2
+   },
+   "partners90": 43.0,
+   "gdp": {
+    "7": 4.3,
+    "30": 5.13,
+    "90": 4.58
+   },
+   "score": {
+    "7": 64.7,
+    "30": 72.6,
+    "90": 82.8
+   },
+   "site_gap": {
+    "30": 0.0,
+    "90": 0.0
+   },
+   "place_gap": {
+    "30": 0.6,
+    "90": 0.2
+   },
+   "health90": 60.0,
+   "welfare90": 83.5,
+   "tax90": 25.0,
+   "treasury_day_k": -13.5,
+   "home_m": 60.1,
+   "firm_m": 49.0
+  },
+  "P4 double reach": {
+   "starts_ok": 100.0,
+   "covered90": 100.0,
+   "solvent90": 100.0,
+   "stage3_day90": 100.0,
+   "viable_styles": 5,
+   "medicine_fill": {
+    "to7": 0.7,
+    "to30": 4.1,
+    "to90": 100.0
+   },
+   "medicine_fill_all": 8.2,
+   "clinic_need_day7": 95.6,
+   "lots_per_country_week": {
+    "7": 13.2,
+    "30": 216.2,
+    "90": 33.8
+   },
+   "goods_day90": {
+    "fuel": 15.4,
+    "medicine": 13.1,
+    "timber": 5.2
+   },
+   "partners90": 32.0,
+   "gdp": {
+    "7": 4.3,
+    "30": 4.18,
+    "90": 4.23
+   },
+   "score": {
+    "7": 65.7,
+    "30": 84.1,
+    "90": 81.7
+   },
+   "site_gap": {
+    "30": 0.0,
+    "90": 0.0
+   },
+   "place_gap": {
+    "30": 1.5,
+    "90": 0.3
+   },
+   "health90": 100.0,
+   "welfare90": 89.5,
+   "tax90": 25.0,
+   "treasury_day_k": 11.1,
+   "home_m": 52.2,
+   "firm_m": 57.3
+  },
+  "P2 + P4": {
+   "starts_ok": 100.0,
+   "covered90": 100.0,
+   "solvent90": 98.1,
+   "stage3_day90": 100.0,
+   "viable_styles": 5,
+   "medicine_fill": {
+    "to7": 0.9,
+    "to30": 4.2,
+    "to90": 42.6
+   },
+   "medicine_fill_all": 6.6,
+   "clinic_need_day7": 95.9,
+   "lots_per_country_week": {
+    "7": 79.5,
+    "30": 412.6,
+    "90": 106.7
+   },
+   "goods_day90": {
+    "timber": 75.6,
+    "fuel": 21.7,
+    "medicine": 8.1,
+    "stone": 0.8,
+    "iron_ore": 0.3,
+    "cement": 0.1
+   },
+   "partners90": 37.0,
+   "gdp": {
+    "7": 4.2,
+    "30": 4.3,
+    "90": 4.14
+   },
+   "score": {
+    "7": 66.5,
+    "30": 84.4,
+    "90": 81.2
+   },
+   "site_gap": {
+    "30": 3.3,
+    "90": 1.5
+   },
+   "place_gap": {
+    "30": 0.8,
+    "90": 0.2
+   },
+   "health90": 100.0,
+   "welfare90": 89.3,
+   "tax90": 25.0,
+   "treasury_day_k": 17.1,
+   "home_m": 52.7,
+   "firm_m": 56.6
+  },
+  "P2b + P3b + P4": {
+   "starts_ok": 100.0,
+   "covered90": 100.0,
+   "solvent90": 99.7,
+   "stage3_day90": 100.0,
+   "viable_styles": 5,
+   "medicine_fill": {
+    "to7": 0.7,
+    "to30": 4.2,
+    "to90": 99.9
+   },
+   "medicine_fill_all": 7.8,
+   "clinic_need_day7": 95.8,
+   "lots_per_country_week": {
+    "7": 51.0,
+    "30": 581.1,
+    "90": 547.5
+   },
+   "goods_day90": {
+    "timber": 485.6,
+    "fuel": 46.7,
+    "medicine": 9.5,
+    "stone": 4.9,
+    "steel": 0.3,
+    "cement": 0.2
+   },
+   "partners90": 45.0,
+   "gdp": {
+    "7": 4.26,
+    "30": 4.69,
+    "90": 4.47
+   },
+   "score": {
+    "7": 66.7,
+    "30": 72.9,
+    "90": 83.4
+   },
+   "site_gap": {
+    "30": 0.5,
+    "90": 1.3
+   },
+   "place_gap": {
+    "30": 0.3,
+    "90": 0.7
+   },
+   "health90": 100.0,
+   "welfare90": 89.4,
+   "tax90": 25.0,
+   "treasury_day_k": 82.1,
+   "home_m": 55.1,
+   "firm_m": 46.7
+  }
+ }
+}

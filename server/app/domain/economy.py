@@ -274,7 +274,7 @@ def run_span(w, c, k: int) -> bool:
         for res, rate in b.outputs.items():
             outputs.append((res, flow(carry, f"out:{bid}:{res}", rate * amount, PER_MINUTE)))
         if "health_coverage" in b.capacity:
-            c.tally("health", b.capacity["health_coverage"] * amount)
+            c.tally("health", b.capacity["health_coverage"] * w.rules.care_reach * amount)
         if b.pollution:
             c.tally("pollution", b.pollution * amount)
     for res, q in outputs:
@@ -282,7 +282,7 @@ def run_span(w, c, k: int) -> bool:
         c.tally(f"made:{res}", q)
     schools = c.hour["scale"].get("education_center", 0)
     if schools:
-        people = cat.buildings["education_center"].capacity["education_coverage"]
+        people = cat.buildings["education_center"].capacity["education_coverage"] * w.rules.care_reach
         c.tally("education", people * schools * k)
     pumps = c.hour["scale"].get("water_plant", 0)
     c.tally("pollution", cat.buildings["water_plant"].pollution * pumps * k)
@@ -296,7 +296,7 @@ def _discretionary(w, c) -> int:
     """Consumer goods demand, milli-lots per day."""
     price = c.prices["consumer_goods"]
     factor = min(2 * PPM, max(PPM // 4, w.catalog.resources["consumer_goods"].price * PPM // price))
-    base = c.population * w.rules.discretionary_base // 1000
+    base = c.population * w.rules.discretionary_base // 1000 * w.rules.stage_demand[c.stage - 1] // PPM
     return base * c.income_factor * factor // PPM**2
 
 

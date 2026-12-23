@@ -91,3 +91,18 @@ def test_contractor_share_setting_conserves_money():
     w.run_until(DAY)
     w.check()
     assert w.ledger["c0:projects"] == 0
+
+
+def test_extractor_needs_its_deposit():
+    from app.content import load_catalog
+    from app.domain.world import World
+
+    w = World(Rules(), load_catalog(), 1)
+    c = w.activate(0, "c0", deposits=("forest",))
+    c.stage = 2
+    with pytest.raises(RuleError, match="RULE_FORBIDDEN"):
+        w.submit("a", "c0", "build", type="iron_mine")
+    w.submit("b", "c0", "build", type="timber_mill")
+    w.run_until(2 * DAY)
+    w.check()
+    assert set(c.deposits) == {"forest"}

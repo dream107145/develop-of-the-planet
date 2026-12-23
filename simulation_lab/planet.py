@@ -25,10 +25,10 @@ def location(rng: random.Random, profile: str) -> dict[str, int]:
 
 
 class Planet:
-    def __init__(self, seed, plan, slots=None, rules=None):
+    def __init__(self, seed, plan, slots=None, rules=None, deposits=None):
         """plan: list of (strategy, profile, activity)."""
         self.w = World(rules or Rules(), load_catalog(), slots or len(plan), seed)
-        self.seed, self.agents, self.profile = seed, {}, {}
+        self.seed, self.agents, self.profile, self.deposits = seed, {}, {}, deposits
         for strategy, profile, activity in plan:
             self.join(strategy, profile, activity)
 
@@ -36,7 +36,10 @@ class Planet:
         slot = len(self.agents)
         rng = random.Random(f"{self.seed}:{slot}")
         cid = f"n{slot:02d}"
-        self.w.activate(slot, cid, location(rng, profile), rng.randrange(19))
+        quality, position = location(rng, profile), rng.randrange(19)
+        self.w.activate(
+            slot, cid, quality, position, self.deposits(self.seed, slot) if self.deposits else None
+        )
         self.agents[cid] = Agent(cid, strategy, self.seed, activity)
         self.profile[cid] = profile
         return cid

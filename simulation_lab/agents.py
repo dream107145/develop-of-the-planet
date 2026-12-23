@@ -36,6 +36,8 @@ class Agent:
         self.ask: dict[str, int] = {}  # percent of reference price
         self.stocked: dict[str, int] = {}
         self.offline = False
+        self.care_cap = 6
+        self.adapts = False  # True: try another industry when stuck at stage 2
         self.trim_utilities = True
         self.arable = True  # False: no land for more farms
         self.n = 0
@@ -206,13 +208,21 @@ class Agent:
             if self.output(w, c, bid) + pending < load[res] + 60 * LOT:
                 return bid
         have = {b: c.count(b) - c.starter.get(b, 0) + sum(p.type == b for p in c.projects) for b in cat}
-        steps = [b for b in STRATEGIES[self.strategy] if self.arable or b != "farm"]
+        steps = [
+            b
+            for b in STRATEGIES[self.strategy]
+            if (self.arable or b != "farm") and all(d in c.deposits for d in cat[b].deposits)
+        ]
         for bid in steps:
             if have[bid] > 0:
                 have[bid] -= 1
             elif cat[bid].stage <= c.stage:
                 return bid
-        # Plan finished: add to whatever is selling at or above reference.
+        if self.adapts and c.stage == 2:
+            for bid in ("medicine_lab", "consumer_workshop", "cement_mill", "steel_mill"):
+                if not c.count(bid) and not any(p.type == bid for p in c.projects):
+                    return bid
+        # Plan finished: add to whatever sells at or above reference, or never leaves a surplus to export.
         for bid in dict.fromkeys(steps):
             res = MAKES[bid]
             stock = w.goods.have(c.acct("firm"), res)
@@ -220,7 +230,7 @@ class Agent:
             busy = c.target.get(bid, PPM) == PPM
             if (
                 c.stage >= cat[bid].stage
-                and self.ask.get(res, 0) >= 104
+                and self.ask.get(res, 104) >= 104
                 and short
                 and busy
                 and c.count(bid) < 25
@@ -249,7 +259,7 @@ class Agent:
         if c.stage < 3:
             return []
         for bid in dict.fromkeys(STRATEGIES[self.strategy]):
-            if c.count(bid) and self.ask.get(MAKES[bid], 0) >= 100:
+            if c.count(bid) and self.ask.get(MAKES[bid], 104) >= 100:
                 q = quote(w, c, bid, 0)
                 if w.ledger[c.acct("firm")] > q["cost"] + 8 * self.firm_day_cost(w, c):
                     if not self.do(w, "upgrade", type=bid, level=0):
@@ -281,5 +291,5 @@ class Agent:
         burn = max(0, last["gov_cost"] - last["receipts"]) + 85_000 * C
         if w.ledger[c.acct("gov")] > 60 * burn + 20_000_000 * C:
             bid = "clinic" if c.count("clinic") <= c.count("education_center") else "education_center"
-            if c.count(bid) < 6:
+            if c.count(bid) < self.care_cap:
                 self.do(w, "build", type=bid)

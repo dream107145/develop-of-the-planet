@@ -41,6 +41,8 @@ def start(w, c, bid: str, from_level: int = -1) -> int:
             raise RuleError("OVER_CAP", "no free plot")
     elif c.bld.get(bid, [0, 0, 0])[from_level] <= c.upgrading.get(bid, [0, 0, 0])[from_level]:
         raise RuleError("CONFLICT", "no idle building at that level")
+    if any(d not in c.deposits for d in w.catalog.building(bid).deposits):
+        raise RuleError("RULE_FORBIDDEN", f"{bid} needs a deposit this country does not have")
     firm = c.acct("firm")
     for res, qty in q["materials"].items():
         if w.goods.have(firm, res) < qty:

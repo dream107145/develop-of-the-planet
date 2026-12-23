@@ -40,7 +40,8 @@ class World:
             for res, qty in rules.starter_goods.items():
                 self.goods.add(f"charter:{s}", res, qty, "genesis")
         for res, qty in rules.starter_goods.items():
-            self.goods.add("reserve", res, qty * slots * rules.reserve_goods_share // PPM, "genesis")
+            share = rules.reserve_medicine_share if res == "medicine" else rules.reserve_goods_share
+            self.goods.add("reserve", res, qty * slots * share // PPM, "genesis")
 
     def next_id(self) -> int:
         self.last_id += 1
@@ -52,7 +53,12 @@ class World:
         return rate * 5 * 30
 
     def activate(
-        self, slot: int, cid: str, quality: dict[str, int] | None = None, position: int = 0
+        self,
+        slot: int,
+        cid: str,
+        quality: dict[str, int] | None = None,
+        position: int = 0,
+        deposits: tuple[str, ...] | None = None,
     ) -> Country:
         """Release one charter's locked money and goods. A slot can never be released twice."""
         if self.minute % HOUR:
@@ -73,7 +79,12 @@ class World:
             bld={b: [n, 0, 0] for b, n in r.starter_buildings.items()},
             starter=dict(r.starter_buildings),
             quality=dict(quality or {}),
-            deposits={d: self.deposit_size(d) for b in self.catalog.buildings.values() for d in b.deposits},
+            deposits={
+                d: self.deposit_size(d)
+                for b in self.catalog.buildings.values()
+                for d in b.deposits
+                if deposits is None or d in deposits
+            },
             prices={k: v.price for k, v in self.catalog.resources.items()},
         )
         self.ledger.post(
