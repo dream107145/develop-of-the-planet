@@ -10,7 +10,7 @@ from .rules import DAY, HOUR, LOT, PPM
 STILL = 10_000  # below 1% a building counts as standing still
 
 
-def _next_hour(w, c):
+def next_hour(w, c):
     """What the engine would decide for the coming hour, worked out on copies."""
     trial, ledger = copy.deepcopy(c), Ledger()
     ledger.balances = dict(w.ledger.balances)
@@ -21,7 +21,7 @@ def _next_hour(w, c):
 
 def buildings(w, c) -> dict[str, dict]:
     """For every building type: how much of it runs in the coming hour (ppm) and what holds it back."""
-    hour, out = _next_hour(w, c), {}
+    hour, out = next_hour(w, c), {}
     firm, gov = c.acct("firm"), c.acct("gov")
     space = storage_capacity(w, c) - stored(w, c)
     runs = {}

@@ -35,14 +35,14 @@ def start(w, c, bid: str, from_level: int = -1) -> int:
         raise RuleError("RULE_FORBIDDEN", "maximum level is 3")
     q = quote(w, c, bid, from_level)
     if c.stage < q["stage"]:
-        raise RuleError("RULE_FORBIDDEN", f"{bid} needs stage {q['stage']}")
+        raise RuleError("RULE_FORBIDDEN", f"this needs civilization stage {q['stage']}")
     if from_level < 0:
         if plots_used(w, c) + w.catalog.building(bid).plots > w.rules.plots:
-            raise RuleError("OVER_CAP", "no free plot")
+            raise RuleError("OVER_CAP", "all plots are in use")
     elif c.bld.get(bid, [0, 0, 0])[from_level] <= c.upgrading.get(bid, [0, 0, 0])[from_level]:
-        raise RuleError("CONFLICT", "no idle building at that level")
+        raise RuleError("CONFLICT", "no building of that level is free to upgrade")
     if any(d not in c.deposits for d in w.catalog.building(bid).deposits):
-        raise RuleError("RULE_FORBIDDEN", f"{bid} needs a deposit this country does not have")
+        raise RuleError("RULE_FORBIDDEN", "this country does not have the deposit it needs")
     if sum(p.minutes - p.done for p in c.projects) + q["minutes"] > w.rules.queue_minutes:
         raise RuleError("OVER_CAP", "the building queue holds at most 48 hours of work")
     firm = c.acct("firm")
@@ -98,7 +98,7 @@ def cancel(w, c, project_id: int) -> None:
     """Return unspent escrow and unused materials only."""
     p = next((p for p in c.projects if p.id == project_id), None)
     if p is None:
-        raise RuleError("CONFLICT", "no such active project")
+        raise RuleError("CONFLICT", "that project is already finished or cancelled")
     w.ledger.move("project refund", c.acct("projects"), c.acct(p.payer), p.cost - p.paid_home - p.paid_firm)
     for res, qty in p.materials.items():
         w.goods.release(c.acct("firm"), res, qty - p.used.get(res, 0))

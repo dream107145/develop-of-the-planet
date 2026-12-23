@@ -78,9 +78,11 @@ def place(w, cid, actor, res, side, price, qty, max_total=0, hours=24, credit=Fa
 
 def _check_credit(w, c, actor: str, res: str, total: int) -> None:
     if actor != "gov" or res not in ("food", "medicine", "fuel") or c.defaults:
-        raise RuleError("RULE_FORBIDDEN", "credit is for public purchases of essentials")
+        raise RuleError(
+            "RULE_FORBIDDEN", "credit is only for food, medicine and fuel, and not after a missed payment"
+        )
     if c.debt + total > credit_limit(w, c):
-        raise RuleError("OVER_CAP", "credit limit")
+        raise RuleError("OVER_CAP", "this is more than the credit limit")
 
 
 def reserve_share(w, c, res: str) -> int:
@@ -91,6 +93,8 @@ def reserve_share(w, c, res: str) -> int:
 
 def reserve_quote(w, res: str, qty: int) -> dict:
     """The full delivered price from the reserve. It does not change with demand."""
+    if res not in w.rules.starter_goods:
+        raise RuleError("RULE_FORBIDDEN", f"the planetary reserve does not sell {res}")
     price = w.catalog.resources[res].price * w.rules.reserve_markup // PPM
     hubs = RESERVE_HUBS
     value = qty * price // LOT
@@ -105,8 +109,7 @@ def reserve_quote(w, res: str, qty: int) -> dict:
 
 def buy_from_reserve(w, c, res: str, qty: int, actor: str = "firm", credit: bool = False) -> int:
     """Buy at the published price and ship at once (decision S1 of the Stage 2 plan)."""
-    if res not in w.rules.starter_goods:
-        raise RuleError("RULE_FORBIDDEN", f"the reserve does not hold {res}")
+    q = reserve_quote(w, res, qty)
     if actor not in ("firm", "gov"):
         raise RuleError("RULE_FORBIDDEN", "bad payer")
     if qty <= 0:
@@ -116,10 +119,9 @@ def buy_from_reserve(w, c, res: str, qty: int, actor: str = "firm", credit: bool
     if qty > w.goods.have(RESERVE, res):
         raise RuleError("INSUFFICIENT_STOCK", "the reserve has run out")
     if stored(w, c) + c.incoming + qty > storage_capacity(w, c):
-        raise RuleError("OVER_CAP", "storage")
+        raise RuleError("OVER_CAP", "there is not enough room in storage")
     if qty > min(_handling_left(w, c.id), w.reserve_handling):
         raise RuleError("NO_ROUTE", "the transport terminal is full for today")
-    q = reserve_quote(w, res, qty)
     total = q["value"] + q["fee"] + q["freight"]
     if credit:
         _check_credit(w, c, actor, res, total)

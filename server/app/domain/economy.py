@@ -91,6 +91,7 @@ def begin_hour(w, c) -> None:
     can_fund = {o: w.ledger[c.acct(o)] * 24 // r.wage for o in ("firm", "gov")}
     posts = {"firm": 0, "gov": 0}
     eff: dict[str, int] = {}
+    jobs: dict[str, int] = {}
     for bid in order_of(c):
         owner = "gov" if bid == "admin" else cat[bid].owner
         full = r.admin_posts if bid == "admin" else full_posts(w, c, bid)
@@ -100,6 +101,7 @@ def begin_hour(w, c) -> None:
         got = max(0, min(want, labor, can_fund[owner] - posts[owner]))
         labor -= got
         posts[owner] += got
+        jobs[bid] = got
         eff[bid] = got * PPM // full * c.condition.get(bid, PPM) // PPM * c.productivity // PPM
     staffed = dict(eff)
     eff.pop("admin", None)
@@ -142,6 +144,8 @@ def begin_hour(w, c) -> None:
     c.hour = {
         "scale": {b: scale(b) for b in eff},
         "staffed": staffed,
+        "jobs": jobs,
+        "free_workers": max(0, labor) - crews * r.crew,
         "cover": cover,
         "makers": [b for b in makers if scale(b)],
         "water": home_water,
