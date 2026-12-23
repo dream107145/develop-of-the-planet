@@ -62,7 +62,7 @@ func fill() -> void:
 	var group: Dictionary = view.divisions.filter(func(d): return d.name == tab)[0]
 	var until := "to day %d" % (group.to_day + 1) if group.to_day != null else "onward"
 	title("SEASON %d" % view.season.number, "%d day%s left" % [view.season.days_left, "" if view.season.days_left == 1 else "s"])
-	note("Countries in their day %d %s. Everyone is compared only with countries of about the same age, so starting late is no disadvantage." % [group.from_day + 1, until])
+	note("Countries in their day %d %s. Countries of other ages are ranked separately." % [group.from_day + 1, until])
 	var choice := UI.row([], 6)
 	for id in BOARDS:
 		var b := UI.grow(UI.button(BOARDS[id][0], func():

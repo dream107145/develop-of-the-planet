@@ -1,6 +1,6 @@
 # Stage 4 plan: goals and competition
 
-**Status:** waiting for the owner's approval.
+**Status:** approved by the owner on 2026-12-24, including decisions U1 to U6, and built. See the [report](STAGE4_REPORT.md). The test with real people is still open.
 
 **Goal:** a new player learns the basics on a private practice planet, always sees what to aim for, and can compare their country fairly with others of the same age.
 

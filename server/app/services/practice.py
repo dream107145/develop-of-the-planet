@@ -118,7 +118,9 @@ async def state(conn, user_id: UUID) -> dict | None:
     while step <= LAST and _done(w, c, step):
         step += 1
     if step != row["practice_step"]:
-        await conn.execute("UPDATE planets SET practice_step = $2 WHERE id = $1", row["id"], step)
+        await conn.execute(
+            "UPDATE planets SET practice_step = greatest(practice_step, $2) WHERE id = $1", row["id"], step
+        )
     if step > LAST:
         await conn.execute(
             "UPDATE users SET practiced_at = coalesce(practiced_at, now()) WHERE id = $1", user_id

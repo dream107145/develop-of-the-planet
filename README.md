@@ -1,6 +1,6 @@
 # Develop of the Planet
 
-A persistent multiplayer strategy game about running a country. Stage 0 (the economy engine), Stage 1 (server, map, login and first client), Stage 2 (running your country) and Stage 3 (trade between countries) are done. You can found a country, build, tax, recover from shortages, trade on a planetary market, sign supply contracts and leave an autopilot in charge. Goals, rankings and a tutorial come in Stage 4.
+A persistent multiplayer strategy game about running a country. Stage 0 (the economy engine), Stage 1 (server, map, login and first client), Stage 2 (running your country), Stage 3 (trade between countries) and Stage 4 (goals and competition) are built. You can found a country, build, tax, recover from shortages, trade on a planetary market, sign supply contracts, leave an autopilot in charge, and compare your country with others of its age. New players learn the basics on a private practice planet.
 
 - [Development plan](docs/DEVELOPMENT_PLAN.md)
 - [Stage 0 assumptions](docs/STAGE0_ASSUMPTIONS.md)
@@ -13,6 +13,8 @@ A persistent multiplayer strategy game about running a country. Stage 0 (the eco
 - [Stage 3 plan](docs/STAGE3_PLAN.md)
 - [Stage 3 report](docs/STAGE3_REPORT.md)
 - [Stage 4 plan](docs/STAGE4_PLAN.md)
+- [Stage 4 report](docs/STAGE4_REPORT.md)
+- [Play tests with real people](docs/playtest/HOST_GUIDE.md)
 - [Design specs](design/Develop_of_the_Planet_Docs_V3/README.md), the source of truth
 
 ## Run it
@@ -52,6 +54,16 @@ python scripts/play.py
 It first brings the database and existing planets up to date. A planet with fewer than eight active countries also gets computer-run ones, so that there is somebody to trade with. The game opens in its own window, not in a browser. The server at http://127.0.0.1:8765 only answers while this command runs.
 
 The planet runs in real time while the clock runs. After a break, the clock catches up on every missed hour.
+
+### Unusual trades
+
+The server records trades between two players that look arranged, and holds the contract points involved until you decide. It takes nothing away.
+
+```
+python -m app.admin reviews
+python -m app.admin review CASE fine
+python -m app.admin review CASE unfair
+```
 
 ### Balance experiments
 

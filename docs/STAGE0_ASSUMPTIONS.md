@@ -33,7 +33,7 @@ The numeric values are in the `ASSUMED` section of `server/app/domain/rules.py`.
 - Population is constant, as doc 02 allows for the first pilot.
 - Building condition is tracked per building type, not per building.
 - The profit tax counts cash in and out. Construction spending is not deducted.
-- Supply contracts exist since Stage 3, but the contract part of the diplomacy score is still zero. The score is only used in balance tests; Stage 4 adds rankings and should count them.
+- Supply contracts count in the diplomacy score since Stage 4 (V3-018). Scripted players sign none, so this part is zero for them in balance tests.
 - Matching fees collect in the operator account and are not spent. The plan for recycling them is still to be designed.
 - Goods that arrive when warehouses are full are accepted. Production stops until there is room.
 - Snapshots are JSON. The database arrives in Stage 1.
