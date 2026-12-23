@@ -1,0 +1,6 @@
+PASS: 24 resource IDs, 64 unique building IDs, 18 formation IDs; references resolve.
+PASS: material bills + default construction labor within reference-value contract budgets; stage input dependencies checked (documented starter medicine and fuel exceptions).
+PASS: starter catalog retains 57 plots, 1.05M beds, 15k storage, 156k business posts, 6k institutional posts + 14k admin and nominal utility/food coverage.
+PASS: illustrative control-delta/tie/bound checks.
+Reference-margin screen for commodity producers, nonpositive candidates: none at listed reference prices; real demand, utilization, depreciation and delivery not tested
+PASS: STATIC DESIGN CHECKS ONLY. No engine, actual asset, balance, multiplayer or export tests executed.

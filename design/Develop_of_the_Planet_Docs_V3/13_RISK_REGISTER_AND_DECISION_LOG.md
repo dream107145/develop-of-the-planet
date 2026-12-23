@@ -1,0 +1,39 @@
+# Risk register and decision log V3
+V2 historical decisions below remain relevant unless amended by V3. Original V1 and V2 preserved. Owner reviews proposed change set before committing.
+| Risk | Severity | inherited / V3 response | Residual uncertainty |
+|---|---|---|---|
+| No win/progression goal | Critical | milestones, specialty ranks, persistent seasons | fun and score behavior untested |
+| Economic model incomplete | Critical | separate household/firm/public budgets, explicit cash genesis and goods/wage rules | candidate rates require calibration |
+| Unviable starting settlement | Critical | prebuilt essentials, finite stocks and comparable charter funds | geography and affordability simulations |
+| Permanent incumbent dominance | Critical | age brackets, capacity/maintenance costs, reserve alternatives | alliances and wealth concentration |
+| Multi-account/market manip | Critical | idempotent grants, reserve locks, physical GDP, verified deliveries, appeals | complex collusion detection |
+| Inactive player loss | High | capped funded automation, 48h protection goals, no forcible takeover | crisis severity tuning |
+| AI takeover unfairness | High | reserve charter vs succession, no new grants | slot supply/matching |
+| Geography meaningless | High | delivered prices, routes, capacity, alternative resource access | transport friction |
+| Spreadsheet UX | High | map-first visuals, tutorial, goals, brief | human accessibility and art cost |
+| Unaffordable AI | High | rule/utility baseline, capped optional LLM plans | provider cost and quality |
+| Low player density | High | 48 active pilot, AI trade with same constraints | liquidity and social community |
+| Endless scope | High | core loop stage gates, war later | discipline and dependencies |
+| Data corruption/outage | Critical | ledger, locks, immutable replay, restore tests | operational readiness |
+| Commercial failure | High | validate fun, retention and fair cosmetics | no revenues assumed |
+
+## Decision records
+- V2-001 Retain accepted 2D map, 3D buildings, persistent worlds, virtual currency, AI integration, deterministic authority; initial 1,000,000 citizens, scale to up to 1,000 slots after testing.
+- V2-002 Replace universal active unclaimed AI with reserve charter escrow + distinct active AI competitors; optional disclosed succession, no reset.
+- V2-003 Multi-actor economy and fixed genesis currency envelope; virtual credit funded from reserve. Impacts 02,05,06,15.
+- V2-004 Essential starter assets and clear units; 48-country pilot, candidate balance. Impacts 00,01,15.
+- V2-005 Early simplified logistics and utility locality; no instant global electricity. Impacts 02,04,06.
+- V2-006 Stage progression, age divisions, 60-day seasons without forced wipe; no paid power. Impacts 01,08,16.
+- V2-007 Rule-based offline operation, utility AI and optional bounded LLM. Impacts 03,08,12.
+- V2-008 Recovery and anti-domination: finite support, transparent restructuring, no reroll. Impacts 02,07,16.
+- V2-009 Prioritize headless economics + playable vertical slice; generative AI and scope expansion later. Impacts 09,10,11.
+## Validation/owner decisions
+Confirm desktop-first pilot and charter branding, exact target concurrency, maximum operating expense, legal jurisdiction/privacy/age rating, accessibility/languages and moderation ownership. Numerical rates, recipes, availability, constraints and scoring weights are provisional test fixtures. No implementation agent may silently change them; propose change ID, rationale, old/new values, benchmark, affected docs, migration and owner approval. Any hold or conflicting rule must be disclosed.
+
+## V3 decisions and new risks
+- V3-001: war is a planned core product system post-economic gate; strategic region control, formation-level simulation; no individual people.
+- V3-002: limited frontier conquest and non-coercive treaty purchase, protected homeland, 24h notice, bounded default settlement; developed/private or populated region transfers deferred.
+- V3-003: full content catalogs 64 building types, 24 resources, 18 formation templates, 50 UI scenes; preserve 17 core, 57 starter buildings, 1M citizens, currency design.
+- V3-004: original GLB asset pipeline and staged construction animation with responsive common GDScript client; device export support unverified.
+- V3-005: all new rates, unit scores, deadlines, limits, plots and unlock stages are initial candidate balance, owner approval and playtesting required.
+Residual risks: complexity of economics and new service demand, early military dominance, unclear defense coverage, missing asset production, cross-platform rendering/asset pressure, and protected-zone adjudication bugs. Gate release on 09 and conflict scenarios. Resolve catalog conflicts by explicit change request and regenerate source. No assumption that advanced content, military assets or live war is implemented.

@@ -1,0 +1,3023 @@
+[
+  {
+    "id": "housing_district",
+    "name": "Housing District",
+    "category": "Residential",
+    "minimum_civilization_stage": 1,
+    "phase": "economic_core",
+    "owner_type": "enterprise",
+    "footprint_plots": 1,
+    "construction_cost_c": 3000000,
+    "construction_hours": 8,
+    "construction_material_lots": {
+      "timber": "100",
+      "stone": "150",
+      "cement": "80",
+      "steel": "20"
+    },
+    "worker_posts": 1000,
+    "upkeep_c_day": 2000,
+    "inputs_per_day": {
+      "water": "0.5",
+      "power": "0.5"
+    },
+    "outputs_or_capacity": {
+      "beds": "50000"
+    },
+    "site_rule": "Urban serviced plot",
+    "pollution_weight_per_fully_utilized_day": 0,
+    "visual_description": "Modern apartment blocks, courtyard and access road",
+    "operational_animation": "Window lights",
+    "asset_base": "bld_housing_district",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "farm",
+    "name": "Farm",
+    "category": "Agriculture",
+    "minimum_civilization_stage": 1,
+    "phase": "economic_core",
+    "owner_type": "enterprise",
+    "footprint_plots": 1,
+    "construction_cost_c": 1200000,
+    "construction_hours": 4,
+    "construction_material_lots": {
+      "timber": "40",
+      "stone": "60",
+      "machinery": "4"
+    },
+    "worker_posts": 8000,
+    "upkeep_c_day": 1500,
+    "inputs_per_day": {
+      "water": "15",
+      "power": "5"
+    },
+    "outputs_or_capacity": {
+      "food": "100"
+    },
+    "site_rule": "Arable land",
+    "pollution_weight_per_fully_utilized_day": 1,
+    "visual_description": "Crop fields, farm sheds, irrigation",
+    "operational_animation": "Slow tractor silhouette, crop variation",
+    "asset_base": "bld_farm",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "water_plant",
+    "name": "Water Plant",
+    "category": "Utilities",
+    "minimum_civilization_stage": 1,
+    "phase": "economic_core",
+    "owner_type": "enterprise",
+    "footprint_plots": 1,
+    "construction_cost_c": 1700000,
+    "construction_hours": 6,
+    "construction_material_lots": {
+      "stone": "100",
+      "cement": "60",
+      "steel": "15"
+    },
+    "worker_posts": 2000,
+    "upkeep_c_day": 1000,
+    "inputs_per_day": {
+      "power": "5"
+    },
+    "outputs_or_capacity": {
+      "water": "150"
+    },
+    "site_rule": "Freshwater source and network",
+    "pollution_weight_per_fully_utilized_day": 1,
+    "visual_description": "Treatment buildings, tanks and pipe manifold",
+    "operational_animation": "Water surface shimmer",
+    "asset_base": "bld_water_plant",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "renewable_power",
+    "name": "Renewable Power Plant",
+    "category": "Utilities",
+    "minimum_civilization_stage": 1,
+    "phase": "economic_core",
+    "owner_type": "enterprise",
+    "footprint_plots": 1,
+    "construction_cost_c": 2000000,
+    "construction_hours": 6,
+    "construction_material_lots": {
+      "stone": "100",
+      "cement": "50",
+      "steel": "20",
+      "machinery": "8"
+    },
+    "worker_posts": 3000,
+    "upkeep_c_day": 1500,
+    "inputs_per_day": {},
+    "outputs_or_capacity": {
+      "power": "150"
+    },
+    "site_rule": "Renewable resource potential and grid",
+    "pollution_weight_per_fully_utilized_day": 0,
+    "visual_description": "Solar panels and compact wind turbines",
+    "operational_animation": "Turbine rotation",
+    "asset_base": "bld_renewable_power",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "timber_mill",
+    "name": "Timber Mill",
+    "category": "Extraction",
+    "minimum_civilization_stage": 2,
+    "phase": "economic_core",
+    "owner_type": "enterprise",
+    "footprint_plots": 1,
+    "construction_cost_c": 900000,
+    "construction_hours": 4,
+    "construction_material_lots": {
+      "timber": "20",
+      "stone": "50",
+      "machinery": "4"
+    },
+    "worker_posts": 3000,
+    "upkeep_c_day": 900,
+    "inputs_per_day": {
+      "water": "2",
+      "power": "10",
+      "forest_deposit": "100"
+    },
+    "outputs_or_capacity": {
+      "timber": "100"
+    },
+    "site_rule": "Renewable forest deposit",
+    "pollution_weight_per_fully_utilized_day": 2,
+    "visual_description": "Covered mill, timber stacks",
+    "operational_animation": "Conveyor loop",
+    "asset_base": "bld_timber_mill",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "quarry",
+    "name": "Stone Quarry",
+    "category": "Extraction",
+    "minimum_civilization_stage": 2,
+    "phase": "economic_core",
+    "owner_type": "enterprise",
+    "footprint_plots": 1,
+    "construction_cost_c": 900000,
+    "construction_hours": 4,
+    "construction_material_lots": {
+      "timber": "20",
+      "stone": "30",
+      "machinery": "4"
+    },
+    "worker_posts": 3000,
+    "upkeep_c_day": 900,
+    "inputs_per_day": {
+      "water": "2",
+      "power": "10",
+      "stone_deposit": "100"
+    },
+    "outputs_or_capacity": {
+      "stone": "100"
+    },
+    "site_rule": "Stone deposit",
+    "pollution_weight_per_fully_utilized_day": 2,
+    "visual_description": "Terraced quarry, crusher and piles",
+    "operational_animation": "Slow conveyor",
+    "asset_base": "bld_quarry",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "iron_mine",
+    "name": "Iron Ore Mine",
+    "category": "Extraction",
+    "minimum_civilization_stage": 2,
+    "phase": "economic_core",
+    "owner_type": "enterprise",
+    "footprint_plots": 1,
+    "construction_cost_c": 1100000,
+    "construction_hours": 5,
+    "construction_material_lots": {
+      "timber": "40",
+      "stone": "80",
+      "machinery": "5"
+    },
+    "worker_posts": 4000,
+    "upkeep_c_day": 1000,
+    "inputs_per_day": {
+      "water": "5",
+      "power": "15",
+      "iron_deposit": "100"
+    },
+    "outputs_or_capacity": {
+      "iron_ore": "100"
+    },
+    "site_rule": "Iron deposit",
+    "pollution_weight_per_fully_utilized_day": 3,
+    "visual_description": "Open extraction terraces and ore storage",
+    "operational_animation": "Haul vehicle loop",
+    "asset_base": "bld_iron_mine",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "fuel_works",
+    "name": "Fuel Works",
+    "category": "Extraction",
+    "minimum_civilization_stage": 2,
+    "phase": "economic_core",
+    "owner_type": "enterprise",
+    "footprint_plots": 1,
+    "construction_cost_c": 1800000,
+    "construction_hours": 6,
+    "construction_material_lots": {
+      "stone": "80",
+      "cement": "50",
+      "steel": "20",
+      "machinery": "6"
+    },
+    "worker_posts": 4000,
+    "upkeep_c_day": 1200,
+    "inputs_per_day": {
+      "water": "5",
+      "power": "10",
+      "fuel_deposit": "50"
+    },
+    "outputs_or_capacity": {
+      "fuel": "50"
+    },
+    "site_rule": "Fuel deposit",
+    "pollution_weight_per_fully_utilized_day": 4,
+    "visual_description": "Industrial fuel storage and processing buildings",
+    "operational_animation": "Indicator lights",
+    "asset_base": "bld_fuel_works",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "steel_mill",
+    "name": "Steel Mill",
+    "category": "Manufacturing",
+    "minimum_civilization_stage": 2,
+    "phase": "economic_core",
+    "owner_type": "enterprise",
+    "footprint_plots": 1,
+    "construction_cost_c": 3000000,
+    "construction_hours": 10,
+    "construction_material_lots": {
+      "stone": "150",
+      "cement": "80",
+      "steel": "30",
+      "machinery": "10"
+    },
+    "worker_posts": 6000,
+    "upkeep_c_day": 2500,
+    "inputs_per_day": {
+      "iron_ore": "80",
+      "fuel": "20",
+      "water": "5",
+      "power": "20"
+    },
+    "outputs_or_capacity": {
+      "steel": "40"
+    },
+    "site_rule": "Industrial zone",
+    "pollution_weight_per_fully_utilized_day": 6,
+    "visual_description": "Heavy mill halls and chimneys",
+    "operational_animation": "Subtle chimney emissions",
+    "asset_base": "bld_steel_mill",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "cement_mill",
+    "name": "Cement Mill",
+    "category": "Manufacturing",
+    "minimum_civilization_stage": 2,
+    "phase": "economic_core",
+    "owner_type": "enterprise",
+    "footprint_plots": 1,
+    "construction_cost_c": 2200000,
+    "construction_hours": 8,
+    "construction_material_lots": {
+      "stone": "100",
+      "cement": "30",
+      "steel": "25",
+      "machinery": "8"
+    },
+    "worker_posts": 4000,
+    "upkeep_c_day": 1800,
+    "inputs_per_day": {
+      "stone": "80",
+      "fuel": "8",
+      "water": "5",
+      "power": "15"
+    },
+    "outputs_or_capacity": {
+      "cement": "60"
+    },
+    "site_rule": "Industrial zone",
+    "pollution_weight_per_fully_utilized_day": 5,
+    "visual_description": "Silos, conveyors, enclosed production hall",
+    "operational_animation": "Conveyor and dust effect",
+    "asset_base": "bld_cement_mill",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "machine_factory",
+    "name": "Machinery Factory",
+    "category": "Manufacturing",
+    "minimum_civilization_stage": 3,
+    "phase": "economic_core",
+    "owner_type": "enterprise",
+    "footprint_plots": 1,
+    "construction_cost_c": 4000000,
+    "construction_hours": 12,
+    "construction_material_lots": {
+      "stone": "150",
+      "cement": "100",
+      "steel": "50",
+      "machinery": "10"
+    },
+    "worker_posts": 5000,
+    "upkeep_c_day": 3000,
+    "inputs_per_day": {
+      "steel": "20",
+      "fuel": "5",
+      "water": "5",
+      "power": "30"
+    },
+    "outputs_or_capacity": {
+      "machinery": "12"
+    },
+    "site_rule": "Industrial zone",
+    "pollution_weight_per_fully_utilized_day": 3,
+    "visual_description": "Modern assembly hall and loading bays",
+    "operational_animation": "Door and status lights",
+    "asset_base": "bld_machine_factory",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "warehouse",
+    "name": "Warehouse",
+    "category": "Logistics",
+    "minimum_civilization_stage": 1,
+    "phase": "economic_core",
+    "owner_type": "enterprise",
+    "footprint_plots": 1,
+    "construction_cost_c": 800000,
+    "construction_hours": 4,
+    "construction_material_lots": {
+      "timber": "30",
+      "stone": "70",
+      "cement": "30"
+    },
+    "worker_posts": 1000,
+    "upkeep_c_day": 800,
+    "inputs_per_day": {
+      "water": "1",
+      "power": "2"
+    },
+    "outputs_or_capacity": {
+      "storage_lots": "5000"
+    },
+    "site_rule": "Road-connected plot",
+    "pollution_weight_per_fully_utilized_day": 0,
+    "visual_description": "Modular distribution shed",
+    "operational_animation": "Loading bay lights",
+    "asset_base": "bld_warehouse",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "transport_terminal",
+    "name": "Transport Terminal",
+    "category": "Logistics",
+    "minimum_civilization_stage": 1,
+    "phase": "economic_core",
+    "owner_type": "enterprise",
+    "footprint_plots": 1,
+    "construction_cost_c": 1500000,
+    "construction_hours": 6,
+    "construction_material_lots": {
+      "stone": "100",
+      "cement": "60",
+      "steel": "25"
+    },
+    "worker_posts": 2000,
+    "upkeep_c_day": 1000,
+    "inputs_per_day": {
+      "water": "1",
+      "power": "5",
+      "fuel": "2"
+    },
+    "outputs_or_capacity": {
+      "handling_lots": "1000"
+    },
+    "site_rule": "Road connection",
+    "pollution_weight_per_fully_utilized_day": 1,
+    "visual_description": "Cargo platforms, loading ramps and sheds",
+    "operational_animation": "Cargo movement",
+    "asset_base": "bld_transport_terminal",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "clinic",
+    "name": "Clinic",
+    "category": "Public services",
+    "minimum_civilization_stage": 1,
+    "phase": "economic_core",
+    "owner_type": "public",
+    "footprint_plots": 1,
+    "construction_cost_c": 1400000,
+    "construction_hours": 6,
+    "construction_material_lots": {
+      "stone": "80",
+      "cement": "40",
+      "steel": "10"
+    },
+    "worker_posts": 3000,
+    "upkeep_c_day": 1000,
+    "inputs_per_day": {
+      "water": "2",
+      "power": "4",
+      "medicine": "2"
+    },
+    "outputs_or_capacity": {
+      "health_coverage": "100000"
+    },
+    "site_rule": "Serviced urban zone",
+    "pollution_weight_per_fully_utilized_day": 0,
+    "visual_description": "Low-rise contemporary medical center",
+    "operational_animation": "Window lights",
+    "asset_base": "bld_clinic",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "education_center",
+    "name": "Education Center",
+    "category": "Public services",
+    "minimum_civilization_stage": 1,
+    "phase": "economic_core",
+    "owner_type": "public",
+    "footprint_plots": 1,
+    "construction_cost_c": 1400000,
+    "construction_hours": 6,
+    "construction_material_lots": {
+      "stone": "80",
+      "cement": "40",
+      "steel": "10"
+    },
+    "worker_posts": 3000,
+    "upkeep_c_day": 1000,
+    "inputs_per_day": {
+      "water": "2",
+      "power": "4"
+    },
+    "outputs_or_capacity": {
+      "education_coverage": "100000"
+    },
+    "site_rule": "Serviced urban zone",
+    "pollution_weight_per_fully_utilized_day": 0,
+    "visual_description": "Campus buildings and landscaped courtyard",
+    "operational_animation": "Window lights",
+    "asset_base": "bld_education_center",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "medicine_lab",
+    "name": "Medicine Laboratory",
+    "category": "Manufacturing",
+    "minimum_civilization_stage": 2,
+    "phase": "economic_core",
+    "owner_type": "enterprise",
+    "footprint_plots": 1,
+    "construction_cost_c": 2400000,
+    "construction_hours": 8,
+    "construction_material_lots": {
+      "stone": "100",
+      "cement": "60",
+      "steel": "20",
+      "machinery": "6"
+    },
+    "worker_posts": 3000,
+    "upkeep_c_day": 2000,
+    "inputs_per_day": {
+      "timber": "10",
+      "fuel": "4",
+      "water": "5",
+      "power": "12"
+    },
+    "outputs_or_capacity": {
+      "medicine": "20"
+    },
+    "site_rule": "Industrial serviced zone",
+    "pollution_weight_per_fully_utilized_day": 1,
+    "visual_description": "Clean biomedical research-production facility",
+    "operational_animation": "Ventilation animation",
+    "asset_base": "bld_medicine_lab",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "consumer_workshop",
+    "name": "Consumer Goods Workshop",
+    "category": "Manufacturing",
+    "minimum_civilization_stage": 2,
+    "phase": "economic_core",
+    "owner_type": "enterprise",
+    "footprint_plots": 1,
+    "construction_cost_c": 1600000,
+    "construction_hours": 6,
+    "construction_material_lots": {
+      "stone": "80",
+      "cement": "40",
+      "steel": "10",
+      "machinery": "3"
+    },
+    "worker_posts": 3000,
+    "upkeep_c_day": 1000,
+    "inputs_per_day": {
+      "timber": "20",
+      "fuel": "2",
+      "water": "5",
+      "power": "10"
+    },
+    "outputs_or_capacity": {
+      "consumer_goods": "100"
+    },
+    "site_rule": "Industrial serviced zone",
+    "pollution_weight_per_fully_utilized_day": 1,
+    "visual_description": "Small modern manufacturing facility",
+    "operational_animation": "Loading light loop",
+    "asset_base": "bld_consumer_workshop",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "greenhouse",
+    "name": "Automated Greenhouse",
+    "category": "Agriculture",
+    "minimum_civilization_stage": 3,
+    "phase": "civilian_expansion",
+    "owner_type": "enterprise",
+    "footprint_plots": 1,
+    "construction_cost_c": 3200000,
+    "construction_hours": 10,
+    "construction_material_lots": {
+      "timber": "40",
+      "stone": "80",
+      "cement": "60",
+      "steel": "20",
+      "machinery": "5"
+    },
+    "worker_posts": 3500,
+    "upkeep_c_day": 2200,
+    "inputs_per_day": {
+      "water": "8",
+      "power": "20",
+      "agri_inputs": "4"
+    },
+    "outputs_or_capacity": {
+      "food": "160"
+    },
+    "site_rule": "Arable site with utilities",
+    "pollution_weight_per_fully_utilized_day": 1,
+    "visual_description": "Glazed greenhouse complex",
+    "operational_animation": "Ventilation fans",
+    "asset_base": "bld_greenhouse",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "livestock_farm",
+    "name": "Livestock Farm",
+    "category": "Agriculture",
+    "minimum_civilization_stage": 2,
+    "phase": "civilian_expansion",
+    "owner_type": "enterprise",
+    "footprint_plots": 1,
+    "construction_cost_c": 2600000,
+    "construction_hours": 8,
+    "construction_material_lots": {
+      "timber": "40",
+      "stone": "80",
+      "cement": "60",
+      "steel": "20",
+      "machinery": "5"
+    },
+    "worker_posts": 5000,
+    "upkeep_c_day": 1800,
+    "inputs_per_day": {
+      "water": "20",
+      "power": "8",
+      "agri_inputs": "2"
+    },
+    "outputs_or_capacity": {
+      "food": "140"
+    },
+    "site_rule": "Arable serviced zone",
+    "pollution_weight_per_fully_utilized_day": 3,
+    "visual_description": "Agricultural barns and pasture enclosures",
+    "operational_animation": "Ventilation fans; no individual creatures required",
+    "asset_base": "bld_livestock_farm",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "fishery",
+    "name": "Coastal Fishery",
+    "category": "Agriculture",
+    "minimum_civilization_stage": 2,
+    "phase": "civilian_expansion",
+    "owner_type": "enterprise",
+    "footprint_plots": 1,
+    "construction_cost_c": 2400000,
+    "construction_hours": 8,
+    "construction_material_lots": {
+      "timber": "40",
+      "stone": "80",
+      "cement": "60",
+      "steel": "20",
+      "machinery": "5"
+    },
+    "worker_posts": 4500,
+    "upkeep_c_day": 2000,
+    "inputs_per_day": {
+      "water": "3",
+      "power": "8",
+      "fuel": "3",
+      "fish_deposit": "120"
+    },
+    "outputs_or_capacity": {
+      "food": "120"
+    },
+    "site_rule": "Coast and renewable fishing stock",
+    "pollution_weight_per_fully_utilized_day": 1,
+    "visual_description": "Fishing docks and processing sheds",
+    "operational_animation": "Small boat loop",
+    "asset_base": "bld_fishery",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "cold_storage",
+    "name": "Cold Storage Center",
+    "category": "Logistics",
+    "minimum_civilization_stage": 3,
+    "phase": "civilian_expansion",
+    "owner_type": "enterprise",
+    "footprint_plots": 1,
+    "construction_cost_c": 2100000,
+    "construction_hours": 8,
+    "construction_material_lots": {
+      "timber": "40",
+      "stone": "80",
+      "cement": "60",
+      "steel": "20",
+      "machinery": "5"
+    },
+    "worker_posts": 1200,
+    "upkeep_c_day": 1700,
+    "inputs_per_day": {
+      "water": "1",
+      "power": "12"
+    },
+    "outputs_or_capacity": {
+      "cold_storage_lots": "3000"
+    },
+    "site_rule": "Road and power connection",
+    "pollution_weight_per_fully_utilized_day": 1,
+    "visual_description": "Insulated storage buildings",
+    "operational_animation": "Cooling fan motion",
+    "asset_base": "bld_cold_storage",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "desalination",
+    "name": "Desalination Facility",
+    "category": "Utilities",
+    "minimum_civilization_stage": 3,
+    "phase": "civilian_expansion",
+    "owner_type": "enterprise",
+    "footprint_plots": 2,
+    "construction_cost_c": 5000000,
+    "construction_hours": 14,
+    "construction_material_lots": {
+      "timber": "80",
+      "stone": "160",
+      "cement": "120",
+      "steel": "40",
+      "machinery": "10"
+    },
+    "worker_posts": 2500,
+    "upkeep_c_day": 3500,
+    "inputs_per_day": {
+      "power": "30"
+    },
+    "outputs_or_capacity": {
+      "water": "400"
+    },
+    "site_rule": "Coastal network-connected site",
+    "pollution_weight_per_fully_utilized_day": 2,
+    "visual_description": "Coastal modern treatment complex",
+    "operational_animation": "Water channel shimmer",
+    "asset_base": "bld_desalination",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "hydropower",
+    "name": "Hydroelectric Dam",
+    "category": "Utilities",
+    "minimum_civilization_stage": 4,
+    "phase": "civilian_expansion",
+    "owner_type": "enterprise",
+    "footprint_plots": 3,
+    "construction_cost_c": 12000000,
+    "construction_hours": 30,
+    "construction_material_lots": {
+      "timber": "120",
+      "stone": "240",
+      "cement": "180",
+      "steel": "60",
+      "machinery": "15"
+    },
+    "worker_posts": 3000,
+    "upkeep_c_day": 5000,
+    "inputs_per_day": {},
+    "outputs_or_capacity": {
+      "power": "600"
+    },
+    "site_rule": "Validated river site and grid",
+    "pollution_weight_per_fully_utilized_day": 1,
+    "visual_description": "Large dam and reservoir powerhouse",
+    "operational_animation": "Water spillway loop",
+    "asset_base": "bld_hydropower",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "solar_farm",
+    "name": "Solar Energy Park",
+    "category": "Utilities",
+    "minimum_civilization_stage": 3,
+    "phase": "civilian_expansion",
+    "owner_type": "enterprise",
+    "footprint_plots": 2,
+    "construction_cost_c": 4800000,
+    "construction_hours": 14,
+    "construction_material_lots": {
+      "timber": "80",
+      "stone": "160",
+      "cement": "120",
+      "steel": "40",
+      "machinery": "10"
+    },
+    "worker_posts": 2000,
+    "upkeep_c_day": 2500,
+    "inputs_per_day": {},
+    "outputs_or_capacity": {
+      "power": "320"
+    },
+    "site_rule": "High solar potential",
+    "pollution_weight_per_fully_utilized_day": 0,
+    "visual_description": "Rows of realistic photovoltaic arrays",
+    "operational_animation": "Subtle panel orientation if supported",
+    "asset_base": "bld_solar_farm",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "wind_farm",
+    "name": "Wind Energy Park",
+    "category": "Utilities",
+    "minimum_civilization_stage": 3,
+    "phase": "civilian_expansion",
+    "owner_type": "enterprise",
+    "footprint_plots": 2,
+    "construction_cost_c": 5200000,
+    "construction_hours": 14,
+    "construction_material_lots": {
+      "timber": "80",
+      "stone": "160",
+      "cement": "120",
+      "steel": "40",
+      "machinery": "10"
+    },
+    "worker_posts": 2500,
+    "upkeep_c_day": 3000,
+    "inputs_per_day": {},
+    "outputs_or_capacity": {
+      "power": "350"
+    },
+    "site_rule": "High wind potential",
+    "pollution_weight_per_fully_utilized_day": 0,
+    "visual_description": "Modern wind turbines and service road",
+    "operational_animation": "Rotor rotation",
+    "asset_base": "bld_wind_farm",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "thermal_power",
+    "name": "Thermal Power Station",
+    "category": "Utilities",
+    "minimum_civilization_stage": 3,
+    "phase": "civilian_expansion",
+    "owner_type": "enterprise",
+    "footprint_plots": 2,
+    "construction_cost_c": 7000000,
+    "construction_hours": 18,
+    "construction_material_lots": {
+      "timber": "80",
+      "stone": "160",
+      "cement": "120",
+      "steel": "40",
+      "machinery": "10"
+    },
+    "worker_posts": 3500,
+    "upkeep_c_day": 4500,
+    "inputs_per_day": {
+      "fuel": "30",
+      "water": "20"
+    },
+    "outputs_or_capacity": {
+      "power": "450"
+    },
+    "site_rule": "Industrial utilities and grid",
+    "pollution_weight_per_fully_utilized_day": 9,
+    "visual_description": "Modern thermal station with turbine hall",
+    "operational_animation": "Subtle steam and chimney effect",
+    "asset_base": "bld_thermal_power",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "nuclear_power",
+    "name": "Nuclear Power Station",
+    "category": "Utilities",
+    "minimum_civilization_stage": 5,
+    "phase": "civilian_expansion",
+    "owner_type": "enterprise",
+    "footprint_plots": 4,
+    "construction_cost_c": 35000000,
+    "construction_hours": 72,
+    "construction_material_lots": {
+      "timber": "160",
+      "stone": "320",
+      "cement": "240",
+      "steel": "80",
+      "machinery": "20"
+    },
+    "worker_posts": 8000,
+    "upkeep_c_day": 18000,
+    "inputs_per_day": {
+      "energy_service": "5",
+      "water": "60"
+    },
+    "outputs_or_capacity": {
+      "power": "2000"
+    },
+    "site_rule": "Designated advanced power site and grid",
+    "pollution_weight_per_fully_utilized_day": 2,
+    "visual_description": "Modern containment domes, cooling towers, switchyard",
+    "operational_animation": "Light cooling-tower water vapor only during operation",
+    "asset_base": "bld_nuclear_power",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "energy_service_works",
+    "name": "Advanced Energy Service Works",
+    "category": "Manufacturing",
+    "minimum_civilization_stage": 5,
+    "phase": "civilian_expansion",
+    "owner_type": "enterprise",
+    "footprint_plots": 2,
+    "construction_cost_c": 12000000,
+    "construction_hours": 30,
+    "construction_material_lots": {
+      "timber": "80",
+      "stone": "160",
+      "cement": "120",
+      "steel": "40",
+      "machinery": "10"
+    },
+    "worker_posts": 3500,
+    "upkeep_c_day": 6000,
+    "inputs_per_day": {
+      "components": "4",
+      "power": "20",
+      "water": "10"
+    },
+    "outputs_or_capacity": {
+      "energy_service": "10"
+    },
+    "site_rule": "Advanced industrial zone",
+    "pollution_weight_per_fully_utilized_day": 1,
+    "visual_description": "Fictional high-tech energy service complex",
+    "operational_animation": "Cooling fans and status lights",
+    "asset_base": "bld_energy_service_works",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "copper_mine",
+    "name": "Copper Ore Mine",
+    "category": "Extraction",
+    "minimum_civilization_stage": 3,
+    "phase": "civilian_expansion",
+    "owner_type": "enterprise",
+    "footprint_plots": 1,
+    "construction_cost_c": 2200000,
+    "construction_hours": 8,
+    "construction_material_lots": {
+      "timber": "40",
+      "stone": "80",
+      "cement": "60",
+      "steel": "20",
+      "machinery": "5"
+    },
+    "worker_posts": 4000,
+    "upkeep_c_day": 1500,
+    "inputs_per_day": {
+      "water": "5",
+      "power": "15",
+      "copper_deposit": "200"
+    },
+    "outputs_or_capacity": {
+      "copper_ore": "200"
+    },
+    "site_rule": "Copper deposit",
+    "pollution_weight_per_fully_utilized_day": 3,
+    "visual_description": "Terraced mine and haul roads",
+    "operational_animation": "Conveyor loop",
+    "asset_base": "bld_copper_mine",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "copper_refinery",
+    "name": "Copper Refinery",
+    "category": "Manufacturing",
+    "minimum_civilization_stage": 3,
+    "phase": "civilian_expansion",
+    "owner_type": "enterprise",
+    "footprint_plots": 2,
+    "construction_cost_c": 5500000,
+    "construction_hours": 14,
+    "construction_material_lots": {
+      "timber": "80",
+      "stone": "160",
+      "cement": "120",
+      "steel": "40",
+      "machinery": "10"
+    },
+    "worker_posts": 4500,
+    "upkeep_c_day": 3000,
+    "inputs_per_day": {
+      "copper_ore": "100",
+      "fuel": "10",
+      "water": "10",
+      "power": "25"
+    },
+    "outputs_or_capacity": {
+      "copper": "35"
+    },
+    "site_rule": "Industrial serviced zone",
+    "pollution_weight_per_fully_utilized_day": 5,
+    "visual_description": "Refinery halls and cooling systems",
+    "operational_animation": "Subtle steam",
+    "asset_base": "bld_copper_refinery",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "chemical_works",
+    "name": "Chemical Goods Factory",
+    "category": "Manufacturing",
+    "minimum_civilization_stage": 3,
+    "phase": "civilian_expansion",
+    "owner_type": "enterprise",
+    "footprint_plots": 2,
+    "construction_cost_c": 4200000,
+    "construction_hours": 12,
+    "construction_material_lots": {
+      "timber": "80",
+      "stone": "160",
+      "cement": "120",
+      "steel": "40",
+      "machinery": "10"
+    },
+    "worker_posts": 3500,
+    "upkeep_c_day": 2700,
+    "inputs_per_day": {
+      "fuel": "10",
+      "water": "10",
+      "power": "20"
+    },
+    "outputs_or_capacity": {
+      "chemicals": "100"
+    },
+    "site_rule": "Industrial serviced zone",
+    "pollution_weight_per_fully_utilized_day": 4,
+    "visual_description": "Industrial vessels and enclosed processing buildings",
+    "operational_animation": "Ventilation fans",
+    "asset_base": "bld_chemical_works",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "electronics_plant",
+    "name": "Electronics Factory",
+    "category": "Manufacturing",
+    "minimum_civilization_stage": 4,
+    "phase": "civilian_expansion",
+    "owner_type": "enterprise",
+    "footprint_plots": 2,
+    "construction_cost_c": 9000000,
+    "construction_hours": 24,
+    "construction_material_lots": {
+      "timber": "80",
+      "stone": "160",
+      "cement": "120",
+      "steel": "40",
+      "machinery": "10"
+    },
+    "worker_posts": 5000,
+    "upkeep_c_day": 5500,
+    "inputs_per_day": {
+      "copper": "10",
+      "chemicals": "20",
+      "power": "30",
+      "water": "12"
+    },
+    "outputs_or_capacity": {
+      "electronics": "70"
+    },
+    "site_rule": "Advanced industrial zone",
+    "pollution_weight_per_fully_utilized_day": 2,
+    "visual_description": "Clean manufacturing campus",
+    "operational_animation": "Status lights and cooling fans",
+    "asset_base": "bld_electronics_plant",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "components_plant",
+    "name": "Components Factory",
+    "category": "Manufacturing",
+    "minimum_civilization_stage": 4,
+    "phase": "civilian_expansion",
+    "owner_type": "enterprise",
+    "footprint_plots": 2,
+    "construction_cost_c": 8000000,
+    "construction_hours": 20,
+    "construction_material_lots": {
+      "timber": "80",
+      "stone": "160",
+      "cement": "120",
+      "steel": "40",
+      "machinery": "10"
+    },
+    "worker_posts": 4000,
+    "upkeep_c_day": 4500,
+    "inputs_per_day": {
+      "steel": "8",
+      "electronics": "10",
+      "water": "8",
+      "power": "25"
+    },
+    "outputs_or_capacity": {
+      "components": "20"
+    },
+    "site_rule": "Advanced industrial zone",
+    "pollution_weight_per_fully_utilized_day": 2,
+    "visual_description": "Precision manufacturing halls and loading bays",
+    "operational_animation": "Loading bay motion",
+    "asset_base": "bld_components_plant",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "agri_supply",
+    "name": "Agricultural Supply Works",
+    "category": "Manufacturing",
+    "minimum_civilization_stage": 2,
+    "phase": "civilian_expansion",
+    "owner_type": "enterprise",
+    "footprint_plots": 1,
+    "construction_cost_c": 2800000,
+    "construction_hours": 10,
+    "construction_material_lots": {
+      "timber": "40",
+      "stone": "80",
+      "cement": "60",
+      "steel": "20",
+      "machinery": "5"
+    },
+    "worker_posts": 2500,
+    "upkeep_c_day": 1600,
+    "inputs_per_day": {
+      "fuel": "4",
+      "timber": "10",
+      "water": "5",
+      "power": "8"
+    },
+    "outputs_or_capacity": {
+      "agri_inputs": "40"
+    },
+    "site_rule": "Industrial serviced zone",
+    "pollution_weight_per_fully_utilized_day": 1,
+    "visual_description": "Agricultural supply warehouse and workshop",
+    "operational_animation": "Conveyor loop",
+    "asset_base": "bld_agri_supply",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "apartment_complex",
+    "name": "High-Density Residential Complex",
+    "category": "Residential",
+    "minimum_civilization_stage": 3,
+    "phase": "civilian_expansion",
+    "owner_type": "enterprise",
+    "footprint_plots": 2,
+    "construction_cost_c": 7000000,
+    "construction_hours": 18,
+    "construction_material_lots": {
+      "timber": "80",
+      "stone": "160",
+      "cement": "120",
+      "steel": "40",
+      "machinery": "10"
+    },
+    "worker_posts": 1800,
+    "upkeep_c_day": 3500,
+    "inputs_per_day": {
+      "water": "2",
+      "power": "4"
+    },
+    "outputs_or_capacity": {
+      "beds": "140000"
+    },
+    "site_rule": "Urban serviced zone",
+    "pollution_weight_per_fully_utilized_day": 1,
+    "visual_description": "Contemporary residential towers and urban gardens",
+    "operational_animation": "Window lighting",
+    "asset_base": "bld_apartment_complex",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "commercial_center",
+    "name": "Commercial Center",
+    "category": "Commerce",
+    "minimum_civilization_stage": 3,
+    "phase": "civilian_expansion",
+    "owner_type": "enterprise",
+    "footprint_plots": 2,
+    "construction_cost_c": 7000000,
+    "construction_hours": 16,
+    "construction_material_lots": {
+      "timber": "80",
+      "stone": "160",
+      "cement": "120",
+      "steel": "40",
+      "machinery": "10"
+    },
+    "worker_posts": 5000,
+    "upkeep_c_day": 4500,
+    "inputs_per_day": {
+      "water": "8",
+      "power": "15",
+      "consumer_goods": "20"
+    },
+    "outputs_or_capacity": {
+      "retail_service": "20000"
+    },
+    "site_rule": "Urban road-connected zone",
+    "pollution_weight_per_fully_utilized_day": 1,
+    "visual_description": "Modern mall and office complex",
+    "operational_animation": "Sign lighting and ventilation",
+    "asset_base": "bld_commercial_center",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "hotel",
+    "name": "Five-Star Hotel",
+    "category": "Commerce",
+    "minimum_civilization_stage": 4,
+    "phase": "civilian_expansion",
+    "owner_type": "enterprise",
+    "footprint_plots": 2,
+    "construction_cost_c": 12000000,
+    "construction_hours": 24,
+    "construction_material_lots": {
+      "timber": "80",
+      "stone": "160",
+      "cement": "120",
+      "steel": "40",
+      "machinery": "10"
+    },
+    "worker_posts": 3000,
+    "upkeep_c_day": 6000,
+    "inputs_per_day": {
+      "water": "15",
+      "power": "18",
+      "food": "5",
+      "consumer_goods": "5"
+    },
+    "outputs_or_capacity": {
+      "hospitality_service": "5000"
+    },
+    "site_rule": "Urban or scenic serviced zone",
+    "pollution_weight_per_fully_utilized_day": 1,
+    "visual_description": "Elegant five-star hotel, glass facade, entrance and gardens",
+    "operational_animation": "Facade lights and fountain loop",
+    "asset_base": "bld_hotel",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "university",
+    "name": "University",
+    "category": "Public services",
+    "minimum_civilization_stage": 4,
+    "phase": "civilian_expansion",
+    "owner_type": "public",
+    "footprint_plots": 2,
+    "construction_cost_c": 9000000,
+    "construction_hours": 24,
+    "construction_material_lots": {
+      "timber": "80",
+      "stone": "160",
+      "cement": "120",
+      "steel": "40",
+      "machinery": "10"
+    },
+    "worker_posts": 4500,
+    "upkeep_c_day": 4500,
+    "inputs_per_day": {
+      "water": "8",
+      "power": "12"
+    },
+    "outputs_or_capacity": {
+      "education_coverage": "250000",
+      "research_points": "30"
+    },
+    "site_rule": "Urban serviced zone",
+    "pollution_weight_per_fully_utilized_day": 0,
+    "visual_description": "Modern university campus and library",
+    "operational_animation": "Window lights",
+    "asset_base": "bld_university",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "hospital",
+    "name": "Regional Hospital",
+    "category": "Public services",
+    "minimum_civilization_stage": 3,
+    "phase": "civilian_expansion",
+    "owner_type": "public",
+    "footprint_plots": 2,
+    "construction_cost_c": 8000000,
+    "construction_hours": 20,
+    "construction_material_lots": {
+      "timber": "80",
+      "stone": "160",
+      "cement": "120",
+      "steel": "40",
+      "machinery": "10"
+    },
+    "worker_posts": 6000,
+    "upkeep_c_day": 6000,
+    "inputs_per_day": {
+      "water": "10",
+      "power": "18",
+      "medicine": "6"
+    },
+    "outputs_or_capacity": {
+      "health_coverage": "350000"
+    },
+    "site_rule": "Urban serviced zone",
+    "pollution_weight_per_fully_utilized_day": 0,
+    "visual_description": "Large modern hospital complex",
+    "operational_animation": "Building and ambulance bay lights",
+    "asset_base": "bld_hospital",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "ai_research_center",
+    "name": "AI Research Center",
+    "category": "Research",
+    "minimum_civilization_stage": 5,
+    "phase": "civilian_expansion",
+    "owner_type": "public",
+    "footprint_plots": 2,
+    "construction_cost_c": 18000000,
+    "construction_hours": 36,
+    "construction_material_lots": {
+      "timber": "80",
+      "stone": "160",
+      "cement": "120",
+      "steel": "40",
+      "machinery": "10"
+    },
+    "worker_posts": 4000,
+    "upkeep_c_day": 9000,
+    "inputs_per_day": {
+      "water": "10",
+      "power": "40",
+      "electronics": "2"
+    },
+    "outputs_or_capacity": {
+      "research_points": "90"
+    },
+    "site_rule": "Research district and grid",
+    "pollution_weight_per_fully_utilized_day": 1,
+    "visual_description": "Modern research campus, glass towers and data annex",
+    "operational_animation": "Server cooling fan loops",
+    "asset_base": "bld_ai_research_center",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "research_campus",
+    "name": "Science Research Campus",
+    "category": "Research",
+    "minimum_civilization_stage": 4,
+    "phase": "civilian_expansion",
+    "owner_type": "public",
+    "footprint_plots": 2,
+    "construction_cost_c": 10000000,
+    "construction_hours": 24,
+    "construction_material_lots": {
+      "timber": "80",
+      "stone": "160",
+      "cement": "120",
+      "steel": "40",
+      "machinery": "10"
+    },
+    "worker_posts": 3500,
+    "upkeep_c_day": 5500,
+    "inputs_per_day": {
+      "water": "8",
+      "power": "20",
+      "machinery": "0.5"
+    },
+    "outputs_or_capacity": {
+      "research_points": "55"
+    },
+    "site_rule": "Education and utility access",
+    "pollution_weight_per_fully_utilized_day": 0,
+    "visual_description": "Modern laboratory campus and landscaped grounds",
+    "operational_animation": "Window and status lights",
+    "asset_base": "bld_research_campus",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "data_center",
+    "name": "Data Center",
+    "category": "Research",
+    "minimum_civilization_stage": 5,
+    "phase": "civilian_expansion",
+    "owner_type": "enterprise",
+    "footprint_plots": 2,
+    "construction_cost_c": 15000000,
+    "construction_hours": 30,
+    "construction_material_lots": {
+      "timber": "80",
+      "stone": "160",
+      "cement": "120",
+      "steel": "40",
+      "machinery": "10"
+    },
+    "worker_posts": 1500,
+    "upkeep_c_day": 8500,
+    "inputs_per_day": {
+      "water": "16",
+      "power": "60",
+      "electronics": "1"
+    },
+    "outputs_or_capacity": {
+      "compute_service": "100"
+    },
+    "site_rule": "Advanced grid and network",
+    "pollution_weight_per_fully_utilized_day": 2,
+    "visual_description": "Modern secure server buildings and cooling plant",
+    "operational_animation": "Cooling fans",
+    "asset_base": "bld_data_center",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "road_hub",
+    "name": "Road Junction and Freight Hub",
+    "category": "Infrastructure",
+    "minimum_civilization_stage": 2,
+    "phase": "civilian_expansion",
+    "owner_type": "public",
+    "footprint_plots": 1,
+    "construction_cost_c": 2500000,
+    "construction_hours": 8,
+    "construction_material_lots": {
+      "timber": "40",
+      "stone": "80",
+      "cement": "60",
+      "steel": "20",
+      "machinery": "5"
+    },
+    "worker_posts": 500,
+    "upkeep_c_day": 1500,
+    "inputs_per_day": {
+      "power": "2"
+    },
+    "outputs_or_capacity": {
+      "road_throughput": "400"
+    },
+    "site_rule": "Connected road node",
+    "pollution_weight_per_fully_utilized_day": 0,
+    "visual_description": "Highway interchange and freight lanes",
+    "operational_animation": "Traffic icon loop",
+    "asset_base": "bld_road_hub",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "rail_terminal",
+    "name": "Rail Freight Terminal",
+    "category": "Logistics",
+    "minimum_civilization_stage": 3,
+    "phase": "civilian_expansion",
+    "owner_type": "enterprise",
+    "footprint_plots": 2,
+    "construction_cost_c": 7000000,
+    "construction_hours": 18,
+    "construction_material_lots": {
+      "timber": "80",
+      "stone": "160",
+      "cement": "120",
+      "steel": "40",
+      "machinery": "10"
+    },
+    "worker_posts": 3500,
+    "upkeep_c_day": 4500,
+    "inputs_per_day": {
+      "water": "3",
+      "power": "12",
+      "fuel": "3"
+    },
+    "outputs_or_capacity": {
+      "handling_lots": "3500"
+    },
+    "site_rule": "Valid rail connection",
+    "pollution_weight_per_fully_utilized_day": 1,
+    "visual_description": "Rail platforms, warehouses and freight tracks",
+    "operational_animation": "Freight train loop",
+    "asset_base": "bld_rail_terminal",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "seaport",
+    "name": "International Seaport",
+    "category": "Logistics",
+    "minimum_civilization_stage": 3,
+    "phase": "civilian_expansion",
+    "owner_type": "enterprise",
+    "footprint_plots": 3,
+    "construction_cost_c": 11000000,
+    "construction_hours": 24,
+    "construction_material_lots": {
+      "timber": "120",
+      "stone": "240",
+      "cement": "180",
+      "steel": "60",
+      "machinery": "15"
+    },
+    "worker_posts": 5000,
+    "upkeep_c_day": 6500,
+    "inputs_per_day": {
+      "water": "5",
+      "power": "20",
+      "fuel": "6"
+    },
+    "outputs_or_capacity": {
+      "handling_lots": "5000"
+    },
+    "site_rule": "Navigable coast and shipping route",
+    "pollution_weight_per_fully_utilized_day": 2,
+    "visual_description": "Container cranes, piers and cargo ships",
+    "operational_animation": "Crane motion and vessel drift",
+    "asset_base": "bld_seaport",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "airport",
+    "name": "International Airport",
+    "category": "Logistics",
+    "minimum_civilization_stage": 4,
+    "phase": "civilian_expansion",
+    "owner_type": "enterprise",
+    "footprint_plots": 4,
+    "construction_cost_c": 20000000,
+    "construction_hours": 36,
+    "construction_material_lots": {
+      "timber": "160",
+      "stone": "320",
+      "cement": "240",
+      "steel": "80",
+      "machinery": "20"
+    },
+    "worker_posts": 5000,
+    "upkeep_c_day": 9000,
+    "inputs_per_day": {
+      "water": "8",
+      "power": "25",
+      "fuel": "8"
+    },
+    "outputs_or_capacity": {
+      "handling_lots": "1500",
+      "passenger_service": "20000"
+    },
+    "site_rule": "Flat area and valid air route",
+    "pollution_weight_per_fully_utilized_day": 3,
+    "visual_description": "Modern airport terminals and runways",
+    "operational_animation": "Aircraft taxi silhouette loop",
+    "asset_base": "bld_airport",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "water_network",
+    "name": "Water Distribution Hub",
+    "category": "Infrastructure",
+    "minimum_civilization_stage": 2,
+    "phase": "civilian_expansion",
+    "owner_type": "public",
+    "footprint_plots": 1,
+    "construction_cost_c": 2000000,
+    "construction_hours": 6,
+    "construction_material_lots": {
+      "timber": "40",
+      "stone": "80",
+      "cement": "60",
+      "steel": "20",
+      "machinery": "5"
+    },
+    "worker_posts": 800,
+    "upkeep_c_day": 1200,
+    "inputs_per_day": {
+      "power": "2"
+    },
+    "outputs_or_capacity": {
+      "water_throughput": "500"
+    },
+    "site_rule": "Connected water network",
+    "pollution_weight_per_fully_utilized_day": 0,
+    "visual_description": "Pumping station and pipe access chambers",
+    "operational_animation": "Water pump indicator",
+    "asset_base": "bld_water_network",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "grid_substation",
+    "name": "Grid Substation",
+    "category": "Infrastructure",
+    "minimum_civilization_stage": 2,
+    "phase": "civilian_expansion",
+    "owner_type": "public",
+    "footprint_plots": 1,
+    "construction_cost_c": 2000000,
+    "construction_hours": 6,
+    "construction_material_lots": {
+      "timber": "40",
+      "stone": "80",
+      "cement": "60",
+      "steel": "20",
+      "machinery": "5"
+    },
+    "worker_posts": 800,
+    "upkeep_c_day": 1200,
+    "inputs_per_day": {},
+    "outputs_or_capacity": {
+      "power_throughput": "600"
+    },
+    "site_rule": "Connected grid",
+    "pollution_weight_per_fully_utilized_day": 0,
+    "visual_description": "Modern electrical switchyard",
+    "operational_animation": "Status indicator",
+    "asset_base": "bld_grid_substation",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "recycling_center",
+    "name": "Recycling and Waste Center",
+    "category": "Public services",
+    "minimum_civilization_stage": 3,
+    "phase": "civilian_expansion",
+    "owner_type": "public",
+    "footprint_plots": 2,
+    "construction_cost_c": 5000000,
+    "construction_hours": 14,
+    "construction_material_lots": {
+      "timber": "80",
+      "stone": "160",
+      "cement": "120",
+      "steel": "40",
+      "machinery": "10"
+    },
+    "worker_posts": 2500,
+    "upkeep_c_day": 3000,
+    "inputs_per_day": {
+      "water": "4",
+      "power": "10"
+    },
+    "outputs_or_capacity": {
+      "cleanup_service": "200"
+    },
+    "site_rule": "Urban or industrial service area",
+    "pollution_weight_per_fully_utilized_day": -3,
+    "visual_description": "Modern recycling halls and waste sorting yard",
+    "operational_animation": "Conveyor loop",
+    "asset_base": "bld_recycling_center",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "government_center",
+    "name": "Government Administration Center",
+    "category": "Public services",
+    "minimum_civilization_stage": 3,
+    "phase": "civilian_expansion",
+    "owner_type": "public",
+    "footprint_plots": 2,
+    "construction_cost_c": 7000000,
+    "construction_hours": 18,
+    "construction_material_lots": {
+      "timber": "80",
+      "stone": "160",
+      "cement": "120",
+      "steel": "40",
+      "machinery": "10"
+    },
+    "worker_posts": 3000,
+    "upkeep_c_day": 4000,
+    "inputs_per_day": {
+      "water": "4",
+      "power": "8"
+    },
+    "outputs_or_capacity": {
+      "admin_capacity": "40"
+    },
+    "site_rule": "Capital or regional seat",
+    "pollution_weight_per_fully_utilized_day": 0,
+    "visual_description": "Modern civic government complex",
+    "operational_animation": "Window lighting",
+    "asset_base": "bld_government_center",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "reserve_hub",
+    "name": "Emergency Reserve Hub",
+    "category": "Logistics",
+    "minimum_civilization_stage": 2,
+    "phase": "civilian_expansion",
+    "owner_type": "public",
+    "footprint_plots": 1,
+    "construction_cost_c": 2800000,
+    "construction_hours": 8,
+    "construction_material_lots": {
+      "timber": "40",
+      "stone": "80",
+      "cement": "60",
+      "steel": "20",
+      "machinery": "5"
+    },
+    "worker_posts": 1000,
+    "upkeep_c_day": 1500,
+    "inputs_per_day": {
+      "water": "1",
+      "power": "4"
+    },
+    "outputs_or_capacity": {
+      "storage_lots": "6000"
+    },
+    "site_rule": "Road-connected government site",
+    "pollution_weight_per_fully_utilized_day": 0,
+    "visual_description": "Protected reserve warehouses",
+    "operational_animation": "Loading door lights",
+    "asset_base": "bld_reserve_hub",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "military_hq",
+    "name": "Defense Headquarters",
+    "category": "Defense",
+    "minimum_civilization_stage": 3,
+    "phase": "war_release",
+    "owner_type": "public",
+    "footprint_plots": 2,
+    "construction_cost_c": 8000000,
+    "construction_hours": 20,
+    "construction_material_lots": {
+      "timber": "80",
+      "stone": "160",
+      "cement": "120",
+      "steel": "40",
+      "machinery": "10"
+    },
+    "worker_posts": 2500,
+    "upkeep_c_day": 6500,
+    "inputs_per_day": {
+      "water": "4",
+      "power": "8"
+    },
+    "outputs_or_capacity": {
+      "command_slots": "12"
+    },
+    "site_rule": "Protected serviced region",
+    "pollution_weight_per_fully_utilized_day": 0,
+    "visual_description": "Modern command campus and communications masts",
+    "operational_animation": "Status lights",
+    "asset_base": "bld_military_hq",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "military_base",
+    "name": "Ground Forces Base",
+    "category": "Defense",
+    "minimum_civilization_stage": 3,
+    "phase": "war_release",
+    "owner_type": "public",
+    "footprint_plots": 2,
+    "construction_cost_c": 6000000,
+    "construction_hours": 16,
+    "construction_material_lots": {
+      "timber": "80",
+      "stone": "160",
+      "cement": "120",
+      "steel": "40",
+      "machinery": "10"
+    },
+    "worker_posts": 3000,
+    "upkeep_c_day": 5000,
+    "inputs_per_day": {
+      "water": "5",
+      "power": "10"
+    },
+    "outputs_or_capacity": {
+      "ground_slots": "8"
+    },
+    "site_rule": "Road-connected eligible region",
+    "pollution_weight_per_fully_utilized_day": 1,
+    "visual_description": "Administrative halls, maintenance sheds, parade yard",
+    "operational_animation": "Garage lights; vehicle loop",
+    "asset_base": "bld_military_base",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "land_equipment_plant",
+    "name": "Ground Equipment Factory",
+    "category": "Defense industry",
+    "minimum_civilization_stage": 3,
+    "phase": "war_release",
+    "owner_type": "enterprise",
+    "footprint_plots": 2,
+    "construction_cost_c": 9000000,
+    "construction_hours": 24,
+    "construction_material_lots": {
+      "timber": "80",
+      "stone": "160",
+      "cement": "120",
+      "steel": "40",
+      "machinery": "10"
+    },
+    "worker_posts": 4500,
+    "upkeep_c_day": 5500,
+    "inputs_per_day": {
+      "steel": "15",
+      "machinery": "3",
+      "fuel": "4",
+      "water": "7",
+      "power": "25"
+    },
+    "outputs_or_capacity": {
+      "land_equipment": "6"
+    },
+    "site_rule": "Industrial serviced zone",
+    "pollution_weight_per_fully_utilized_day": 3,
+    "visual_description": "Modern specialized assembly plant and test yard",
+    "operational_animation": "Loading bay motion",
+    "asset_base": "bld_land_equipment_plant",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "support_equipment_plant",
+    "name": "Support Equipment Works",
+    "category": "Defense industry",
+    "minimum_civilization_stage": 3,
+    "phase": "war_release",
+    "owner_type": "enterprise",
+    "footprint_plots": 2,
+    "construction_cost_c": 6000000,
+    "construction_hours": 18,
+    "construction_material_lots": {
+      "timber": "80",
+      "stone": "160",
+      "cement": "120",
+      "steel": "40",
+      "machinery": "10"
+    },
+    "worker_posts": 3500,
+    "upkeep_c_day": 4000,
+    "inputs_per_day": {
+      "steel": "9",
+      "machinery": "2",
+      "water": "5",
+      "power": "15"
+    },
+    "outputs_or_capacity": {
+      "support_equipment": "8"
+    },
+    "site_rule": "Industrial serviced zone",
+    "pollution_weight_per_fully_utilized_day": 2,
+    "visual_description": "Vehicle service and assembly halls",
+    "operational_animation": "Door and status lights",
+    "asset_base": "bld_support_equipment_plant",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "air_equipment_plant",
+    "name": "Air Equipment Factory",
+    "category": "Defense industry",
+    "minimum_civilization_stage": 4,
+    "phase": "war_release",
+    "owner_type": "enterprise",
+    "footprint_plots": 3,
+    "construction_cost_c": 18000000,
+    "construction_hours": 42,
+    "construction_material_lots": {
+      "timber": "120",
+      "stone": "240",
+      "cement": "180",
+      "steel": "60",
+      "machinery": "15"
+    },
+    "worker_posts": 4000,
+    "upkeep_c_day": 10000,
+    "inputs_per_day": {
+      "steel": "15",
+      "machinery": "5",
+      "components": "5",
+      "water": "10",
+      "power": "45"
+    },
+    "outputs_or_capacity": {
+      "air_equipment": "4"
+    },
+    "site_rule": "Advanced industrial zone",
+    "pollution_weight_per_fully_utilized_day": 3,
+    "visual_description": "Large aviation assembly halls",
+    "operational_animation": "Hangar lights",
+    "asset_base": "bld_air_equipment_plant",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "naval_equipment_yard",
+    "name": "Naval Equipment Shipyard",
+    "category": "Defense industry",
+    "minimum_civilization_stage": 4,
+    "phase": "war_release",
+    "owner_type": "enterprise",
+    "footprint_plots": 3,
+    "construction_cost_c": 20000000,
+    "construction_hours": 48,
+    "construction_material_lots": {
+      "timber": "120",
+      "stone": "240",
+      "cement": "180",
+      "steel": "60",
+      "machinery": "15"
+    },
+    "worker_posts": 4500,
+    "upkeep_c_day": 11000,
+    "inputs_per_day": {
+      "steel": "22",
+      "machinery": "5",
+      "components": "4",
+      "water": "15",
+      "power": "40"
+    },
+    "outputs_or_capacity": {
+      "naval_equipment": "4"
+    },
+    "site_rule": "Coast and service connections",
+    "pollution_weight_per_fully_utilized_day": 3,
+    "visual_description": "Modern dry dock and assembly buildings",
+    "operational_animation": "Crane loop",
+    "asset_base": "bld_naval_equipment_yard",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "defense_supply_works",
+    "name": "Defense Supply Works",
+    "category": "Defense industry",
+    "minimum_civilization_stage": 3,
+    "phase": "war_release",
+    "owner_type": "enterprise",
+    "footprint_plots": 2,
+    "construction_cost_c": 5000000,
+    "construction_hours": 16,
+    "construction_material_lots": {
+      "timber": "80",
+      "stone": "160",
+      "cement": "120",
+      "steel": "40",
+      "machinery": "10"
+    },
+    "worker_posts": 3000,
+    "upkeep_c_day": 3000,
+    "inputs_per_day": {
+      "consumer_goods": "20",
+      "steel": "2",
+      "fuel": "2",
+      "water": "4",
+      "power": "10"
+    },
+    "outputs_or_capacity": {
+      "defense_supplies": "80"
+    },
+    "site_rule": "Industrial serviced zone",
+    "pollution_weight_per_fully_utilized_day": 2,
+    "visual_description": "Generic supply packaging halls and warehouses",
+    "operational_animation": "Conveyor loop",
+    "asset_base": "bld_defense_supply_works",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "military_depot",
+    "name": "Military Logistics Depot",
+    "category": "Defense",
+    "minimum_civilization_stage": 3,
+    "phase": "war_release",
+    "owner_type": "public",
+    "footprint_plots": 1,
+    "construction_cost_c": 3000000,
+    "construction_hours": 10,
+    "construction_material_lots": {
+      "timber": "40",
+      "stone": "80",
+      "cement": "60",
+      "steel": "20",
+      "machinery": "5"
+    },
+    "worker_posts": 1200,
+    "upkeep_c_day": 1800,
+    "inputs_per_day": {
+      "water": "1",
+      "power": "4"
+    },
+    "outputs_or_capacity": {
+      "military_storage_lots": "3000",
+      "military_handling": "100"
+    },
+    "site_rule": "Road-connected eligible region",
+    "pollution_weight_per_fully_utilized_day": 0,
+    "visual_description": "Warehouses, logistics yard and fueling service area",
+    "operational_animation": "Loading indicators",
+    "asset_base": "bld_military_depot",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "airfield",
+    "name": "Defense Airfield",
+    "category": "Defense",
+    "minimum_civilization_stage": 4,
+    "phase": "war_release",
+    "owner_type": "public",
+    "footprint_plots": 3,
+    "construction_cost_c": 13000000,
+    "construction_hours": 30,
+    "construction_material_lots": {
+      "timber": "120",
+      "stone": "240",
+      "cement": "180",
+      "steel": "60",
+      "machinery": "15"
+    },
+    "worker_posts": 2500,
+    "upkeep_c_day": 8000,
+    "inputs_per_day": {
+      "water": "4",
+      "power": "12"
+    },
+    "outputs_or_capacity": {
+      "air_slots": "6"
+    },
+    "site_rule": "Flat serviced zone and valid air node",
+    "pollution_weight_per_fully_utilized_day": 1,
+    "visual_description": "Runway, maintenance hangars and control building",
+    "operational_animation": "Aircraft silhouette taxi loop",
+    "asset_base": "bld_airfield",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "naval_base",
+    "name": "Naval Base",
+    "category": "Defense",
+    "minimum_civilization_stage": 4,
+    "phase": "war_release",
+    "owner_type": "public",
+    "footprint_plots": 3,
+    "construction_cost_c": 14000000,
+    "construction_hours": 30,
+    "construction_material_lots": {
+      "timber": "120",
+      "stone": "240",
+      "cement": "180",
+      "steel": "60",
+      "machinery": "15"
+    },
+    "worker_posts": 3000,
+    "upkeep_c_day": 8000,
+    "inputs_per_day": {
+      "water": "6",
+      "power": "15"
+    },
+    "outputs_or_capacity": {
+      "naval_slots": "6"
+    },
+    "site_rule": "Navigable coast",
+    "pollution_weight_per_fully_utilized_day": 1,
+    "visual_description": "Wharves, administrative docks and maintenance halls",
+    "operational_animation": "Vessel bobbing",
+    "asset_base": "bld_naval_base",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "defense_post",
+    "name": "Regional Defense Post",
+    "category": "Defense",
+    "minimum_civilization_stage": 3,
+    "phase": "war_release",
+    "owner_type": "public",
+    "footprint_plots": 1,
+    "construction_cost_c": 3000000,
+    "construction_hours": 10,
+    "construction_material_lots": {
+      "timber": "40",
+      "stone": "80",
+      "cement": "60",
+      "steel": "20",
+      "machinery": "5"
+    },
+    "worker_posts": 1000,
+    "upkeep_c_day": 1800,
+    "inputs_per_day": {
+      "water": "1",
+      "power": "3"
+    },
+    "outputs_or_capacity": {
+      "defense_service": "15"
+    },
+    "site_rule": "Eligible regional plot",
+    "pollution_weight_per_fully_utilized_day": 0,
+    "visual_description": "Compact fictional defense facility",
+    "operational_animation": "Status lights",
+    "asset_base": "bld_defense_post",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "reconstruction_center",
+    "name": "Reconstruction Center",
+    "category": "Public services",
+    "minimum_civilization_stage": 3,
+    "phase": "civilian_expansion",
+    "owner_type": "public",
+    "footprint_plots": 1,
+    "construction_cost_c": 3500000,
+    "construction_hours": 10,
+    "construction_material_lots": {
+      "timber": "40",
+      "stone": "80",
+      "cement": "60",
+      "steel": "20",
+      "machinery": "5"
+    },
+    "worker_posts": 1500,
+    "upkeep_c_day": 2000,
+    "inputs_per_day": {
+      "water": "2",
+      "power": "5"
+    },
+    "outputs_or_capacity": {
+      "repair_service": "50"
+    },
+    "site_rule": "Road-connected region",
+    "pollution_weight_per_fully_utilized_day": 0,
+    "visual_description": "Construction service yard and prefabrication sheds",
+    "operational_animation": "Crane and equipment idle loop",
+    "asset_base": "bld_reconstruction_center",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  },
+  {
+    "id": "diplomatic_center",
+    "name": "Diplomatic Center",
+    "category": "Public services",
+    "minimum_civilization_stage": 3,
+    "phase": "civilian_expansion",
+    "owner_type": "public",
+    "footprint_plots": 1,
+    "construction_cost_c": 4000000,
+    "construction_hours": 12,
+    "construction_material_lots": {
+      "timber": "40",
+      "stone": "80",
+      "cement": "60",
+      "steel": "20",
+      "machinery": "5"
+    },
+    "worker_posts": 1200,
+    "upkeep_c_day": 2500,
+    "inputs_per_day": {
+      "water": "2",
+      "power": "5"
+    },
+    "outputs_or_capacity": {
+      "diplomatic_service": "10"
+    },
+    "site_rule": "Capital serviced zone",
+    "pollution_weight_per_fully_utilized_day": 0,
+    "visual_description": "Contemporary diplomatic complex, fictional flags",
+    "operational_animation": "Flag movement",
+    "asset_base": "bld_diplomatic_center",
+    "construction_states": [
+      "site",
+      "foundation",
+      "frame",
+      "enclosure",
+      "completed"
+    ],
+    "visual_condition_states": [
+      "normal",
+      "damaged",
+      "repairing",
+      "inactive"
+    ],
+    "max_level": 3,
+    "upgrade_policy_id": "standard_capacity_v3"
+  }
+]

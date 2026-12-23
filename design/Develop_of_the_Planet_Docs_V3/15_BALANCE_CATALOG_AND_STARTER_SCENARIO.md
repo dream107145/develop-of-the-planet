@@ -1,0 +1,69 @@
+# Candidate balance catalog V3 — prototype fixture, not validated
+All daily amounts are real 24-hour game days. These values are starting inputs for headless calibration, not a claim of optimal balance. C = virtual planetary currency, 100 minor units = 1 C. 1 lot is the commodity-specific standard bundle. Quantities in milli-lots; water/power are local daily service capacity (not warehouse inventory). Reference prices are C/lot, for valuation and initial price guidance, never guaranteed international trade prices.
+
+## 1. Initial resource definitions
+| Resource | Unit | Reference C | Tradable? |
+|---|---|---:|---|
+| Food | 1,000 citizen-day rations | 1,700 | Yes |
+| Water | 1,000 citizen-day service units | 350 | No except connected network |
+| Electricity | 1,000 citizen-day base service units | 420 | No except connected network |
+| Iron ore | 10 tonnes | 1,500 | Yes |
+| Timber | 10 tonnes | 900 | Yes |
+| Stone | 10 tonnes | 800 | Yes |
+| Fuel | 10 tonnes equivalent | 2,500 | Yes |
+| Steel | 10 tonnes | 9,000 | Yes |
+| Cement | 10 tonnes | 3,300 | Yes |
+| Machinery | 1 equipment bundle | 30,000 | Yes |
+| Medicine | 1,000 basic treatment packs | 10,000 | Yes |
+| Consumer goods | 1,000 nonessential baskets | 1,000 | Yes |
+| Electronics | 100 device bundles | 4,000 | Yes (later unlock) |
+| Copper ore | 10 tonnes | 800 | Yes (later unlock) |
+| Chemicals | 10 tonnes | 1,600 | Yes (later unlock) |
+
+Food domestic demand = population/1000 lots/day; water and electricity household service demand same units, plus building inputs. Housing target = one bed/person, basic rent reference 0.7 C per occupied bed/day. Discretionary consumer demand base 0.10 lots/1,000 citizens/day, income/reference and price adjustment per 02. Medicine starts as public procurement for clinic demand; no compulsory duplicate retail spending. Storage starter 15,000 lots total (one usable capacity pool; can expand), fuel isolated in approved storage later. Food opening stock may decay 0.5%/day (FIFO). Stable goods no spoilage in first pilot.
+
+## 2. Building and recipe fixture
+Listed inputs/outputs are nominal daily at full utilization; worker count is simultaneous staffed posts, wage 20 C/post/day initially. Costs in million C = contract total including materials and wages, recipe materials are charged within that total (not extra); balance cash portion must cover direct suppliers and labor. Upkeep C/day represents service purchases from maintained firms or wage/material providers; for V2 prototype model as labor service paid to household account, not separate invisible money sink. Upkeep execution consumes service labor capacity from unassigned workforce, currency goes to households as taxable wages with no double count. Capacity buildings require land + inputs; daily schedules get prorated. Construction material codes Fd food, Ti timber, St stone, Ce cement, Sl steel, Ma machinery. Default construction team 1,000 worker posts/project; labor wage included; reserve unassigned workers. Building catalog can be expanded after MVP.
+| Building | Cost M C | Hours | Workers | Inputs/day | Output/day or capacity | Upkeep C/day | Construction materials (lots) |
+|---|---:|---:|---:|---|---|---:|---|
+| Housing district | 3.0 | 8 | 1,000 | 0.5 water, 0.5 power | 50,000 beds | 2,000 | Ti 100, St 150, Ce 80, Sl 20 |
+| Farm | 1.2 | 4 | 8,000 | 15 water, 5 power | 100 food | 1,500 | Ti 40, St 60, Ma 4 |
+| Water plant | 1.7 | 6 | 2,000 | 5 power | 150 water | 1,000 | St 100, Ce 60, Sl 15 |
+| Renewable power | 2.0 | 6 | 3,000 | no commodity input; terrain/condition | 150 power | 1,500 | St 100, Ce 50, Sl 20, Ma 8 |
+| Timber mill | 0.9 | 4 | 3,000 | 2 water, 10 power; forest stock 100 | 100 timber | 900 | Ti 20, St 50, Ma 4 |
+| Quarry | 0.9 | 4 | 3,000 | 2 water, 10 power; deposit 100 | 100 stone | 900 | Ti 20, St 30, Ma 4 |
+| Iron mine | 1.1 | 5 | 4,000 | 5 water, 15 power; deposit 100 | 100 iron ore | 1,000 | Ti 40, St 80, Ma 5 |
+| Fuel works | 1.8 | 6 | 4,000 | 5 water, 10 power; deposit 50 | 50 fuel | 1,200 | St 80, Ce 50, Sl 20, Ma 6 |
+| Steel mill | 3.0 | 10 | 6,000 | 80 iron, 20 fuel, 5 water, 20 power | 40 steel | 2,500 | St 150, Ce 80, Sl 30, Ma 10 |
+| Cement mill | 2.2 | 8 | 4,000 | 80 stone, 8 fuel, 5 water, 15 power | 60 cement | 1,800 | St 100, Ce 30, Sl 25, Ma 8 |
+| Machine factory | 4.0 | 12 | 5,000 | 20 steel, 5 fuel, 5 water, 30 power | 12 machinery | 3,000 | St 150, Ce 100, Sl 50, Ma 10 |
+| Warehouse | 0.8 | 4 | 1,000 | 1 water, 2 power | 5,000 storage lots | 800 | Ti 30, St 70, Ce 30 |
+| Transport terminal | 1.5 | 6 | 2,000 | 1 water, 5 power, 2 fuel/day if active | 1,000 handling lots/day | 1,000 | St 100, Ce 60, Sl 25 |
+| Clinic | 1.4 | 6 | 3,000 | 2 water, 4 power, 2 medicine | 100,000 people basic coverage | 1,000 | St 80, Ce 40, Sl 10 |
+| Education center | 1.4 | 6 | 3,000 | 2 water, 4 power | 100,000 citizen-equivalent access | 1,000 | St 80, Ce 40, Sl 10 |
+| Medicine laboratory | 2.4 | 8 | 3,000 | 10 timber, 4 fuel, 5 water, 12 power | 20 medicine | 2,000 | St 100, Ce 60, Sl 20, Ma 6 |
+| Consumer workshop | 1.6 | 6 | 3,000 | 20 timber, 2 fuel, 5 water, 10 power | 100 consumer goods | 1,000 | St 80, Ce 40, Sl 10, Ma 3 |
+
+These 17 building types (plus administrative/service labor as an aggregate) are the preserved economic-core catalog, not a requirement to implement everything in the first slice. Five main chains: food, timber/stone construction, iron/steel, stone/cement, steel/machinery. Two supporting chains provide medicine and discretionary consumer goods. Electronics/copper/chemicals disabled until recipes exist. Health/education public service coverage = staffed operational capacity/population; public clinic procures 2 medicine lots/day. Each medicine lab supplies ten clinics at nominal capacity. Medicine recipe is a fictional game abstraction, not real manufacturing instructions. AI specialists and reserve procurement provide initial medicine access until local capacity developed. Reference-price gross margin screen includes material, local utility, wage and upkeep; actual realized profitability additionally depends on utilization, shipping, tariffs, depreciation, demand and pricing. No guaranteed profits.
+
+## 3. Charter starter balance and daily arithmetic
+Per activated country:
+- 1,000,000 people; workforce 500,000. Housing beds 1,050,000: 21 districts. 10 farms; 10 water plants; 10 renewable power plants. 3 warehouses (15,000 capacity); 1 transport terminal; 1 clinic; 1 education center. All buildings exist; no construction needed to survive. Starter clinic/education underserved but safely expandable.
+- Commercial sector owns housing, farms, utilities, warehouses, terminal: 21k+80k+20k+30k+3k+2k = 156k core posts. Public clinic and education 6k posts + 14k administrative/service posts = 20k. Other working-age citizens unemployed initially, additional paid maintenance/construction contractors use unallocated workers. Funds and policy can adjust utilization. Terminal is staffed in the nominal arithmetic; a quiet day may have no outgoing shipments.
+- Cash endowment: treasury 120M C, commercial sector 60M C, household sector 40M C. 220M total per charter, funded once from escrow. Initial material and food stock: food 3,000; timber 500; stone 800; steel 250; cement 400; machinery 40; fuel 100; medicine 60; iron ore 100. Total 5,250 lots (verify at ingestion); no fictitious water/power stock.
+- At 100% nominal essential operation: food produced 1,000 lots vs demand 1,000 (stock buffer); water 1,500 vs household 1,000 + farm 150 + housing 10.5 + warehouse 3 + public 4 + terminal 1 = 1,168.5, spare 331.5; electricity 1,500 vs household 1,000 + farm 50 + water 50 + housing 10.5 + warehouse 6 + public 8 + terminal 5 = 1,129.5, spare 370.5. Service allocation requires connectivity. Resource/weather modifiers can lower availability; charter generator adjusts starter service capacity so at least 10% margin exists for utilities. Food reserves cover shocks; seed growth and trade alternatives.
+- Nominal core payroll = 156k × 20 + 20k × 20 = 3.52M C/day. Maintenance labor service = 85,400 C commercial + 2,000 C public = 87,400 C; all payroll and maintenance wages taxable at 12% = 432,888 C/day. Household net wage income = 3,174,512 C. Essential expenses at reference tariffs and full occupancy = food 1.7M + water 0.35M + power 0.42M + rent 0.7M = 3.17M C/day. Household daily residual 4,512 C before discretionary goods (opening savings provide additional buffer). Starter income and cost assumptions can be calibrated; a deliberately thin margin makes development and affordable supply meaningful, but does not justify permanent scarcity.
+- Example consolidated domestic day: commercial payroll/upkeep 3,205,400 C; public payroll/upkeep 402,000 C; public purchase of 2 medicine lots (20,000 C) + 10,000 C contracted basic supplies/services from domestic enterprises = 30,000 C. Household cash delta +4,512; firm cash delta -5,400; treasury cash delta +888; sum zero. Assumes procurement delivered locally, full scheduled core labor and essential purchases; excludes trade, investment and taxes on profit. A short startup loss is funded by founding capital; no sustained drain is accepted after calibration. Imported medicine would send its payment to another country; full plant simulation will adjust outputs/wage utilization to actual demand. Headless viability gate requires durable circulating money, recurring demand and viable enterprise and public budgets by day 30, not cash handouts.
+- Starter example: food sale 1,000 lots × 1,700 C moves 1.7M household -> enterprise, no money minted; a 500 C limit order with 20 lots + 1% match fee would reserve 10,100 C plus shipping/tariff cap. Final accounting uses delivered cost and actual price.
+- Charter escrow: 1,000 slots × 220M = 220B C earmarked at genesis. Start active subset by releasing their funds; separate planetary reserve = proposed 10% of the charter envelope (22B C), bringing total genesis money to 242B C, prefunded once with governance caps. Each activation releases one locked allotment plus one finite goods package. Goods package origin/designated genesis stock explicitly recorded. Reserve goods and money balances transparent; reserve may procure/sell using existing finite accounts and must not be inexhaustible. Pilot scales envelopes by actual configured slots.
+
+## 4. Geography, construction, transport and population parameters
+Usable plot budget 100 per charter (starter buildings occupy 57; one plot/building initially); expandable plots require land and infrastructure; no border capture in MVP. Generate 3+ distinct viable opportunity profiles. Local resource-quality multipliers 0.8–1.2, renewable potential 0.9–1.2, initial essentials ensured at least required output; output limits and input ratios scale consistently. Deposits sized for ≥30 in-game days at expected specialist utilization, shown before claim. Renewal caps visible; no surprise instant depletion. Build cost increases by 3% per same-type operational plus queued building above 10 (cap +40%), excluding initial charter facilities; administrative spending per occupied plot above 60 increases linearly, delivered through service procurement.
+Route effective length from authoritative map; for pilot distance normalized in hubs 1–10. Travel time = 5 + 5 × distance minutes (10–55 min); capacity = min origin terminal, link and destination remaining daily capacity. Distance variable cost = 10 C/lot/hub (bulk goods); matching fee 1% of trade notional, tariffs 0–10% in later policy (MVP fixed 0%). Terminal daily handling capacity starts 1,000 lots; reserve origin and destination in stable order. Connected utility transfer capped with 5% transmission loss; no global utility market. Carrier service fee paid to operator/provider and recorded; local resource shipping uses scheduled departure.
+Initial population stable during economy calibration; advanced pilot candidate daily births 0.00005 × population × health factor [0.5,1.25], deaths 0.00004 × population × shortage factor [1,2], migration max 0.0005 × resident population per day, capped by spare housing and explicit origin supply. Fractional carry and deterministic rounding; no loss of country population through arbitrary script. Environment parameters candidate normalized: daily pollution change per emitting industrial operation = weighted utilization/10,000 minus natural recovery 0.001; clamp [0,1]. Technology and maintenance bounded [0.5,1.2] and [0,1] respectively. Shortage labor modifier after grace = max(0.5, 1 - 0.5 × essential shortage fraction). Test all boundaries.
+
+## 5. Required tuning work
+Lock each trial configuration hash and seeds. Simulate 7, 30, 90 days for diverse policy agents with zero, 25%, 50% and 90% human-style activity. Measure cash flows, essential shortages, industrial margins, trade liquidity, debt, wealth concentration, recovery and monetary invariants. Sweep domestic tariff/wages/tax/service burden, fee recycle rules, costs, yields, initial stock, route constraints and catch-up rules. Require viable mature cash flows from economic activity and survival without fabricated trades; never fix a loss by silently minting money. 09 and 17 contain release criteria. Exact construction procurement quotes, deposit replenishment and recipe conversions must be data-validated before use in live release.
+
+## V3 compatibility
+19/catalogs/buildings.json reproduce these 17 core records and add progressively gated types. 18 expands the resources without changing the original quantities, units or reference prices. All V2 starter accounting remains unchanged in the economic-core world. Military buildings are never granted free at charter activation. New multi-plot footprints and public defense commitments apply only after unlocks and release validation.
