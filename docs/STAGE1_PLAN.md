@@ -33,7 +33,7 @@ Godot 4 client  →  FastAPI server  →  PostgreSQL + PostGIS
 
 ## 3. Milestones
 
-**Progress:** F0 to F6 are done. CI has not run yet, because nothing has been pushed to GitHub.
+**Progress:** all milestones are done; see the [Stage 1 report](STAGE1_REPORT.md). One exit-gate point still needs real viewers. CI has not run yet, because nothing has been pushed to GitHub.
 
 | # | Milestone | Done when |
 |---|---|---|
