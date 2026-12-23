@@ -7,6 +7,8 @@ const SECTIONS := {  # name: label, script, tabs, panel width
 	"build": ["Build", preload("res://sections/build.gd"), ["Catalog", "Projects"], 480],
 	"economy": ["Economy", preload("res://sections/economy.gd"), ["Accounts", "Budget", "Production", "Stock"], 960],
 	"people": ["People", preload("res://sections/people.gd"), ["Jobs", "Welfare"], 640],
+	"policies": ["Policies", preload("res://sections/policies.gd"), [], 480],
+	"recovery": ["Recovery", preload("res://sections/recovery.gd"), [], 560],
 	"building": ["", preload("res://sections/building.gd"), [], 480],
 }
 const NAV := 150
@@ -138,7 +140,11 @@ func building(type: String) -> Dictionary:
 
 ## Everything that needs attention, worst first, each with the area that fixes it.
 func warnings() -> Array:
-	var all: Array = state.warnings + data.briefing
+	var all: Array = state.warnings.duplicate()
+	var named := all.map(func(w): return w.get("resource"))
+	for b in data.briefing:
+		if b.about == null or not b.about in named:  # not the same shortage twice
+			all.append(b)
 	var where := {"stock": ["economy", "Stock"], "production": ["economy", "Production"], "economy": ["economy", "Accounts"], "people": ["people", "Jobs"], "build": ["build", "Catalog"], "recovery": ["recovery", ""]}
 	for w in all:
 		var to: Array = where.get(w.get("screen", ""), ["", ""])

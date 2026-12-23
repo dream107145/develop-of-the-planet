@@ -48,10 +48,10 @@ func _ready() -> void:
 	add_child(strip)
 	strip.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
 	strip.offset_top = -42
-	_notice.custom_minimum_size.x = 480  # wrapped text needs a width before its height can be known
+	_notice.custom_minimum_size.x = 400  # wrapped text needs a width before its height can be known
 	_notice_box = UI.panel(_notice)
 	_notice_box.visible = false
-	_notice_box.custom_minimum_size = Vector2(520, 0)
+	_notice_box.custom_minimum_size = Vector2(440, 0)
 	add_child(_notice_box)
 	_notice_box.set_anchors_and_offsets_preset(PRESET_CENTER_BOTTOM)
 	_notice_box.offset_bottom = -60
@@ -115,10 +115,23 @@ func go(name: String, args := {}) -> void:
 	_show_live()
 
 
+## A message goes away with the next click, so that it never hides a button for long.
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and _notice_left < 6.5:
+		_notice_left = 0.0
+
+
 func say(text: String) -> void:
 	_notice.text = text
 	_notice_box.visible = text != ""
 	_notice_box.reset_size()
+	if screen_name == "overview":  # over the map, beside the panel with its buttons
+		_notice_box.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT, PRESET_MODE_MINSIZE)
+		_notice_box.offset_left = 170
+		_notice_box.offset_right = 170 + _notice_box.custom_minimum_size.x
+	else:
+		_notice_box.set_anchors_and_offsets_preset(PRESET_CENTER_BOTTOM, PRESET_MODE_MINSIZE)
+	_notice_box.offset_bottom = -60
 	_notice_left = 7.0
 
 

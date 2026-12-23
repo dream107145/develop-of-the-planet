@@ -15,7 +15,7 @@ func _ready() -> void:
 	app.api.server = given[0]
 	add_child(app)
 	var steps := FileAccess.open(out + "/steps.txt", FileAccess.WRITE)
-	for step in [_menu, _register, _planets, _look, _beaten, _found, _dashboard, _build, _upgrade, _economy, _people, _restart, _live, _large_text, _come_back]:
+	for step in [_menu, _register, _planets, _look, _beaten, _found, _dashboard, _build, _upgrade, _economy, _people, _restart, _live, _policies, _crisis, _large_text, _come_back]:
 		var problem: String = await step.call()
 		steps.store_line("%s: %s" % [step.get_method(), problem if problem else "ok"])
 		steps.flush()
@@ -332,6 +332,63 @@ func _live() -> String:
 	await press("Trends")
 	await shot("09_trends")
 	return ""
+
+
+func _policies() -> String:
+	await press("Nav_Policies")
+	await press("TaxUp5")
+	await press("TaxUp1")
+	if not await until(func(): return "Tax with 18%" in text()):
+		return "the effect of the tax is not shown"
+	await shot("22_policies")
+	await press("ConfirmTax")
+	if not await until(func(): return app.screen.state.policies.income_tax.next_percent == 18.0):
+		return "the tax did not change"
+	return "" if "Today" in text() and "12%" in text() else "today's tax changed at once"
+
+
+## No money, no food, farms switched off, and a steel mill that costs wages for nothing.
+## Everything after the disaster uses only what is on the screen.
+func _crisis() -> String:
+	await ask("disaster")
+	await ask("pass_time", "3")
+	await press("Nav_Recovery")
+	if not await until(func(): return "URGENT" in text() and find("Stop_steel_mill") != null):
+		return "the crisis is not shown"
+	if not "There is no food left. Farm: You set staffing to 0%." in text():
+		return "the food shortage does not name its cause"
+	await shot("48_crisis")
+	await press("Stop_steel_mill")
+	if not await until(func(): return app.screen.building("steel_mill").target_percent == 0.0):
+		return "the steel mill still pays its workers"
+	await press("Emergency_food")
+	await press("Lots_100")
+	if not await until(func(): return find("ConfirmBuy") != null and "Borrow and buy" in find("ConfirmBuy").text and not find("ConfirmBuy").disabled):
+		return "an empty treasury cannot borrow for food"
+	await shot("48_borrow")
+	await press("ConfirmBuy")
+	await until(func(): return "On the way: 100 lots of food" in text())
+	await press("Production")
+	await press("Chain_farm")
+	await press("Staff100")
+	if not await until(func(): return app.screen.building("farm").target_percent == 100.0):
+		return "the farms are still closed"
+	await press("Nav_Recovery")
+	await press("ToTax")
+	await press("TaxUp5")
+	await press("TaxUp5")
+	await press("ConfirmTax")
+	await until(func(): return app.screen.state.policies.income_tax.next_percent == 25.0)
+	var day: int = app.screen.data.planet.day
+	await ask("pass_time", "120")
+	if not await until(func(): return app.screen.data.planet.day >= day + 5, 60):
+		return "time did not pass"
+	await press("Nav_Recovery")
+	await shot("48_rescued")
+	for need in ["food", "water", "shelter", "power"]:
+		if app.screen.data.needs_percent[need] < 99:
+			return "people still lack " + need
+	return "the country is still in trouble" if "URGENT" in text() else ""
 
 
 func _come_back() -> String:

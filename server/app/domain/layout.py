@@ -88,7 +88,7 @@ def places(border: tuple, center: tuple, signs: tuple, count: int) -> tuple[tupl
     edges = list(pairwise(border))
     area = abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in edges)) / 2
     xs, ys = [p[0] for p in border], [p[1] for p in border]
-    wide = sqrt(area / (FLATTEN * count))
+    wide = 0.9 * sqrt(area / (FLATTEN * count))  # borders never leave room for more
     while wide > 8:
         spots, high, row = [], wide * FLATTEN, 0
         y = min(ys)
@@ -111,8 +111,13 @@ def _fits(x: float, y: float, edges: list, signs: tuple) -> bool:
     for (ax, ay), (bx, by) in edges:
         if (ay > y) != (by > y) and x < (bx - ax) * (y - ay) / (by - ay) + ax:
             inside = not inside
+    if not inside:
+        return False
+    for (ax, ay), (bx, by) in edges:
+        if min(ax, bx) - x > MARGIN or x - max(ax, bx) > MARGIN or min(ay, by) - y > MARGIN:
+            continue
         dx, dy = bx - ax, by - ay
         t = max(0, min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)))
         if hypot(x - ax - t * dx, y - ay - t * dy) < MARGIN:
             return False
-    return inside and all(hypot(x - a, y - b) >= SIGN for a, b in signs)
+    return all(hypot(x - a, y - b) >= SIGN for a, b in signs)

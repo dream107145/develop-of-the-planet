@@ -12,15 +12,37 @@ import sys
 import time
 import urllib.request
 from pathlib import Path
+from uuid import UUID
 
 import asyncpg
 import pytest
+from app.content import load_catalog
+from app.domain import layout
+from app.repositories.planet_store import PlanetStore
 from app.services.planets import create_planet
 from test_claims import FLAG, claim, sound
 
 ROOT = Path(__file__).parents[2]
 NAMES = ["East Reach", "Iron Vale", "Solmark", "Avaria", "Lowmere", "Tarn Union", "Costa Verde", "Highfold"]
 COLORS = ["#b3372f", "#6d3f7d", "#1f6b45", "#d9822b", "#2c5f9e", "#7fa650", "#3f9fb5", "#1c1f24"]
+
+
+async def disaster(url, planet):
+    """The player's country loses its public money and its food, and its farms stop."""
+    conn = await asyncpg.connect(url)
+    async with conn.transaction():
+        await conn.execute("SELECT FROM planets FOR UPDATE")
+        store = await PlanetStore.load(conn, UUID(planet), load_catalog())
+        w = store.world
+        c = next(c for c in w.countries.values() if "80" in c.plots)
+        w.ledger.move("disaster", c.acct("gov"), "reserve", w.ledger[c.acct("gov")])
+        for res in ("food", "iron_ore"):
+            w.goods.remove(c.acct("firm"), res, w.goods.have(c.acct("firm"), res), "disaster")
+        c.target["farm"] = 0
+        c.bld["steel_mill"] = [1, 0, 0]
+        c.plots[str(layout.first_free(w, c))] = ["steel_mill", 0, 0]
+        await store.save(conn)
+    await conn.close()
 
 
 @pytest.mark.skipif(not os.environ.get("GODOT"), reason="set GODOT to the Godot program to run this")
@@ -71,6 +93,8 @@ def test_first_visit_from_sign_up_to_a_running_country(api, make_players, tmp_pa
             start(server, logs[0])
         elif what == "pass_time":
             api.sql(f"UPDATE planets SET started_at = started_at - interval '{int(detail)} hours'")
+        elif what == "disaster":
+            asyncio.run(disaster(api.database_url, world))
         elif what == "stage_three":
             api.sql("UPDATE countries SET stage = 3 WHERE plots ? '80'")
 

@@ -162,14 +162,18 @@ def _briefing(last: dict | None, needs: dict, food_days: float, money: dict) -> 
     """The three most pressing facts, worst first. Facts only: no forecasts."""
     notes = []
 
-    def note(level: str, text: str) -> None:
-        notes.append({"level": level, "text": text})
+    def note(level: str, text: str, about: str | None = None) -> None:
+        notes.append({"level": level, "text": text, "about": about})
 
     for need in ESSENTIALS:
         if needs[need] is not None and needs[need] < 900_000:
-            note("critical", f"Only {needs[need] / 10_000:.0f}% of the need for {need} is being met.")
+            note("critical", f"Only {needs[need] / 10_000:.0f}% of the need for {need} is being met.", need)
     if food_days < 3:
-        note("warning" if food_days >= 1 else "critical", f"The food reserve lasts {food_days:.1f} days.")
+        note(
+            "warning" if food_days >= 1 else "critical",
+            f"The food reserve lasts {food_days:.1f} days.",
+            "food",
+        )
     if last is None:
         note("info", "The first daily report arrives at the end of the first full day.")
         return _worst(notes)

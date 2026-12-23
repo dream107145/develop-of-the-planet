@@ -313,10 +313,28 @@ def test_shortages_name_their_cause():
     c.target["farm"] = 0
     d = describe(w, c)
     assert [(x["level"], x["text"], x["screen"]) for x in d["warnings"]] == [
-        ("critical", "Food runs out in 0.5 days.", "stock"),
+        ("critical", "Food runs out in 0.5 days. Farm: You set staffing to 0%.", "production"),
         ("warning", "Steel mill: standing still. There is no iron ore.", "stock"),
-        ("warning", "Fuel runs out in 5.0 days.", "stock"),
-        ("warning", "Medicine runs out in 2.5 days.", "stock"),
+        ("warning", "Fuel runs out in 5.0 days. Your country does not make any.", "stock"),
+        ("warning", "Medicine runs out in 2.5 days. Your country does not make any.", "stock"),
     ]
     farm = next(b for b in d["buildings"] if b["type"] == "farm")
     assert farm["limits"][0]["text"] == "You set staffing to 0%." and farm["outputs_lots"]["food"] == 0
+
+
+def test_reading_never_changes_the_shared_planet(api, land):
+    """Screens share one loaded planet per version, so looking must leave it exactly as it was."""
+    from app.services import management
+
+    path, ann = land[0]
+    ok(call(api, "POST", f"{path}/projects", ann, FARM))
+    first = ok(api.get(f"{path}/management", headers=ann))
+    world = management._loaded[UUID(api.planet)][1]
+    before = world.state_hash
+    other, bob = land[1]
+    ok(api.get(f"{other}/management", headers=bob))
+    ok(call(api, "POST", f"{path}/construction/preview", ann, {"type": "farm"}, None))
+    assert ok(api.get(f"{path}/management", headers=ann)) == first
+    assert management._loaded[UUID(api.planet)][1] is world and world.state_hash == before
+    hours(api, 1)
+    assert ok(api.get(f"{path}/management", headers=ann))["minute"] == first["minute"] + 60

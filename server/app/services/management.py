@@ -1,23 +1,43 @@
 """What a president can act on, and why things go wrong. Every number comes from the saved simulation."""
 
+import asyncio
 import json
 from uuid import UUID
 
+from app.content import load_catalog
 from app.domain import construction, diagnosis, economy, layout, market
 from app.domain.rules import DAY, HOUR, LOT, PPM
-from app.services.commands import OWNER, finish_hours, name, open_country, own_country
+from app.repositories.planet_store import PlanetStore
+from app.services.commands import OWNER, finish_hours, name, own_country
 
 # Paid at the moment of a decision, so at midnight these belong to the new day, not to the one just closed.
 DECIDED = ("activation", "project escrow", "project refund", "order escrow", "refund", "credit refund")
 SCREENS = {"input": "stock", "deposit": "production", "storage": "stock", "workers": "people"}
+SCREENS |= {"money": "recovery"}
 
 
 def _lots(table: dict[str, int]) -> dict[str, float]:
     return {k: v / LOT for k, v in table.items()}
 
 
+_loaded: dict[UUID, tuple[int, object]] = {}
+_loading: dict[UUID, asyncio.Lock] = {}
+
+
+async def _latest(conn, planet_id: UUID):
+    """The saved planet, loaded once per version however many players look at it. Never change it."""
+    async with _loading.setdefault(planet_id, asyncio.Lock()):
+        version = await conn.fetchval("SELECT version FROM planets WHERE id = $1", planet_id)
+        if planet_id not in _loaded or _loaded[planet_id][0] != version:
+            store = await PlanetStore.load(conn, planet_id, load_catalog())
+            _loaded[planet_id] = store.version, store.world
+        return _loaded[planet_id][1]
+
+
 async def management(conn, user_id: UUID, charter_id: UUID) -> dict:
-    w, c, _ = await open_country(conn, user_id, charter_id)
+    planet_id, cid = await own_country(conn, user_id, charter_id)
+    w = await _latest(conn, planet_id)
+    c = w.countries[cid]
     land = await conn.fetchrow(
         """SELECT ST_AsGeoJSON(border, 0) AS border, ST_X(center)::int AS x, ST_Y(center)::int AS y,
                   deposit_places
@@ -26,9 +46,9 @@ async def management(conn, user_id: UUID, charter_id: UUID) -> dict:
     )
     border = tuple(tuple(p) for p in json.loads(land["border"])["coordinates"][0])
     signs = tuple(tuple(p) for p in json.loads(land["deposit_places"]).values())
-    return describe(w, c) | {
-        "plot_places": layout.places(border, (land["x"], land["y"]), signs, w.rules.plots)
-    }
+    # Slow the first time for each country, so it must not hold up the other players.
+    spots = await asyncio.to_thread(layout.places, border, (land["x"], land["y"]), signs, w.rules.plots)
+    return describe(w, c) | {"plot_places": spots}
 
 
 def describe(w, c) -> dict:
@@ -297,11 +317,23 @@ def _warnings(w, c, buildings: list[dict], flows: dict, hour: dict) -> list[dict
         warn(level, text + cause["text"], screen, type=b["type"], resource=cause["resource"])
     for res, f in flows.items():
         days = f["days_left"]
-        if days is None or not f["used"] or not f["have"]:
+        if days is None or days >= (300 if res == "food" else 1000):
             continue
-        if days < (300 if res == "food" else 1000):
-            level = "critical" if res == "food" and days < 100 else "warning"
-            warn(level, f"{name(res).capitalize()} runs out in {days / 100:.1f} days.", "stock", resource=res)
+        if not f["have"] and res != "food":
+            continue  # the buildings that need it have already said so
+        level = "critical" if res == "food" and days < 100 else "warning"
+        text = f"{name(res).capitalize()} runs out in {days / 100:.1f} days."
+        if not f["have"]:
+            text = f"There is no {name(res)} left."
+        makers = [b for b in buildings if b["full_outputs_lots"].get(res)]
+        slow = next((b for b in makers if b["limits"]), None)
+        if slow:
+            text += f" {name(slow['type']).capitalize()}: {slow['limits'][0]['text']}"
+        elif makers:
+            text += f" You use {f['used'] / LOT:,.0f} lots a day and make {f['made'] / LOT:,.0f}."
+        else:
+            text += " Your country does not make any."
+        warn(level, text, "production" if slow else "stock", resource=res)
     if c.projects and not hour["crews"]:
         warn("warning", "Building has stopped: there are no free workers.", "people")
     if c.defaults:
