@@ -9,7 +9,7 @@ from app.domain import construction, diagnosis, economy, market
 from app.domain.errors import RuleError
 from app.domain.rules import HOUR, LOT, PPM
 from app.repositories.planet_store import PlanetStore
-from app.services.planets import country_id
+from app.repositories.planets import country_id
 
 OWNER = {"firm": "companies", "gov": "treasury"}
 

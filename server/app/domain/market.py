@@ -52,10 +52,10 @@ def place(w, cid, actor, res, side, price, qty, max_total=0, hours=24, credit=Fa
         w.goods.reserve(_goods_actor(cid, actor), res, qty)
     else:
         if max_total <= 0:
-            raise RuleError("INVALID_PRICE", "max_total")
+            raise RuleError("INVALID_PRICE", "the highest total is missing")
         c = w.countries[cid]
         if stored(w, c) + c.incoming + qty > storage_capacity(w, c):
-            raise RuleError("OVER_CAP", "storage")
+            raise RuleError("OVER_CAP", "there is not enough room in storage")
         source = c.acct(actor)
         if credit:
             _check_credit(w, c, actor, res, max_total)
@@ -270,6 +270,9 @@ def cancel_order(w, cid: str, order_id: int) -> None:
 
 def expire_orders(w) -> None:
     for order in [o for o in w.orders if o.expires <= w.minute]:
+        if order.cid != RESERVE:
+            about = {"res": order.res, "side": order.side}
+            w.countries[order.cid].note(w.minute, "expired", order.left, **about)
         w.orders.remove(order)
         _close(w, order)
 
@@ -287,6 +290,7 @@ def deliver(w, s: Shipment) -> None:
     buyer.incoming -= s.qty
     if _is_lost(w, s):
         w.goods.lose(s.res, s.qty)
+        buyer.note(w.minute, "lost", s.qty, total, res=s.res, partner=s.seller)
         _refund(w, buyer, "shipments", s.actor, s.credit, total)
         return
     w.goods.land(buyer.acct(s.actor), s.res, s.qty)
@@ -301,6 +305,9 @@ def deliver(w, s: Shipment) -> None:
             w.countries[cid].tally("firm_revenue", amount)
     if s.essential and w.minute <= s.deadline:
         w.stats[f"arrived:{s.res}"] = w.stats.get(f"arrived:{s.res}", 0) + s.qty
+    buyer.note(w.minute, "arrived", s.qty, total, res=s.res, partner=s.seller)
+    if s.seller != RESERVE:
+        w.countries[s.seller].note(w.minute, "sold", s.qty, shares[s.seller], res=s.res, partner=s.buyer)
     buyer.tally(f"{s.actor}_cost", total)
     buyer.tally(f"bought:{s.res}", s.qty)
     for a, b in ((buyer, s.seller), (w.countries.get(s.seller), s.buyer)):

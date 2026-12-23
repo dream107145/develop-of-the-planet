@@ -4,6 +4,8 @@ from dataclasses import dataclass, field
 
 from .rules import PPM
 
+KEEP_EVENTS = 60
+
 
 @dataclass
 class Project:
@@ -95,12 +97,26 @@ class Country:
     trades: int = 0
     partners: list[str] = field(default_factory=list)
     history: list[dict] = field(default_factory=list)
+    events: list[dict] = field(default_factory=list)  # the latest news for the president, oldest first
 
     def acct(self, actor: str) -> str:
         return f"{self.id}:{actor}"
 
     def count(self, bid: str) -> int:
         return sum(self.bld.get(bid, ()))
+
+    def note(self, minute: int, kind: str, qty: int = 0, money: int = 0, **about) -> None:
+        """Remember an event. Several alike within an hour become one."""
+        same = {"hour": -(-minute // 60), "kind": kind, **about}
+        for e in reversed(self.events):
+            if e["hour"] != same["hour"]:
+                break
+            if {k: v for k, v in e.items() if k not in ("qty", "money")} == same:
+                e["qty"] += qty
+                e["money"] += money
+                return
+        self.events.append(same | {"qty": qty, "money": money})
+        del self.events[:-KEEP_EVENTS]
 
     def tally(self, key: str, amount: int) -> None:
         self.day[key] = self.day.get(key, 0) + amount

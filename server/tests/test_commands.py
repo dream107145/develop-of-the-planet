@@ -324,17 +324,17 @@ def test_shortages_name_their_cause():
 
 def test_reading_never_changes_the_shared_planet(api, land):
     """Screens share one loaded planet per version, so looking must leave it exactly as it was."""
-    from app.services import management
+    from app.repositories import planets
 
     path, ann = land[0]
     ok(call(api, "POST", f"{path}/projects", ann, FARM))
     first = ok(api.get(f"{path}/management", headers=ann))
-    world = management._loaded[UUID(api.planet)][1]
+    world = planets._loaded[UUID(api.planet)][1]
     before = world.state_hash
     other, bob = land[1]
     ok(api.get(f"{other}/management", headers=bob))
     ok(call(api, "POST", f"{path}/construction/preview", ann, {"type": "farm"}, None))
     assert ok(api.get(f"{path}/management", headers=ann)) == first
-    assert management._loaded[UUID(api.planet)][1] is world and world.state_hash == before
+    assert planets._loaded[UUID(api.planet)][1] is world and world.state_hash == before
     hours(api, 1)
     assert ok(api.get(f"{path}/management", headers=ann))["minute"] == first["minute"] + 60

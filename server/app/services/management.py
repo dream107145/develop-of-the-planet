@@ -4,10 +4,10 @@ import asyncio
 import json
 from uuid import UUID
 
-from app.content import load_catalog
 from app.domain import construction, diagnosis, economy, layout, market
 from app.domain.rules import DAY, HOUR, LOT, PPM
-from app.repositories.planet_store import PlanetStore
+from app.repositories.planets import latest
+from app.services import trade
 from app.services.commands import OWNER, finish_hours, name, own_country
 
 # Paid at the moment of a decision, so at midnight these belong to the new day, not to the one just closed.
@@ -20,23 +20,9 @@ def _lots(table: dict[str, int]) -> dict[str, float]:
     return {k: v / LOT for k, v in table.items()}
 
 
-_loaded: dict[UUID, tuple[int, object]] = {}
-_loading: dict[UUID, asyncio.Lock] = {}
-
-
-async def _latest(conn, planet_id: UUID):
-    """The saved planet, loaded once per version however many players look at it. Never change it."""
-    async with _loading.setdefault(planet_id, asyncio.Lock()):
-        version = await conn.fetchval("SELECT version FROM planets WHERE id = $1", planet_id)
-        if planet_id not in _loaded or _loaded[planet_id][0] != version:
-            store = await PlanetStore.load(conn, planet_id, load_catalog())
-            _loaded[planet_id] = store.version, store.world
-        return _loaded[planet_id][1]
-
-
 async def management(conn, user_id: UUID, charter_id: UUID) -> dict:
     planet_id, cid = await own_country(conn, user_id, charter_id)
-    w = await _latest(conn, planet_id)
+    w = await latest(conn, planet_id)
     c = w.countries[cid]
     land = await conn.fetchrow(
         """SELECT ST_AsGeoJSON(border, 0) AS border, ST_X(center)::int AS x, ST_Y(center)::int AS y,
@@ -48,7 +34,8 @@ async def management(conn, user_id: UUID, charter_id: UUID) -> dict:
     signs = tuple(tuple(p) for p in json.loads(land["deposit_places"]).values())
     # Slow the first time for each country, so it must not hold up the other players.
     spots = await asyncio.to_thread(layout.places, border, (land["x"], land["y"]), signs, w.rules.plots)
-    return describe(w, c) | {"plot_places": spots}
+    names = await trade.partners(conn, planet_id)
+    return describe(w, c) | {"plot_places": spots, "messages": trade.messages(w, c, names)}
 
 
 def describe(w, c) -> dict:
@@ -270,7 +257,7 @@ def _progress(w, c, last: dict | None) -> dict:
     if c.stage == 1:
         steps += [
             ("Finish one new building", c.completed + c.upgrades > 0),
-            ("Receive one delivery from the planetary reserve", c.trades > 0),
+            ("Buy or sell something and have it delivered", c.trades > 0),
         ]
     elif c.stage == 2:
         chain = ("steel", "cement", "medicine", "consumer_goods", "machinery")

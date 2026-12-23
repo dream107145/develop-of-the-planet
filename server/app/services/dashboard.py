@@ -9,7 +9,7 @@ from app.content import load_catalog
 from app.domain import economy
 from app.domain.errors import RuleError
 from app.domain.rules import DAY, HOUR, LOT, PPM, Rules
-from app.services.planets import country_id
+from app.repositories.planets import country_id
 
 ESSENTIALS = ("water", "food", "shelter", "power")
 SERVICES = ("health", "education", "employment", "environment")

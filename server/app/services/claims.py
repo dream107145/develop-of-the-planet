@@ -10,8 +10,8 @@ import asyncpg
 from app.content import load_catalog
 from app.domain.errors import RuleError
 from app.repositories.planet_store import PlanetStore
+from app.repositories.planets import country_id
 from app.services.accounts import clean_name
-from app.services.planets import country_id
 
 PATTERNS = ("bands", "columns", "cross", "diagonal", "plain")
 EMBLEMS = ("none", "star", "sun", "compass", "tree", "mountain", "wave")

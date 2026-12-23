@@ -96,6 +96,7 @@ def progress_projects(w, c, crews: int) -> None:
             else:
                 c.completed += 1
             levels[p.from_level + 1] += 1
+            c.note(w.minute, "built", type=p.type, level=p.from_level + 2)
 
 
 def cancel(w, c, project_id: int) -> None:

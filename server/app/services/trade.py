@@ -1,0 +1,221 @@
+"""The planetary market as one country sees it. Prices and amounts are public; who placed an order is not."""
+
+import json
+from uuid import UUID
+
+from app.domain import economy, market
+from app.domain.market import RESERVE
+from app.domain.rules import DAY, HOUR, LOT, PPM
+from app.repositories import planets
+from app.services.commands import OWNER, attempt, name, open_country, own_country
+
+LEVELS = 8  # prices shown on each side of the order book
+FARTHEST = 10  # hubs; money for the longest route is set aside and what is left comes back
+
+
+async def partners(conn, planet_id: UUID) -> dict[str, dict]:
+    """How to show each country: {simulation id: {id, name, flag}}."""
+    rows = await conn.fetch(
+        "SELECT id, slot, country_name, flag FROM charters WHERE planet_id = $1 AND country_name IS NOT NULL",
+        planet_id,
+    )
+    out = {
+        planets.country_id(r["slot"]): {
+            "id": str(r["id"]),
+            "name": r["country_name"],
+            "flag": json.loads(r["flag"]),
+        }
+        for r in rows
+    }
+    return out | {RESERVE: {"id": None, "name": "Planetary reserve", "flag": None}}
+
+
+async def trade(conn, user_id: UUID, charter_id: UUID) -> dict:
+    planet_id, cid = await own_country(conn, user_id, charter_id)
+    w = await planets.latest(conn, planet_id)
+    return describe(w, w.countries[cid], await partners(conn, planet_id))
+
+
+def goods(w) -> list[str]:
+    """What can be made and used at the moment. The catalog also holds goods of later stages."""
+    return [*w.rules.starter_goods, "consumer_goods"]
+
+
+def describe(w, c, names: dict[str, dict]) -> dict:
+    handling = market.handling_capacity(w, c)
+    return {
+        "minute": w.minute,
+        "goods": [_good(w, c, res) for res in goods(w)],
+        "orders": [
+            {
+                "id": o.id,
+                "resource": o.res,
+                "side": o.side,
+                "price_minor": o.price,
+                "lots": o.qty / LOT,
+                "left_lots": o.left / LOT,
+                "reserved_minor": o.escrow,
+                "payer": OWNER[o.actor],
+                "hours_left": max(0, o.expires - w.minute) // HOUR,
+            }
+            for o in w.orders
+            if o.cid == c.id
+        ],
+        "orders_limit": w.rules.open_orders,
+        "shipments": [
+            {
+                "id": s.id,
+                "resource": s.res,
+                "lots": s.qty / LOT,
+                "incoming": s.buyer == c.id,
+                "partner": names[s.seller if s.buyer == c.id else s.buyer],
+                "value_minor": s.value,
+                "minutes": max(0, s.arrive - w.minute),
+                "hubs": market.distance(w, s.seller, s.buyer),
+            }
+            for s in w.shipments
+            if c.id in (s.buyer, s.seller)
+        ],
+        "terminal_lots": {"used_today": c.handled / LOT, "per_day": handling / LOT},
+        "storage_free_lots": _room(w, c) / LOT,
+        "fee_percent": w.rules.match_fee * 100 / PPM,
+        "freight_minor_per_hub": w.rules.freight,
+    }
+
+
+def _room(w, c) -> int:
+    return max(0, economy.storage_capacity(w, c) - economy.stored(w, c) - c.incoming)
+
+
+def _good(w, c, res: str) -> dict:
+    low, high = market.price_limits(w, res)
+    past = [t for t in w.trades if t[1] == res]
+    day_ago = [t for t in past if t[0] <= w.minute - DAY]
+    today = [t for t in past if t[0] > w.minute - DAY]
+    last = past[-1][2] if past else None
+    sells = [o for o in w.orders if o.res == res and o.side == "sell"]
+    buys = [o for o in w.orders if o.res == res and o.side == "buy"]
+    return {
+        "resource": res,
+        "reference_minor": w.catalog.resources[res].price,
+        "lowest_minor": low,
+        "highest_minor": high,
+        "last_minor": last,
+        "change_percent": round(100 * (last / day_ago[-1][2] - 1), 1) if last and day_ago else None,
+        "traded_lots": sum(t[3] for t in today) / LOT,
+        "have_lots": w.goods.have(c.acct("firm"), res) / LOT,
+        "sell": _book(w, c, sells),
+        "buy": _book(w, c, buys),
+        "days": _days(past),
+    }
+
+
+def _book(w, c, orders: list) -> list[dict]:
+    """Open orders by price, best first. `all_in_minor` is what a lot costs you with fee and transport."""
+    selling = bool(orders) and orders[0].side == "sell"
+    levels: dict[tuple, dict] = {}
+    for o in orders:
+        hubs = 0 if o.cid == c.id else market.distance(w, c.id, o.cid)
+        row = levels.setdefault(
+            (o.price, hubs),
+            {
+                "price_minor": o.price,
+                "hubs": hubs,
+                "lots": 0,
+                "mine": hubs == 0,
+                "all_in_minor": all_in(w, o.price, LOT, hubs) if selling and hubs else None,
+            },
+        )
+        row["lots"] += o.left / LOT
+    return sorted(levels.values(), key=lambda x: (x["price_minor"] * (1 if selling else -1), x["hubs"]))[
+        :LEVELS
+    ]
+
+
+def _days(past: list) -> list[dict]:
+    """Average price and amount for each day with trades."""
+    days: dict[int, list[int]] = {}
+    for minute, _, price, qty in past:
+        total = days.setdefault(minute // DAY + 1, [0, 0])
+        total[0] += price * qty
+        total[1] += qty
+    return [{"day": d, "price_minor": v // q, "lots": q / LOT} for d, (v, q) in sorted(days.items())]
+
+
+def all_in(w, price: int, qty: int, hubs: int) -> int:
+    value = qty * price // LOT
+    return value + value * w.rules.match_fee // PPM + qty * w.rules.freight * hubs // LOT
+
+
+def order_args(w, res: str, side: str, qty: int, price: int, actor: str, hours: int, credit: bool) -> dict:
+    args = {"actor": actor, "res": res, "side": side, "price": price, "qty": qty, "hours": hours}
+    if side == "sell":
+        return args
+    return args | {"credit": credit, "max_total": all_in(w, price, qty, FARTHEST) + 1}
+
+
+async def preview_order(conn, user_id: UUID, charter_id: UUID, **wish) -> dict:
+    """What would happen now: how much is traded at once, what it costs, and what waits for a partner."""
+    w, c, now = await open_country(conn, user_id, charter_id)
+    res, side, qty = wish["res"], wish["side"], wish["qty"]
+    if res not in goods(w):
+        return {"problem": {"code": "RULE_FORBIDDEN", "message": f"{name(res).capitalize()} is not traded."}}
+    args = order_args(w, **wish)
+    count, last = w.trade_count, w.last_id
+    problem = attempt(w, c, "order", now=now, **args)
+    sent = [s for s in w.shipments if s.id > last]
+    trades = w.trades[len(w.trades) - (w.trade_count - count) :]
+    mine = next((o for o in w.orders if o.id > last), None)
+    done = sum(s.qty for s in sent)
+    total = {k: sum(getattr(s, k) for s in sent) for k in ("value", "fee", "freight")}
+    return {
+        "resource": res,
+        "side": side,
+        "lots": qty / LOT,
+        "price_minor": wish["price"],
+        "payer": OWNER[wish["actor"]],
+        "at_once_lots": done / LOT,
+        "average_price_minor": total["value"] * LOT // done if done else None,
+        "prices_minor": sorted({t[2] for t in trades}),
+        "goods_minor": total["value"],
+        "fee_minor": total["fee"],
+        "freight_minor": total["freight"],
+        "total_minor": sum(total.values()),
+        "waits_lots": mine.left / LOT if mine else 0,
+        "reserved_minor": mine.escrow if mine else 0,
+        "most_minor": args.get("max_total"),
+        "hours": wish["hours"],
+        "problem": problem,
+    }
+
+
+def messages(w, c, names: dict[str, dict]) -> list[dict]:
+    """The country's latest events in words, newest first."""
+    return [{"hour": e["hour"], "kind": e["kind"], **_message(e, names)} for e in reversed(c.events)]
+
+
+def _message(e: dict, names: dict[str, dict]) -> dict:
+    res, money = name(e.get("res", "")), f"{e['money'] / 100:,.0f} C"
+    lots = f"{e['qty'] / LOT:,.4g} {'lot' if e['qty'] == LOT else 'lots'} of {res}"
+    who = names.get(e.get("partner"), {}).get("name", "")
+    match e["kind"]:
+        case "arrived":
+            return {"text": f"{lots} arrived from {who}, for {money} in all.", "screen": "stock"}
+        case "sold":
+            return {"text": f"{lots} reached {who}. Your companies received {money}.", "screen": "market"}
+        case "lost":
+            return {
+                "text": f"{lots} from {who} were lost on the way. You got {money} back.",
+                "screen": "market",
+            }
+        case "expired":
+            side = "buy" if e["side"] == "buy" else "sell"
+            return {"text": f"Your order to {side} {lots} has ended without a partner.", "screen": "market"}
+        case "built":
+            what = name(e["type"]).capitalize()
+            level = e["level"]
+            return {
+                "text": f"{what} finished." if level < 2 else f"{what} is now level {level}.",
+                "screen": "build",
+            }
+    return {"text": e["kind"], "screen": ""}

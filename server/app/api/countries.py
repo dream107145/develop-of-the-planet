@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 
 from app.api.auth import CurrentUser
 from app.domain.rules import LOT, PPM
-from app.services import claims, commands, dashboard, management
+from app.services import claims, commands, dashboard, management, trade
 
 router = APIRouter()
 Key = Annotated[str, Header(alias="Idempotency-Key", min_length=8, max_length=100)]
@@ -103,6 +103,35 @@ class ConfirmedPurchase(Purchase):
     max_total_minor: Money
 
 
+class Order(BaseModel):
+    resource: Name
+    side: Literal["buy", "sell"]
+    lots: Lots
+    price_minor: Annotated[int, Field(gt=0, le=10**12)]  # the highest to pay or the lowest to accept, per lot
+    payer: Literal["companies", "treasury"] = "companies"
+    credit: bool = False
+    hours: Annotated[int, Field(ge=1, le=168)] = 24
+
+    def wish(self) -> dict:
+        return {
+            "res": self.resource,
+            "side": self.side,
+            "qty": round(self.lots * LOT),
+            "price": self.price_minor,
+            "actor": "gov" if self.payer == "treasury" and self.side == "buy" else "firm",
+            "hours": self.hours,
+            "credit": self.credit,
+        }
+
+
+class ConfirmedOrder(Order):
+    max_total_minor: Money = 0  # the money set aside for a purchase, with fee and transport
+
+    def args(self) -> dict:
+        wish = self.wish()
+        return wish | {"max_total": self.max_total_minor} if self.side == "buy" else wish
+
+
 class Share(BaseModel):
     percent: Percent
 
@@ -172,3 +201,30 @@ async def purchase(
     country_id: UUID, body: ConfirmedPurchase, user: CurrentUser, request: Request, key: Key
 ) -> dict:
     return await _do(request, user, country_id, key, "purchase", body.args(), body.max_total_minor)
+
+
+@router.get("/countries/{country_id}/trade")
+async def country_trade(country_id: UUID, user: CurrentUser, request: Request) -> dict:
+    """Prices, order books, own orders and shipments."""
+    async with request.app.state.pool.acquire() as conn:
+        return await trade.trade(conn, user.id, country_id)
+
+
+@router.post("/countries/{country_id}/orders/preview")
+async def preview_order(country_id: UUID, body: Order, user: CurrentUser, request: Request) -> dict:
+    async with request.app.state.pool.acquire() as conn:
+        return await trade.preview_order(conn, user.id, country_id, **body.wish())
+
+
+@router.post("/countries/{country_id}/orders", status_code=201)
+async def place_order(
+    country_id: UUID, body: ConfirmedOrder, user: CurrentUser, request: Request, key: Key
+) -> dict:
+    return await _do(request, user, country_id, key, "order", body.args())
+
+
+@router.post("/countries/{country_id}/orders/{order_id}/cancel")
+async def cancel_order(
+    country_id: UUID, order_id: int, user: CurrentUser, request: Request, key: Key
+) -> dict:
+    return await _do(request, user, country_id, key, "cancel_order", {"order": order_id})

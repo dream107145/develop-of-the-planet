@@ -11,11 +11,6 @@ from app.domain.rules import C, Rules
 from app.repositories.planet_store import PlanetStore
 
 
-def country_id(slot: int) -> str:
-    """The name of a slot's country inside the simulation. It never changes, unlike the display name."""
-    return f"c{slot:03d}"
-
-
 def _wkt(site: Site) -> tuple[str, str]:
     ring = ", ".join(f"{x} {y}" for x, y in site.border)
     return f"POLYGON(({ring}))", f"POINT({site.center[0]} {site.center[1]})"
