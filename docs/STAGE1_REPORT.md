@@ -27,7 +27,7 @@ To close the third point, show the game to three to five people who have not see
 
 | # | Result |
 |---|---|
-| F0 Server skeleton | Works on this computer. **The GitHub checks have never run**, because nothing has been pushed. |
+| F0 Server skeleton | Works on this computer, and the automatic checks pass on GitHub (2026-12-24) |
 | F1 Saving the economy | Doc 15's worked day is exact through the database. Killing the worker mid-run gives the same final state. |
 | F2 Accounts | Hashed passwords, sessions that expire and can be revoked, limits on sign-in attempts |
 | F3 Planet and map | Same seed, same map; 48 countries without overlaps; land area within 5% |
@@ -60,6 +60,5 @@ To close the third point, show the game to three to five people who have not see
 
 ## Next
 
-1. Push to GitHub, so that the automatic checks run.
-2. Show the game to a few people, with the questions above.
-3. Plan Stage 2: building, production and policies, with a warning when a building lacks materials.
+1. Show the game to a few people, with the questions above.
+2. Plan Stage 2: building, production and policies, with a warning when a building lacks materials.
