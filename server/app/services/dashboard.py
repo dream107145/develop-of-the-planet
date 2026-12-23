@@ -19,7 +19,7 @@ async def my_countries(conn, user_id: UUID) -> list[dict]:
     rows = await conn.fetch(
         """SELECT c.id, c.planet_id, c.slot, c.country_name AS name, c.flag, p.name AS planet
            FROM charters c JOIN planets p ON p.id = c.planet_id
-           WHERE c.owner_id = $1 ORDER BY c.claimed_at""",
+           WHERE c.owner_id = $1 AND p.practice_user IS NULL ORDER BY c.claimed_at""",
         user_id,
     )
     return [dict(r) | {"flag": json.loads(r["flag"])} for r in rows]
@@ -33,7 +33,8 @@ async def dashboard(conn, user_id: UUID, charter_id: UUID) -> dict:
 
 async def _dashboard(conn, user_id: UUID, charter_id: UUID) -> dict:
     land = await conn.fetchrow(
-        """SELECT c.*, p.name AS planet, p.minute, p.version, p.started_at, r.config::text AS config
+        """SELECT c.*, p.name AS planet, p.minute, p.version, p.started_at, p.practice_user,
+                  r.config::text AS config
            FROM charters c JOIN planets p ON p.id = c.planet_id JOIN rule_sets r ON r.hash = p.rules_hash
            WHERE c.id = $1""",
         charter_id,
@@ -93,6 +94,7 @@ async def _dashboard(conn, user_id: UUID, charter_id: UUID) -> dict:
             "as_of": land["started_at"] + timedelta(minutes=land["minute"]),
             "next_update": hour_end,
             "server_time": now,
+            "practice": land["practice_user"] is not None,
             "behind_minutes": max(0, int((now - hour_end).total_seconds() // 60)),
         },
         "country": {

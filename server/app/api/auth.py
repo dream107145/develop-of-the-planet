@@ -62,5 +62,7 @@ async def logout_everywhere(user: CurrentUser, request: Request) -> None:
 
 
 @router.get("/me")
-async def me(user: CurrentUser) -> dict:
-    return {"id": user.id, "email": user.email, "name": user.name}
+async def me(user: CurrentUser, request: Request) -> dict:
+    """`practiced` says whether this player has finished the tutorial."""
+    done = await request.app.state.pool.fetchval("SELECT practiced_at FROM users WHERE id = $1", user.id)
+    return {"id": user.id, "email": user.email, "name": user.name, "practiced": done is not None}

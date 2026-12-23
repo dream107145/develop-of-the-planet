@@ -16,7 +16,7 @@ func _ready() -> void:
 	add_child(app)
 	var only: Array = Array(given[2].split(",")) if given.size() > 2 else []  # while developing
 	var steps := FileAccess.open(out + "/steps.txt", FileAccess.WRITE)
-	for step in [_menu, _register, _planets, _look, _beaten, _found, _dashboard, _build, _upgrade, _economy, _trade, _contracts, _people, _restart, _live, _policies, _autopilot, _crisis, _large_text, _come_back]:
+	for step in [_menu, _register, _practice, _planets, _look, _beaten, _found, _dashboard, _build, _upgrade, _economy, _trade, _contracts, _people, _restart, _live, _goals, _rankings, _policies, _autopilot, _crisis, _large_text, _come_back]:
 		if only and step.get_method().trim_prefix("_") not in only:
 			continue
 		var problem: String = await step.call()
@@ -89,7 +89,51 @@ func _register() -> String:
 	app.screen._password.text = "a long password"
 	await shot("02_register")
 	await press("Go")
-	return "" if await at("planets") else "registering failed: " + app.screen._error.text
+	return "" if await at("practice") else "registering failed: " + app.screen._error.text
+
+
+## The whole tutorial, always using the control that the gold frame points at.
+func _practice() -> String:
+	await until(func(): return find("StartPractice") != null)
+	await shot("50_practice")
+	await press("StartPractice")
+	if not await at("overview") or not await until(func(): return app.screen.coach != null and app.screen.coach.visible, 30):
+		return "the practice planet did not open"
+	await shot("50_task1")
+	var pictures := {2: "Confirm", 3: "Answers", 4: "ConfirmOrder", 5: "AutopilotOn"}
+	for n in 40:
+		var coach: Control = app.screen.coach
+		if coach.state.finished:
+			break
+		if n == 6 and coach.state.step == 2 and not coach.state.building:
+			return "the farm is not being built"
+		if coach.state.step == 3 and app.screen.section_name == "recovery":
+			if not "Consumer workshop" in text() or not "fuel" in text():
+				return "the page does not name the cause"
+			await press("AnswerWorkers")
+			if not "there is enough of that" in text():
+				return "a wrong answer is not explained"
+			await shot("50_task3")
+			await press("AnswerFuel")
+			await until(func(): return coach.state.step == 4)
+			continue
+		if not await until(func(): return coach._target != null and is_instance_valid(coach._target) and not coach._target.disabled and coach._target.is_visible_in_tree()):
+			return "task %d does not show what to do" % coach.state.step
+		var id: String = coach._target.name
+		if id == pictures.get(int(coach.state.step)):
+			await shot("50_task%d" % coach.state.step)
+			if not app.get_global_rect().encloses(coach._target.get_global_rect()):
+				return "%s is not on the screen" % id
+		var before := [coach.state.step, id]
+		if is_instance_valid(coach._target):
+			coach._target.pressed.emit()
+		if not await until(func(): return coach.state.finished or (is_instance_valid(coach._target) and [coach.state.step, String(coach._target.name)] != before) or (coach.state.step == 3 and app.screen.section_name == "recovery")):
+			return "nothing followed after " + id
+	if not app.screen.coach.state.finished:
+		return "the tutorial does not end"
+	await shot("50_finished")
+	await press("Finish")
+	return "" if await at("planets") else "the tutorial does not lead to the real planet"
 
 
 func _planets() -> String:
@@ -435,6 +479,54 @@ func _live() -> String:
 	return ""
 
 
+## Goals name what is missing and lead to the place where it can be done.
+func _goals() -> String:
+	await press("Nav_Goals")
+	if not await until(func(): return "USEFUL NEXT STEPS" in text() and "CIVILIZATION STAGES" in text()):
+		return "the goals are not shown"
+	await shot("29_goals")
+	var steps: Array = app.screen.find_children("Step_*", "Button", true, false)
+	if steps.is_empty() or steps.size() > 3:
+		return "%d next steps are suggested" % steps.size()
+	steps[0].pressed.emit()
+	await get_tree().process_frame
+	if app.screen.section_name != "build" or not app.screen.section.chosen:
+		return "the suggestion does not lead to the new building"
+	await shot("29_followed")
+	return ""
+
+
+func _rankings() -> String:
+	await press("Nav_Rankings")
+	if not await until(func(): return "YOUR SCORE" in text() and "Contracts and partners" in text()):
+		return "the score and its parts are not shown"
+	if not "Now: 0" in text() or not "Computer" in text():
+		return "the rules for medals or the computers are not explained"
+	var me: Dictionary = app.screen.section._mine(app.screen.section.view.divisions[0])
+	var total := 0.0
+	for id in me.parts:
+		total += me.parts[id] * app.screen.section.view.weights[id] / 100
+	if absf(total - me.values.overall) > 0.2:
+		return "the parts give %.2f points, not %.2f" % [total, me.values.overall]
+	await shot("28_rankings")
+	await press("Board_welfare")
+	await shot("28_welfare")
+	await press("Growth")
+	if not await until(func(): return "No country has this age now." in text()):
+		return "an empty age group is not explained"
+	await press("Foundation")
+	await press("Profile_14")
+	if not await until(func(): return "Solmark" in text() and "STORY" in text()):
+		return "another country's page does not open"
+	await shot("50_other_profile")
+	await press("ToRankings")
+	await press("Nav_Profile")
+	if not await until(func(): return "Northhaven" in text() and "First upgraded building" in text() and "First trade" in text()):
+		return "the own story is not complete"
+	await shot("50_profile")
+	return ""
+
+
 func _policies() -> String:
 	await press("Nav_Policies")
 	await press("TaxUp5")
@@ -533,6 +625,11 @@ func _come_back() -> String:
 	app.go("map", {"planet": app.planets[0]})
 	await until(func(): return app.screen._map != null and not app.screen.charters.is_empty())
 	await shot("10_map_after")
+	app.screen.choose(int(app.screen.charters.filter(func(c): return c.claimed and c.country.computer)[0].slot))
+	await press("Records")
+	if not await until(func(): return "RECORDS" in text() and "Best welfare" in text()):
+		return "the map does not show a country's records"
+	await shot("10_map_records")
 	var saved := await _saved_token()
 	if saved != app.api.token:
 		return "the session was not kept for the next start"

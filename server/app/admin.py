@@ -38,7 +38,9 @@ async def main() -> None:
             await reviews.decide(conn, args.case, args.decision == "fine")
             print("Saved. Both players get a message.")
         elif args.command == "add-computers":
-            for row in await conn.fetch("SELECT id, name FROM planets ORDER BY started_at"):
+            for row in await conn.fetch(
+                "SELECT id, name FROM planets WHERE practice_user IS NULL ORDER BY started_at"
+            ):
                 if count := await add_computers(conn, row["id"]):
                     print(f"{row['name']}: {count} computer-run countries joined")
         else:

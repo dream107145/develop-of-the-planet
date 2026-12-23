@@ -7,7 +7,7 @@ from uuid import UUID
 from app.domain import construction, diagnosis, economy, layout, market
 from app.domain.rules import DAY, HOUR, LOT, PPM
 from app.repositories.planets import latest
-from app.services import autopilot, trade
+from app.services import autopilot, goals, trade
 from app.services.commands import OWNER, finish_hours, name, own_country
 
 # Paid at the moment of a decision, so at midnight these belong to the new day, not to the one just closed.
@@ -27,7 +27,7 @@ async def management(conn, user_id: UUID, charter_id: UUID) -> dict:
     c = w.countries[cid]
     land = await conn.fetchrow(
         """SELECT ST_AsGeoJSON(border, 0) AS border, ST_X(center)::int AS x, ST_Y(center)::int AS y,
-                  deposit_places
+                  deposit_places, focus
            FROM charters WHERE id = $1""",
         charter_id,
     )
@@ -36,7 +36,12 @@ async def management(conn, user_id: UUID, charter_id: UUID) -> dict:
     # Slow the first time for each country, so it must not hold up the other players.
     spots = await asyncio.to_thread(layout.places, border, (land["x"], land["y"]), signs, w.rules.plots)
     names = await trade.partners(conn, planet_id)
-    return describe(w, c) | {"plot_places": spots, "messages": trade.messages(w, c, names)}
+    state = describe(w, c)
+    return state | {
+        "plot_places": spots,
+        "messages": trade.messages(w, c, names),
+        "next_steps": goals.next_steps(w, c, land["focus"], state["warnings"]),
+    }
 
 
 def describe(w, c) -> dict:

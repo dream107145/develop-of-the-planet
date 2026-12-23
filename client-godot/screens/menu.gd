@@ -34,6 +34,10 @@ func fill() -> void:
 	_left.add_child(first)
 	if app.countries or not app.api.token:
 		_left.add_child(UI.button("Look at the planet", app.go.bind("planets")))
+	if app.api.token:
+		var learn := UI.button("Practice planet", app.go.bind("practice"))
+		learn.name = "Practice"
+		_left.add_child(learn)
 	_left.add_child(UI.button("Settings", app.go.bind("settings")))
 	if app.api.token:
 		_left.add_child(UI.button("Sign out", app.sign_out))

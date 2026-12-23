@@ -21,6 +21,11 @@ def remember(store: PlanetStore) -> None:
     _loaded[store.id] = store.version, store.world
 
 
+def forget(planet_id: UUID) -> None:
+    _loaded.pop(planet_id, None)
+    _loading.pop(planet_id, None)
+
+
 async def latest(conn, planet_id: UUID):
     """The saved planet, loaded once per version however many players look at it. Never change it."""
     async with _loading.setdefault(planet_id, asyncio.Lock()):

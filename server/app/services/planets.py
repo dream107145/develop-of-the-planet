@@ -156,7 +156,7 @@ async def list_planets(conn) -> list[dict]:
         """SELECT p.id, p.name, p.slots, p.started_at, p.minute, r.version AS rules_version,
                   count(c.owner_id) AS claimed, count(*) FILTER (WHERE c.computer) AS computer
            FROM planets p JOIN rule_sets r ON r.hash = p.rules_hash JOIN charters c ON c.planet_id = p.id
-           GROUP BY p.id, r.version ORDER BY p.started_at"""
+           WHERE p.practice_user IS NULL GROUP BY p.id, r.version ORDER BY p.started_at"""
     )
     return [dict(r) | {"free": r["slots"] - r["claimed"] - r["computer"]} for r in rows]
 

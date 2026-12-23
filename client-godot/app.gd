@@ -8,12 +8,14 @@ const SCREENS := {
 	"menu": preload("res://screens/menu.gd"), "login": preload("res://screens/login.gd"),
 	"settings": preload("res://screens/settings.gd"), "planets": preload("res://screens/planets.gd"),
 	"map": preload("res://screens/map.gd"), "create": preload("res://screens/create.gd"),
-	"overview": preload("res://screens/overview.gd"),
+	"overview": preload("res://screens/overview.gd"), "practice": preload("res://screens/practice.gd"),
 }
 var api: Node = preload("res://api.gd").new()
 var persist := true  # tests turn this off
 var player := {}
 var countries: Array = []  # the player's own
+var leading := {}  # the country that was open last; it may be the practice country
+var no_practice := false  # the player skipped the tutorial since the program started
 var planets: Array = []
 var maps := {}  # planet id -> map; a map never changes
 var globes := {}
@@ -141,6 +143,8 @@ func say(text: String) -> void:
 func forget_player() -> void:
 	player = {}
 	countries = []
+	leading = {}
+	no_practice = false
 
 
 ## Who is signed in and what they lead. Returns "" or a message about what went wrong.
@@ -194,6 +198,8 @@ func resume() -> void:
 		go("login")
 	elif countries:
 		go("overview", {"country": countries[0]})
+	elif player and not player.practiced and not no_practice:
+		go("practice")
 	else:
 		go("planets")
 

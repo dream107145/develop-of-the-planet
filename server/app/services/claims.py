@@ -37,7 +37,8 @@ async def claim(
         # Everyone who changes this planet waits here, so the checks below cannot go out of date.
         planet = await conn.fetchrow(
             """SELECT p.minute, p.started_at, r.config::json ->> 'stale_minutes' AS stale
-               FROM planets p JOIN rule_sets r ON r.hash = p.rules_hash WHERE p.id = $1 FOR UPDATE OF p""",
+               FROM planets p JOIN rule_sets r ON r.hash = p.rules_hash WHERE p.id = $1
+               AND p.practice_user IS NULL FOR UPDATE OF p""",
             planet_id,
         )
         if planet is None:

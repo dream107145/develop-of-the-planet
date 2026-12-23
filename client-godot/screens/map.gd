@@ -1,6 +1,7 @@
 extends "res://screens/screen.gd"
 ## 04 Planet map and 05 Country selection: the panel shows the planet, or the chosen country.
 
+const Profile := preload("res://view/profile.gd")
 const WIDE := 400
 var planet: Dictionary
 var charters: Array = []
@@ -30,7 +31,14 @@ func _ready() -> void:
 	put(_map, PRESET_FULL_RECT)
 	_map.chosen.connect(choose)
 	_map.show_all()
-	var back := UI.button("Your country", app.resume) if app.countries else UI.button("Back to planets", app.go.bind("planets"))
+	var back: Button
+	if app.leading and app.leading.planet_id == planet.id:
+		back = UI.button("Your country", app.go.bind("overview", {"country": app.leading}))
+	elif app.countries:
+		back = UI.button("Your country", app.resume)
+	else:
+		back = UI.button("Back to planets", app.go.bind("planets"))
+	back.name = "Back"
 	top_strip([UI.label(planet.name, "Heading"), _count, UI.grow(Control.new()), back])
 	var resources := UI.button("Resources", func():
 		_map.resources = not _map.resources
@@ -132,6 +140,10 @@ func _fill_country(c: Dictionary) -> void:
 		_panel.add_child(UI.pair("Capital", c.country.capital))
 		if c.country.computer:
 			_panel.add_child(UI.label("No person leads this country. It follows simple rules, has no advantages and trades on the market only.", "Muted", true))
+		if app.api.token:
+			var more := UI.button("Records and medals", _show_profile.bind(int(c.slot)))
+			more.name = "Records"
+			_panel.add_child(more)
 	else:
 		var free := UI.label("✓ Free to claim", "Strong")
 		free.add_theme_color_override("font_color", UI.GOOD)
@@ -188,6 +200,19 @@ func _fill_country(c: Dictionary) -> void:
 	_actions.add_child(UI.button("Back to the planet", func():
 		choose(-1)
 		_map.show_all(), "Quiet"))
+
+
+func _show_profile(slot: int) -> void:
+	var reply: Dictionary = await app.api.fetch("planets/%s/countries/%d/profile" % [planet.id, slot])
+	if not is_inside_tree() or chosen != slot:
+		return
+	if not reply.ok:
+		app.say(reply.message)
+		return
+	UI.clear(_panel)
+	for part in Profile.parts(reply.data):
+		_panel.add_child(part)
+	_panel.add_child(UI.button("Back to the land", _fill, "Quiet"))
 
 
 func _fill_compare() -> void:

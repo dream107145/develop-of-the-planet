@@ -43,7 +43,7 @@ class Clock:
     async def run_due(self, conn, now: datetime) -> int:
         """Give every planet up to BATCH hours. Returns how many hours were processed."""
         count = 0
-        for row in await conn.fetch("SELECT id FROM planets ORDER BY started_at"):
+        for row in await conn.fetch("SELECT id FROM planets WHERE practice_user IS NULL ORDER BY started_at"):
             try:
                 for _ in range(BATCH):
                     if not await self.advance(conn, row["id"], now):

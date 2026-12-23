@@ -29,13 +29,18 @@ async def open_country(conn, user_id: UUID, charter_id: UUID):
     async with conn.transaction(isolation="repeatable_read", readonly=True):
         planet_id, cid = await own_country(conn, user_id, charter_id)
         store = await PlanetStore.load(conn, planet_id, load_catalog())
-        started = await conn.fetchval("SELECT started_at FROM planets WHERE id = $1", planet_id)
-    return store.world, store.world.countries[cid], _now(started)
+        planet = await conn.fetchrow("SELECT started_at, practice_user FROM planets WHERE id = $1", planet_id)
+    return store.world, store.world.countries[cid], _now(planet)
 
 
-def _now(started_at) -> int:
-    """Real minutes since the planet's start, counted from the last full hour as the saved planet is."""
-    return int((datetime.now(UTC) - started_at).total_seconds() // HOUR // HOUR) * HOUR
+def _now(planet) -> int | None:
+    """Real minutes since the planet's start, counted from the last full hour as the saved planet is.
+
+    None on a practice planet, whose time only moves when the player says so.
+    """
+    if planet["practice_user"]:
+        return None
+    return int((datetime.now(UTC) - planet["started_at"]).total_seconds() // HOUR // HOUR) * HOUR
 
 
 async def execute(
@@ -46,7 +51,9 @@ async def execute(
     async with conn.transaction():
         planet_id, cid = await own_country(conn, user_id, charter_id)
         # Everyone who changes this planet waits here, so the checks below cannot go out of date.
-        started = await conn.fetchval("SELECT started_at FROM planets WHERE id = $1 FOR UPDATE", planet_id)
+        planet = await conn.fetchrow(
+            "SELECT started_at, practice_user FROM planets WHERE id = $1 FOR UPDATE", planet_id
+        )
         first = await conn.fetchrow(
             "SELECT command, args, result FROM country_commands WHERE charter_id = $1 AND key = $2",
             charter_id,
@@ -61,7 +68,7 @@ async def execute(
         if max_price is not None and _price(world, country, command, args) > max_price:
             raise RuleError("STALE_PREVIEW", "The price has gone up. Please look at the new price first.")
         with friendly(world, country):
-            result = world.submit(key, cid, command, now=_now(started), **args)
+            result = world.submit(key, cid, command, now=_now(planet), **args)
         await store.save(conn)
         await conn.execute(
             "INSERT INTO country_commands VALUES ($1, $2, $3, $4, $5, $6, $7)",

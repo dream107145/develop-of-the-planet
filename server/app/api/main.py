@@ -10,7 +10,7 @@ from fastapi import APIRouter, FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from starlette.middleware.gzip import GZipMiddleware
 
-from app.api import auth, countries, errors, events, planets
+from app.api import auth, countries, errors, events, planets, practice
 from app.domain.rules import Rules
 from app.migrate import current_version, read_migrations
 from app.settings import Settings, load_settings
@@ -78,7 +78,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return HTMLResponse(WELCOME)
 
     app.include_router(router)
-    for module in (auth, planets, countries, events):
+    for module in (auth, planets, countries, practice, events):
         app.include_router(module.router, prefix="/api/v1")
     app.add_middleware(GZipMiddleware, minimum_size=1000)
     return app

@@ -4,6 +4,7 @@ import asyncio
 import hashlib
 import re
 import secrets
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import timedelta
 from uuid import UUID
@@ -23,7 +24,7 @@ REGISTRATIONS_PER_ADDRESS = 10
 
 _hasher = PasswordHasher()
 _unknown_user = _hasher.hash(secrets.token_hex(16))
-_hashing = asyncio.Semaphore(4)  # each hash takes 64 MB, so a flood of sign-ins must queue
+_hashing = ThreadPoolExecutor(4)  # each hash takes 64 MB, so a flood of sign-ins must queue
 
 
 @dataclass(frozen=True)
@@ -59,8 +60,7 @@ async def _verify(password_hash: str, password: str) -> bool:
         except (VerificationError, InvalidHashError):
             return False
 
-    async with _hashing:
-        return await asyncio.to_thread(work)
+    return await asyncio.get_running_loop().run_in_executor(_hashing, work)
 
 
 async def _count_attempt(pool, limits: dict[bytes, int]) -> None:
@@ -93,8 +93,7 @@ async def register(pool, email: str, name: str, password: str, address: str) -> 
     """Create an account and return a session token."""
     email, name = clean_email(email), clean_name(name)
     await _count_attempt(pool, {_digest("register", address): REGISTRATIONS_PER_ADDRESS})
-    async with _hashing:
-        password_hash = await asyncio.to_thread(_hasher.hash, password)
+    password_hash = await asyncio.get_running_loop().run_in_executor(_hashing, _hasher.hash, password)
     async with pool.acquire() as conn, conn.transaction():
         try:
             user_id = await conn.fetchval(

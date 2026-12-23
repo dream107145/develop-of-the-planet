@@ -2,8 +2,10 @@ extends "res://screens/screen.gd"
 ## The country screen: the map, the top bar, the navigation and one open section (see sections/).
 
 const Plots := preload("res://view/plots.gd")
+const Coach := preload("res://view/coach.gd")
 const SECTIONS := {  # name: label, script, tabs, panel width
 	"overview": ["Overview", preload("res://sections/overview.gd"), ["Now", "Trends"], 480],
+	"goals": ["Goals", preload("res://sections/goals.gd"), [], 520],
 	"build": ["Build", preload("res://sections/build.gd"), ["Catalog", "Projects"], 480],
 	"economy": ["Economy", preload("res://sections/economy.gd"), ["Accounts", "Budget", "Production", "Stock"], 960],
 	"trade": ["Trade", preload("res://sections/trade.gd"), ["Market", "Orders", "Contracts", "Shipments"], 960],
@@ -11,12 +13,15 @@ const SECTIONS := {  # name: label, script, tabs, panel width
 	"policies": ["Policies", preload("res://sections/policies.gd"), [], 480],
 	"recovery": ["Recovery", preload("res://sections/recovery.gd"), [], 560],
 	"autopilot": ["Autopilot", preload("res://sections/autopilot.gd"), [], 720],
+	"rankings": ["Rankings", preload("res://sections/rankings.gd"), ["Foundation", "Growth", "Established"], 760],
+	"profile": ["Profile", preload("res://sections/profile.gd"), [], 560],
 	"messages": ["Messages", preload("res://sections/messages.gd"), [], 560],
 	"building": ["", preload("res://sections/building.gd"), [], 480],
 }
 const WHERE := {  # what the server calls the place that fixes something: section and tab
 	"stock": ["economy", "Stock"], "production": ["economy", "Production"], "economy": ["economy", "Accounts"], "people": ["people", "Jobs"], "build": ["build", "Catalog"],
-	"projects": ["build", "Projects"], "recovery": ["recovery", ""], "market": ["trade", "Market"], "orders": ["trade", "Orders"], "shipments": ["trade", "Shipments"], "contracts": ["trade", "Contracts"], "autopilot": ["autopilot", ""]}
+	"projects": ["build", "Projects"], "recovery": ["recovery", ""], "market": ["trade", "Market"], "orders": ["trade", "Orders"], "shipments": ["trade", "Shipments"], "contracts": ["trade", "Contracts"], "autopilot": ["autopilot", ""],
+	"policies": ["policies", ""], "profile": ["profile", ""]}
 const NAV := 150
 var country: Dictionary
 var data := {}  # the dashboard
@@ -24,6 +29,7 @@ var state := {}  # what can be managed
 var panel := UI.column([], 9)
 var footer := UI.column([], 6)  # the main action, always visible below the scrolling part
 var plots := Plots.new()
+var coach: Control  # the tutorial, on the practice planet only
 var section: RefCounted
 var section_name := ""
 var busy := false
@@ -41,6 +47,7 @@ var _wide := 0
 
 func _ready() -> void:
 	country = args.country
+	app.leading = country
 	var problem: String = await app.load_map(country.planet_id)
 	if not is_inside_tree():
 		return
@@ -64,9 +71,15 @@ func _ready() -> void:
 	menu.follow_focus = true
 	menu.add_child(_nav)
 	put(UI.panel(menu), PRESET_LEFT_WIDE, 10, 74, NAV + 10, -10)
-	_side = UI.panel(UI.column([_tabs, UI.scroll(panel), footer], 12))
-	_side.get_child(0).get_child(1).size_flags_vertical = SIZE_EXPAND_FILL
+	var middle := UI.scroll(panel)
+	middle.size_flags_vertical = SIZE_EXPAND_FILL
+	_side = UI.panel(UI.column([_tabs, middle, footer], 12))
 	put(_side, PRESET_RIGHT_WIDE)
+	if country.get("practice"):
+		coach = Coach.new(self)
+		_side.get_child(0).add_child(coach)
+		_side.get_child(0).move_child(coach, 0)
+		put(coach.frame, PRESET_TOP_LEFT)
 	panel.add_child(UI.label("Loading…", "Muted"))
 	for id in SECTIONS:
 		_sections[id] = SECTIONS[id][1].new(self, SECTIONS[id][2], SECTIONS[id][3])
@@ -110,6 +123,8 @@ func open(name: String, tab := "") -> void:
 	panel.get_parent().get_parent().scroll_vertical = 0
 	fill()
 	section.enter()
+	if coach:
+		coach.moved()
 
 
 func _choose_plot(n: int) -> void:
@@ -150,6 +165,13 @@ func trade(id: String) -> void:
 	open("trade", "Market")
 	if await _loaded(section):
 		section.choose(id)
+
+
+## The public page of a country; -1 is the player's own.
+func show_profile(slot := -1) -> void:
+	open("overview")  # leaves an open profile first, so that the new one is loaded
+	_sections.profile.slot = slot
+	open("profile")
 
 
 func _loaded(s: RefCounted) -> bool:
@@ -204,6 +226,8 @@ func _show(management: Dictionary) -> void:
 	plots.show_state(state)
 	fill()
 	section.renew()
+	if coach:
+		coach.renew()
 
 
 ## Send one decision. If no answer comes, ask again with the same key, so it can never count twice.
@@ -232,7 +256,9 @@ func _process(_delta: float) -> void:
 	if _next == null:
 		return
 	var left := _until - Time.get_ticks_msec() / 1000.0
-	if data.planet.behind_minutes > 2:
+	if data.planet.practice:
+		_next.text = "Practice: you move the time"
+	elif data.planet.behind_minutes > 2:
 		_next.text = "Catching up on missed hours"
 	else:
 		_next.text = "Next update in %d min" % ceili(left / 60) if left > 0 else "Updating now…"
@@ -284,7 +310,7 @@ func fill() -> void:
 	for id in SECTIONS:
 		if SECTIONS[id][0]:
 			var on: bool = id == section_name or (id == "build" and section_name == "building")
-			_nav_button(SECTIONS[id][0] + (" ●" if id == "autopilot" and state.autopilot.on else ""), open.bind(id), on, unread() if id == "messages" else 0)
+			_nav_button(SECTIONS[id][0] + (" ●" if id == "autopilot" and state.autopilot.on else ""), show_profile if id == "profile" else open.bind(id), on, unread() if id == "messages" else 0)
 	_nav.add_child(HSeparator.new())
 	_nav_button("Planet map", app.go.bind("map", {"planet": {"id": country.planet_id, "name": country.planet}}))
 	_nav_button("Main menu", app.go.bind("menu"))
@@ -325,5 +351,5 @@ func _fill_top() -> void:
 	var clock := UI.label("Day %d, %02d:00" % [data.planet.day, data.planet.hour], "Strong")
 	_next = UI.label("", "Muted")
 	var time := UI.column([clock, _next], -2)
-	time.tooltip_text = "Planet time. One hour here takes one real hour. The numbers change once an hour."
+	time.tooltip_text = "On the practice planet, time only passes when you say so." if data.planet.practice else "Planet time. One hour here takes one real hour. The numbers change once an hour."
 	_top.add_child(time)
