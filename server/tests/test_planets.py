@@ -57,3 +57,8 @@ def test_the_map_cannot_be_changed(api, planet):
         api.sql("UPDATE planet_maps SET width = 1")
     with pytest.raises(asyncpg.CheckViolationError):
         api.sql("UPDATE charters SET owner_id = NULL, country_name = 'Half claimed' WHERE slot = 0")
+
+
+def test_the_plain_address_explains_where_the_game_is(api):
+    page = api.get("http://testserver/")
+    assert page.status_code == 200 and "opens in its own window" in page.text

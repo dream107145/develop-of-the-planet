@@ -44,6 +44,8 @@ Then start the server, the real-time clock and the game window together:
 python scripts/play.py
 ```
 
+The game opens in its own window, not in a browser. The server at http://127.0.0.1:8765 only answers while this command runs.
+
 The planet runs in real time while the clock runs. After a break, the clock catches up on every missed hour.
 
 ### Balance experiments

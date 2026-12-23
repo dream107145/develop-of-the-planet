@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 
 import asyncpg
 from fastapi import APIRouter, FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from starlette.middleware.gzip import GZipMiddleware
 
 from app.api import auth, countries, errors, events, planets
@@ -17,6 +17,13 @@ from app.settings import Settings, load_settings
 
 log = logging.getLogger("app.api")
 router = APIRouter(prefix="/api/v1")
+
+
+WELCOME = """<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>Develop of the Planet</title>
+<body style="font:18px/1.6 sans-serif;max-width:36em;margin:4em auto;padding:0 1em">
+<h1>Develop of the Planet</h1><p>The game server is running. The game itself opens in its own window,
+not in the browser. To start both, run <code>python scripts/play.py</code> in the project folder.</p>
+<p><a href="/api/v1/health">Server status</a></p></body></html>"""
 
 
 @router.get("/health")
@@ -65,6 +72,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         response = await call_next(request)
         response.headers["X-Request-ID"] = request.state.request_id
         return response
+
+    @app.get("/", include_in_schema=False)
+    async def welcome() -> HTMLResponse:
+        return HTMLResponse(WELCOME)
 
     app.include_router(router)
     for module in (auth, planets, countries, events):
