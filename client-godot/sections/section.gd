@@ -27,6 +27,11 @@ func _init(screen: Control, its_tabs: Array, its_width: int) -> void:
 	wide = its_width
 
 
+## How wide the panel is now. An area may use less for some of its tabs.
+func width() -> int:
+	return wide
+
+
 func add(c: Control) -> Control:
 	home.panel.add_child(c)
 	return c

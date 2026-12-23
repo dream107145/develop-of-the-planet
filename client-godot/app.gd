@@ -19,6 +19,7 @@ var maps := {}  # planet id -> map; a map never changes
 var globes := {}
 var reduced_motion := false
 var text_size := 1.0
+var seen := {}  # country id -> the hour of the last message that was read
 var screen: Control
 var screen_name := ""
 var _holder := Control.new()
@@ -83,6 +84,7 @@ func load_settings() -> void:
 		api.server = file.get_value("client", "server", api.server)
 		reduced_motion = file.get_value("client", "reduced_motion", false)
 		text_size = file.get_value("client", "text_size", 1.0)
+		seen = file.get_value("client", "seen", {})
 		if file.get_value("client", "full_screen", false):
 			get_window().mode = Window.MODE_FULLSCREEN
 	get_window().content_scale_factor = text_size
@@ -95,6 +97,7 @@ func save_settings() -> void:
 		file.set_value("client", "server", api.server)
 		file.set_value("client", "reduced_motion", reduced_motion)
 		file.set_value("client", "text_size", text_size)
+		file.set_value("client", "seen", seen)
 		file.set_value("client", "full_screen", get_window().mode == Window.MODE_FULLSCREEN)
 		file.save(SETTINGS)
 

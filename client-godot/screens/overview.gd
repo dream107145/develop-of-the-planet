@@ -6,11 +6,16 @@ const SECTIONS := {  # name: label, script, tabs, panel width
 	"overview": ["Overview", preload("res://sections/overview.gd"), ["Now", "Trends"], 480],
 	"build": ["Build", preload("res://sections/build.gd"), ["Catalog", "Projects"], 480],
 	"economy": ["Economy", preload("res://sections/economy.gd"), ["Accounts", "Budget", "Production", "Stock"], 960],
+	"trade": ["Trade", preload("res://sections/trade.gd"), ["Market", "Orders", "Shipments"], 960],
 	"people": ["People", preload("res://sections/people.gd"), ["Jobs", "Welfare"], 640],
 	"policies": ["Policies", preload("res://sections/policies.gd"), [], 480],
 	"recovery": ["Recovery", preload("res://sections/recovery.gd"), [], 560],
+	"messages": ["Messages", preload("res://sections/messages.gd"), [], 560],
 	"building": ["", preload("res://sections/building.gd"), [], 480],
 }
+const WHERE := {  # what the server calls the place that fixes something: section and tab
+	"stock": ["economy", "Stock"], "production": ["economy", "Production"], "economy": ["economy", "Accounts"], "people": ["people", "Jobs"], "build": ["build", "Catalog"],
+	"projects": ["build", "Projects"], "recovery": ["recovery", ""], "market": ["trade", "Market"], "orders": ["trade", "Orders"], "shipments": ["trade", "Shipments"]}
 const NAV := 150
 var country: Dictionary
 var data := {}  # the dashboard
@@ -21,6 +26,7 @@ var plots := Plots.new()
 var section: RefCounted
 var section_name := ""
 var busy := false
+var seen_before := -1.0  # messages up to this hour were read before the list was opened
 var _sections := {}
 var _map: Control
 var _side: PanelContainer
@@ -29,6 +35,7 @@ var _tabs := UI.row([], 6)
 var _nav := UI.column([], 6)
 var _next: Label
 var _until := 0.0
+var _wide := 0
 
 
 func _ready() -> void:
@@ -67,7 +74,8 @@ func _ready() -> void:
 
 
 func _arrange() -> void:
-	var wide: int = mini(section.wide, int(size.x) - NAV - 40)
+	_wide = section.width()
+	var wide: int = mini(_wide, int(size.x) - NAV - 40)
 	_side.offset_left = -wide - 10
 	_side.offset_right = -10
 	_side.offset_top = 74
@@ -89,7 +97,7 @@ func open(name: String, tab := "") -> void:
 		section = next
 		section_name = name
 		_arrange()
-		if section.wide < 700:
+		if section.width() < 700:
 			focus_country()
 	if tab:
 		section.tab = tab
@@ -131,6 +139,19 @@ func open_type(type: String) -> void:
 	section.pick(type)
 
 
+## Show one good on the market.
+func trade(id: String) -> void:
+	open("trade", "Market")
+	if await _loaded(section):
+		section.choose(id)
+
+
+func _loaded(s: RefCounted) -> bool:
+	while s.view.is_empty() and section == s:
+		await get_tree().process_frame
+	return section == s
+
+
 func building(type: String) -> Dictionary:
 	for b in state.buildings:
 		if b.type == type:
@@ -145,9 +166,8 @@ func warnings() -> Array:
 	for b in data.briefing:
 		if b.about == null or not b.about in named:  # not the same shortage twice
 			all.append(b)
-	var where := {"stock": ["economy", "Stock"], "production": ["economy", "Production"], "economy": ["economy", "Accounts"], "people": ["people", "Jobs"], "build": ["build", "Catalog"], "recovery": ["recovery", ""]}
 	for w in all:
-		var to: Array = where.get(w.get("screen", ""), ["", ""])
+		var to: Array = WHERE.get(w.get("screen", ""), ["", ""])
 		w.screen_section = to[0]
 		w.screen_tab = to[1]
 	all.sort_custom(func(a, b): return ["critical", "warning", "info"].find(a.level) < ["critical", "warning", "info"].find(b.level))
@@ -216,7 +236,41 @@ func percent(value: Variant) -> String:
 	return "No data yet" if value == null else UI.number(value, 0 if value == roundf(value) else 1) + "%"
 
 
+## Lines on the map to and from the countries that goods travel between.
+func show_routes(shipments: Array) -> void:
+	var routes := []
+	for s in shipments:
+		if s.partner.slot != null:
+			routes.append({"slot": int(s.partner.slot), "incoming": s.incoming})
+	if routes == _map.routes:
+		return
+	_map.routes = routes
+	if routes:
+		_map.focus_on(int(country.slot), 0.92, routes.map(func(r): return r.slot))
+	else:
+		focus_country()
+
+
+func unread() -> int:
+	var last: float = app.seen.get(country.id, -1.0)
+	return state.messages.filter(func(m): return m.hour > last).size()
+
+
+func mark_read() -> void:
+	if state.messages.is_empty():
+		return
+	var last: float = app.seen.get(country.id, -1.0)
+	if state.messages[0].hour > last:
+		seen_before = last
+		app.seen[country.id] = state.messages[0].hour
+		app.save_settings()
+	fill()
+
+
 func fill() -> void:
+	if section.width() != _wide:
+		_arrange()
+		focus_country()
 	var place := panel.get_parent().get_parent() as ScrollContainer
 	var at := place.scroll_vertical
 	_fill_top()
@@ -224,7 +278,7 @@ func fill() -> void:
 	for id in SECTIONS:
 		if SECTIONS[id][0]:
 			var on: bool = id == section_name or (id == "build" and section_name == "building")
-			_nav_button(SECTIONS[id][0], open.bind(id), on)
+			_nav_button(SECTIONS[id][0], open.bind(id), on, unread() if id == "messages" else 0)
 	_nav.add_child(HSeparator.new())
 	_nav_button("Planet map", app.go.bind("map", {"planet": {"id": country.planet_id, "name": country.planet}}))
 	_nav_button("Main menu", app.go.bind("menu"))
@@ -246,8 +300,8 @@ func fill() -> void:
 		place.scroll_vertical = at
 
 
-func _nav_button(text: String, action: Callable, on := false) -> void:
-	var b := UI.button(text, action, "Chosen" if on else "Button")
+func _nav_button(text: String, action: Callable, on := false, count := 0) -> void:
+	var b := UI.button("%s (%d)" % [text, count] if count else text, action, "Chosen" if on else "Button")
 	b.name = "Nav_" + text.replace(" ", "")
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_nav.add_child(b)

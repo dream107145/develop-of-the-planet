@@ -21,6 +21,7 @@ from app.domain import layout
 from app.repositories.planet_store import PlanetStore
 from app.services.planets import create_planet
 from test_claims import FLAG, claim, sound
+from test_commands import call, ok
 
 ROOT = Path(__file__).parents[2]
 NAMES = ["East Reach", "Iron Vale", "Solmark", "Avaria", "Lowmere", "Tarn Union", "Costa Verde", "Highfold"]
@@ -55,12 +56,14 @@ def test_first_visit_from_sign_up_to_a_running_country(api, make_players, tmp_pa
             await conn.close()
 
     world, players = asyncio.run(planet()), make_players(9)
+    lands = []
     for n, player in enumerate(players[:8]):
         look = FLAG | {
             "colors": [COLORS[n], "#ffffff", "#ecd09a"],
             "pattern": ["bands", "cross", "columns"][n % 3],
         }
-        assert claim(api, world, 5 * n + 4, player, country_name=NAMES[n], flag=look).status_code == 201
+        r = claim(api, world, 5 * n + 4, player, country_name=NAMES[n], flag=look)
+        lands.append(f"countries/{r.json()['country']['id']}")
 
     pictures = Path(os.environ.get("CLIENT_PICTURES", tmp_path))
     pictures.mkdir(parents=True, exist_ok=True)
@@ -93,6 +96,17 @@ def test_first_visit_from_sign_up_to_a_running_country(api, make_players, tmp_pa
             start(server, logs[0])
         elif what == "pass_time":
             api.sql(f"UPDATE planets SET started_at = started_at - interval '{int(detail)} hours'")
+        elif what == "offers":
+            for n, res, price in (
+                (0, "steel", 9_100),
+                (1, "steel", 9_300),
+                (2, "food", 1_650),
+                (3, "stone", 830),
+            ):
+                body = {"resource": res, "side": "sell", "lots": 60, "price_minor": price * 100, "hours": 168}
+                ok(call(api, "POST", f"{lands[n]}/orders", players[n], body))
+            body = {"resource": "food", "side": "buy", "lots": 40, "price_minor": 160_000, "hours": 168}
+            ok(call(api, "POST", f"{lands[4]}/orders", players[4], body | {"max_total_minor": 8_000_000}))
         elif what == "disaster":
             asyncio.run(disaster(api.database_url, world))
         elif what == "stage_three":
@@ -117,8 +131,9 @@ def test_first_visit_from_sign_up_to_a_running_country(api, make_players, tmp_pa
             "--",
             address,
             str(pictures),
+            *([os.environ["TOUR_STEPS"]] if "TOUR_STEPS" in os.environ else []),
         ]
-        client, end = start(tour, logs[2]), time.monotonic() + 280
+        client, end = start(tour, logs[2]), time.monotonic() + 340
         request = pictures / "ask"
         while client.poll() is None and time.monotonic() < end:
             if request.exists() and (asked := request.read_text()).endswith("\n"):

@@ -14,8 +14,11 @@ func _ready() -> void:
 	# The test gives this run its own folder for saved files, so the real ones are never touched.
 	app.api.server = given[0]
 	add_child(app)
+	var only: Array = Array(given[2].split(",")) if given.size() > 2 else []  # while developing
 	var steps := FileAccess.open(out + "/steps.txt", FileAccess.WRITE)
-	for step in [_menu, _register, _planets, _look, _beaten, _found, _dashboard, _build, _upgrade, _economy, _people, _restart, _live, _policies, _crisis, _large_text, _come_back]:
+	for step in [_menu, _register, _planets, _look, _beaten, _found, _dashboard, _build, _upgrade, _economy, _trade, _people, _restart, _live, _policies, _crisis, _large_text, _come_back]:
+		if only and step.get_method().trim_prefix("_") not in only:
+			continue
 		var problem: String = await step.call()
 		steps.store_line("%s: %s" % [step.get_method(), problem if problem else "ok"])
 		steps.flush()
@@ -23,6 +26,9 @@ func _ready() -> void:
 			await shot("failed")
 			get_tree().quit(1)
 			return
+	if only:
+		app.go("menu")  # close the country screen first, as the full tour does
+		await get_tree().process_frame
 	get_tree().quit(0)
 
 
@@ -276,6 +282,59 @@ func _economy() -> String:
 	await press("Budget")
 	await shot("21_budget")
 	return ""
+
+
+## Buy from another country, follow the ship, then place and cancel an order of one's own.
+func _trade() -> String:
+	await ask("offers")
+	await press("Nav_Trade")
+	if not await until(func(): return find("Trade_steel") != null):
+		return "the market is not shown"
+	await until(func(): return not app.screen.section.data("steel").sell.is_empty())
+	await shot("23_market")
+	await press("Trade_steel")
+	await press("Amount_50")
+	if not await until(func(): return "Traded at once" in text() and find("ConfirmOrder") != null and not find("ConfirmOrder").disabled and "Buy 50 lots" in find("ConfirmOrder").text):
+		return "50 lots of steel cannot be bought"
+	var cost: float = app.screen.section.offer.total_minor
+	if not UI.money(cost) in text():
+		return "the full price is not shown"
+	if not app.screen._side.get_global_rect().encloses(find("ConfirmOrder").get_global_rect()):
+		return "the button to order is hidden"
+	await shot("24_order")
+	var money: float = app.screen.state.money_minor.companies
+	await press("ConfirmOrder")
+	if not await until(func(): return "From East Reach" in text() or "From Iron Vale" in text()):
+		return "the shipment is not shown"
+	if app.screen.state.money_minor.companies != money - cost:
+		return "the order did not cost what was shown"
+	if app.screen._map.routes.is_empty():
+		return "the shipment is not on the map"
+	await shot("25_shipments")
+	await press("Market")
+	await press("Trade_timber")
+	await press("Side_sell")
+	await press("Amount_5")
+	if not await until(func(): return "Waits for a partner" in text() and "Sell 5 lots" in find("ConfirmOrder").text and not find("ConfirmOrder").disabled):
+		return "timber cannot be offered"
+	await press("ConfirmOrder")
+	if not await until(func(): return "Sell 5 lots of timber" in text()):
+		return "the open order is not shown"
+	await shot("24_orders")
+	await press("CancelOrder")
+	if not await until(func(): return "You have no open orders" in text()):
+		return "the order was not cancelled"
+	var steel: float = app.screen.state.stock.steel.have_lots
+	await ask("pass_time", "1")
+	if not await until(func(): return absf(app.screen.state.stock.steel.have_lots - steel - 50) < 0.01):
+		return "the steel did not arrive"
+	if not "Messages (" in find("Nav_Messages").text:
+		return "there is no sign of new messages"
+	await press("Nav_Messages")
+	if not await until(func(): return "50 lots of steel arrived from" in text()):
+		return "the delivery is not in the messages"
+	await shot("46_messages")
+	return "" if await until(func(): return find("Nav_Messages").text == "Messages") else "the messages stay unread"
 
 
 func _people() -> String:

@@ -17,8 +17,9 @@ const NAMES := {  # what a payment is called: [when money comes in, when it goes
 	"dividend": ["Profits paid out by companies", "Profits paid to owners"],
 	"interest": ["", "Interest on debt"],
 	"repayment": ["", "Debt paid back"],
-	"order escrow": ["", "Purchases from the reserve"],
-	"sale": ["Share of the freight", ""]}
+	"order escrow": ["", "Goods bought abroad"],
+	"refund": ["Returned from orders", ""],
+	"sale": ["Goods sold abroad and transport", ""]}
 var book := {}  # the ledger
 var day := 0  # 0 is today, 1 yesterday
 var buying := ""
@@ -170,7 +171,7 @@ func _production() -> void:
 		add(UI.row([Deposit.new(id), UI.grow(UI.label(UI.words(id))), UI.label(lots(home.state.deposits_lots[id]), "Strong")]))
 	for id in ["forest", "iron", "stone", "fuel"]:
 		if not home.state.deposits_lots.has(id):
-			note("Your country has no %s deposit. That good must come from the planetary reserve or, in a later version, from trade." % id)
+			note("Your country has no %s deposit. That good must come from the market or the planetary reserve." % id)
 
 
 func _stock() -> void:
@@ -184,10 +185,10 @@ func _stock() -> void:
 	for r in s.reserve:
 		left[r.resource] = r
 	var grid := GridContainer.new()
-	grid.columns = 7
+	grid.columns = 8
 	grid.add_theme_constant_override("h_separation", 18)
 	grid.add_theme_constant_override("v_separation", 8)
-	for head in ["Good", "In storage", "Made a day", "Used a day", "Lasts", "Reserve share left", ""]:
+	for head in ["Good", "In storage", "Made a day", "Used a day", "Lasts", "Reserve share left", "", ""]:
 		var h := UI.label(head, "Section")
 		h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(h)
@@ -205,9 +206,13 @@ func _stock() -> void:
 		if left.has(id) and left[id].left_lots > 0:
 			var b := UI.button("Buy…", start_buying.bind(id))
 			b.name = "Buy_" + id
+			b.tooltip_text = "From the planetary reserve"
 			grid.add_child(b)
 		else:
 			grid.add_child(Control.new())
+		var trade := UI.button("Market…", func(): home.trade(id))
+		trade.name = "Market_" + id
+		grid.add_child(trade)
 	add(grid)
 	note("One lot of food feeds 1,000 people for a day. The planetary reserve sells every country the same limited share, once, at 1.5 times the normal price.")
 

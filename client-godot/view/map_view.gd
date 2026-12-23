@@ -18,6 +18,10 @@ var inset := Vector4.ZERO:  # left, top, right, bottom space covered by panels
 	set(space):
 		inset = space
 		_redraw()
+var routes: Array = []:  # {slot, incoming}: goods travelling to or from `mine`
+	set(list):
+		routes = list
+		_redraw()
 var still := false
 var plots: Node2D  # one country's buildings, if they are shown
 var _zoom := 0.0
@@ -126,10 +130,11 @@ func show_all() -> void:
 
 
 ## Fill about `share` of the free space with one country.
-func focus_on(slot: int, share := 0.6) -> void:
+func focus_on(slot: int, share := 0.6, others: Array = []) -> void:
 	var area := Rect2(world.borders[slot][0], Vector2.ZERO)
-	for point in world.borders[slot]:
-		area = area.expand(point)
+	for s in [slot] + others:
+		for point in world.borders[s]:
+			area = area.expand(point)
 	_glide(func():
 		var free := _open().size * share
 		return [area.get_center(), minf(free.x / area.size.x, free.y / area.size.y)])
@@ -234,6 +239,8 @@ func _draw_marks() -> void:
 			_marks.draw_colored_polygon(world.borders[c.slot].slice(0, -1), tint)
 	for ring in world.borders:
 		_marks.draw_polyline(ring, Color(0.02, 0.05, 0.08, 0.75), 2.2 * px, true)
+	for r in routes:
+		_draw_route(r, px)
 	if hovered >= 0 and hovered != selected:
 		_marks.draw_polyline(world.borders[hovered], Color(1, 1, 1, 0.8), 2.0 * px, true)
 	if mine >= 0:
@@ -242,6 +249,24 @@ func _draw_marks() -> void:
 		_marks.draw_colored_polygon(world.borders[selected].slice(0, -1), Color(UI.TEAL, 0.13))
 		_marks.draw_polyline(world.borders[selected], Color(UI.TEAL, 0.28), 11.0 * px, true)
 		_marks.draw_polyline(world.borders[selected], UI.TEAL, 3.0 * px, true)
+
+
+## An arc from the seller to the buyer, with arrow heads along it.
+func _draw_route(r: Dictionary, px: float) -> void:
+	var spots := [r.slot, mine].map(func(slot): return Vector2(world.data.regions[slot].center[0], world.data.regions[slot].center[1]))
+	var from: Vector2 = spots[0 if r.incoming else 1]
+	var to: Vector2 = spots[1 if r.incoming else 0]
+	var bend := (from + to) / 2 + (to - from).orthogonal() * 0.18
+	var line := PackedVector2Array()
+	for n in 33:
+		var t := n / 32.0
+		line.append(from.lerp(bend, t).lerp(bend.lerp(to, t), t))
+	var color: Color = UI.TEAL if r.incoming else UI.GOLD
+	_marks.draw_polyline(line, Color(0.02, 0.05, 0.08, 0.8), 7 * px, true)
+	_marks.draw_polyline(line, color, 3.5 * px, true)
+	for n in [10, 18, 26]:
+		var way := (line[n + 1] - line[n]).normalized() * 12 * px
+		_marks.draw_colored_polygon([line[n] + way, line[n] - way * 0.5 + way.orthogonal() * 0.8, line[n] - way * 0.5 - way.orthogonal() * 0.8], color)
 
 
 func _draw_labels() -> void:
