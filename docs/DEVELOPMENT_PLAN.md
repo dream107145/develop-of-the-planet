@@ -1,6 +1,6 @@
 # Develop of the Planet: development plan
 
-**Status:** approved by the owner on 2026-12-23, including decisions D1–D3. Stage 0 is complete and all its balance targets pass: see [STAGE0_REPORT.md](STAGE0_REPORT.md). Stage 1 is approved: see [STAGE1_PLAN.md](STAGE1_PLAN.md).
+**Status:** approved by the owner on 2026-12-23, including decisions D1–D3. Stage 0 is complete and all its balance targets pass: see [STAGE0_REPORT.md](STAGE0_REPORT.md). Stage 1 is built: see [STAGE1_REPORT.md](STAGE1_REPORT.md). The [Stage 2 plan](STAGE2_PLAN.md) is waiting for approval.
 
 **Source of truth:** the V3 specs in `design/Develop_of_the_Planet_Docs_V3/` ("doc 02" means the file starting `02_`). The images in `design/scenes/` guide visual style and layout only. Where they conflict with the specs, the specs win.
 
