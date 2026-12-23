@@ -3,9 +3,9 @@ from decimal import Decimal as D
 
 def check():
     # Chartered physical stock and plot counts.
-    stock = sum([3000,500,800,250,400,40,100,60,100])
+    stock = sum([3000,500,800,250,400,40,100,150,100])
     plots = sum([21,10,10,10,3,1,1,1])
-    assert stock == 5250 and stock <= 15000
+    assert stock == 5340 and stock <= 15000
     assert plots == 57 and plots <= 100
     private_posts = 21000+80000+20000+30000+3000+2000
     public_posts = 20000

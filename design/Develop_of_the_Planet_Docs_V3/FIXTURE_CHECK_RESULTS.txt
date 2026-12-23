@@ -5,7 +5,7 @@ cement    : nominal reference contribution 24,150 C/day
 machinery : nominal reference contribution 50,150 C/day
 medicine  : nominal reference contribution 112,210 C/day
 consumer  : nominal reference contribution 10,050 C/day
-Starter stock 5,250 lots; plots 57; nominal staffed posts 176,000
+Starter stock 5,340 lots; plots 57; nominal staffed posts 176,000
 Water demand 1168.5 / 1500; power demand 1129.5 / 1500 daily service lots
 Daily candidate actor cash changes: households +4512.00; firms -5400; treasury +888.00; sum 0
 Genesis envelope 220,000,000,000 C + separate prefunded reserve 22,000,000,000 C

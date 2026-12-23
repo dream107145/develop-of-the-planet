@@ -1,6 +1,6 @@
 # Develop of the Planet: development plan
 
-**Status:** approved by the owner on 2026-12-23, including decisions D1–D3. Stage 0 is complete, with two balance targets failing in the first month: see [STAGE0_REPORT.md](STAGE0_REPORT.md). Stage 1 is approved: see [STAGE1_PLAN.md](STAGE1_PLAN.md).
+**Status:** approved by the owner on 2026-12-23, including decisions D1–D3. Stage 0 is complete and all its balance targets pass: see [STAGE0_REPORT.md](STAGE0_REPORT.md). Stage 1 is approved: see [STAGE1_PLAN.md](STAGE1_PLAN.md).
 
 **Source of truth:** the V3 specs in `design/Develop_of_the_Planet_Docs_V3/` ("doc 02" means the file starting `02_`). The images in `design/scenes/` guide visual style and layout only. Where they conflict with the specs, the specs win.
 
@@ -12,7 +12,7 @@ Order and exit gates follow doc 11. Each stage ends with a demo, test results an
 |---|---|---|
 | 0. Rules and lab | Economy engine with no UI, scripted players, balance reports | Money and goods always reconcile; 7/30/90-day balance results are reviewed |
 | 1. Playable foundation | Godot map, FastAPI server, PostgreSQL/PostGIS, login, claiming a country | Two users racing for one country produce exactly one owner |
-| 2. Domestic loop | Construction, production, wages, policy, welfare, recovery | A country survives 72 h, and 48 h offline |
+| 2. Domestic loop | Construction, production, wages, policy, welfare, recovery, and a clear warning when a building lacks materials (V3-010) | A country survives 72 h, and 48 h offline |
 | 3. International economy | Order book, shipping, contracts, autopilot | Trades settle exactly, including partial fills and retries |
 | 4. Goals and competition | Civilization stages 1–3, rankings, seasons, tutorial | New players finish the core task unaided |
 | 5. Closed alpha | 48 countries (24 human invitations, 24 AI), moderation, monitoring | QA, security and load gates pass |

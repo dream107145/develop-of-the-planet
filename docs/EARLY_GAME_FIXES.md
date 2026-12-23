@@ -2,9 +2,9 @@
 
 **Recommendation:** raise the starting medicine from 60 to 150 lots. Leave demand and timber rules alone. Prevent the company losses with a clear "no inputs" warning in the game, and teach the scripted players to react to it.
 
-**Status:** tested in simulation only. No rule has changed.
+**Status:** decided. The owner approved the recommendation on 2026-12-24 (V3-009 and V3-010), and it is now part of rules version `v3-stage0-3`. This page is kept as the record of the test.
 
-**Method:** 12 random planets, 48 countries each, 90 days, rules `v3-stage0-2`. Every variant used the same planets. Players are scripts. Full numbers are in `simulation_lab/reports/early_game.json`; the test is `simulation_lab/early_game.py`.
+**Method:** 12 random planets, 48 countries each, 90 days, rules `v3-stage0-2`. Every variant used the same planets. Players are scripts. Full numbers are in `simulation_lab/reports/early_game.json`; the test script was removed afterwards and is in git at commit `293098c`.
 
 ## Causes
 

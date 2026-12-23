@@ -17,7 +17,7 @@ LOT = 1000
 
 @dataclass(frozen=True)
 class Rules:
-    version: str = "v3-stage0-2"
+    version: str = "v3-stage0-3"
 
     # --- SPEC: charter, doc 15 section 3
     population: int = 1_000_000
@@ -45,7 +45,7 @@ class Rules:
             "cement": 400 * LOT,
             "machinery": 40 * LOT,
             "fuel": 100 * LOT,
-            "medicine": 60 * LOT,
+            "medicine": 150 * LOT,
             "iron_ore": 100 * LOT,
         }
     )

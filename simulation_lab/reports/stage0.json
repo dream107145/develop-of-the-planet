@@ -1,290 +1,290 @@
 {
- "rules": "v3-stage0-2",
- "rules_hash": "f9b47bdb5a91",
+ "rules": "v3-stage0-3",
+ "rules_hash": "5a4b914ed541",
  "seeds": 30,
  "starts_ok": 100.0,
  "solvent30": 100.0,
- "solvent90": 99.8,
+ "solvent90": 100.0,
  "strategy30": {
   "agri": {
    "n": 288,
-   "ndi": 73.0,
-   "profit_c": -354146,
-   "gdp_c": 4.49,
+   "ndi": 86.0,
+   "profit_c": 216726,
+   "gdp_c": 4.6,
+   "stage3": 100,
+   "solvent": 100.0,
+   "covered": 100.0,
+   "gov_m": 110.7,
+   "firm_m": 45.8,
+   "gov_day_k": 62,
+   "home_day_k": 139,
+   "tax": 24.0,
+   "health": 100.0,
+   "home_m": 60.5
+  },
+  "balanced": {
+   "n": 288,
+   "ndi": 86.2,
+   "profit_c": 211161,
+   "gdp_c": 4.58,
+   "stage3": 100,
+   "solvent": 100.0,
+   "covered": 100.0,
+   "gov_m": 109.5,
+   "firm_m": 44.5,
+   "gov_day_k": 63,
+   "home_day_k": 159,
+   "tax": 24.0,
+   "health": 100.0,
+   "home_m": 68.0
+  },
+  "builder": {
+   "n": 288,
+   "ndi": 83.9,
+   "profit_c": 1227,
+   "gdp_c": 4.6,
+   "stage3": 100,
+   "solvent": 100.0,
+   "covered": 100.0,
+   "gov_m": 108.3,
+   "firm_m": 37.4,
+   "gov_day_k": 31,
+   "home_day_k": 50,
+   "tax": 23.0,
+   "health": 100.0,
+   "home_m": 72.6
+  },
+  "care": {
+   "n": 288,
+   "ndi": 79.5,
+   "profit_c": 363122,
+   "gdp_c": 5.61,
    "stage3": 100,
    "solvent": 100.0,
    "covered": 100.0,
    "gov_m": 111.5,
-   "firm_m": 38.4,
-   "gov_day_k": 121,
-   "home_day_k": 545,
-   "tax": 22.0,
-   "health": 80.0,
-   "home_m": 65.3
-  },
-  "balanced": {
-   "n": 288,
-   "ndi": 72.0,
-   "profit_c": -425441,
-   "gdp_c": 4.51,
-   "stage3": 100,
-   "solvent": 100.0,
-   "covered": 100.0,
-   "gov_m": 110.3,
-   "firm_m": 37.1,
-   "gov_day_k": 120,
-   "home_day_k": 704,
+   "firm_m": 45.9,
+   "gov_day_k": 143,
+   "home_day_k": 254,
    "tax": 22.0,
    "health": 100.0,
-   "home_m": 73.2
-  },
-  "builder": {
-   "n": 288,
-   "ndi": 73.1,
-   "profit_c": -457350,
-   "gdp_c": 4.35,
-   "stage3": 100,
-   "solvent": 100.0,
-   "covered": 100.0,
-   "gov_m": 110.0,
-   "firm_m": 34.0,
-   "gov_day_k": 87,
-   "home_day_k": 455,
-   "tax": 22.0,
-   "health": 100.0,
-   "home_m": 75.1
-  },
-  "care": {
-   "n": 288,
-   "ndi": 78.6,
-   "profit_c": 286370,
-   "gdp_c": 5.42,
-   "stage3": 100,
-   "solvent": 100.0,
-   "covered": 100.0,
-   "gov_m": 114.7,
-   "firm_m": 46.6,
-   "gov_day_k": 216,
-   "home_day_k": 357,
-   "tax": 21.0,
-   "health": 80.0,
-   "home_m": 60.3
+   "home_m": 62.3
   },
   "metals": {
    "n": 288,
-   "ndi": 72.4,
-   "profit_c": -642780,
-   "gdp_c": 4.73,
+   "ndi": 79.7,
+   "profit_c": 156227,
+   "gdp_c": 4.75,
    "stage3": 100,
    "solvent": 100.0,
    "covered": 100.0,
-   "gov_m": 112.0,
-   "firm_m": 33.7,
-   "gov_day_k": 144,
-   "home_day_k": 817,
-   "tax": 22.0,
-   "health": 49.1,
-   "home_m": 71.9
+   "gov_m": 110.4,
+   "firm_m": 44.1,
+   "gov_day_k": 65,
+   "home_day_k": 176,
+   "tax": 24.0,
+   "health": 100.0,
+   "home_m": 64.4
   }
  },
  "strategy90": {
   "agri": {
    "n": 288,
-   "ndi": 83.3,
-   "profit_c": 791181,
-   "gdp_c": 4.34,
+   "ndi": 83.7,
+   "profit_c": 738182,
+   "gdp_c": 4.49,
    "stage3": 100,
    "solvent": 100.0,
    "covered": 100.0,
-   "gov_m": 116.0,
-   "firm_m": 47.7,
-   "gov_day_k": 81,
-   "home_day_k": -402,
-   "tax": 25.0,
-   "health": 100.0,
-   "home_m": 48.9
-  },
-  "balanced": {
-   "n": 288,
-   "ndi": 83.2,
-   "profit_c": 782797,
-   "gdp_c": 4.38,
-   "stage3": 100,
-   "solvent": 100.0,
-   "covered": 100.0,
-   "gov_m": 114.6,
-   "firm_m": 46.8,
-   "gov_day_k": 73,
-   "home_day_k": -385,
-   "tax": 25.0,
-   "health": 100.0,
-   "home_m": 57.6
-  },
-  "builder": {
-   "n": 288,
-   "ndi": 83.8,
-   "profit_c": 633868,
-   "gdp_c": 4.51,
-   "stage3": 100,
-   "solvent": 99.0,
-   "covered": 100.0,
-   "gov_m": 115.7,
-   "firm_m": 42.2,
-   "gov_day_k": 103,
+   "gov_m": 116.9,
+   "firm_m": 54.3,
+   "gov_day_k": 87,
    "home_day_k": -405,
    "tax": 25.0,
    "health": 100.0,
-   "home_m": 56.9
+   "home_m": 43.2
   },
-  "care": {
+  "balanced": {
    "n": 288,
-   "ndi": 83.1,
-   "profit_c": 577732,
+   "ndi": 83.8,
+   "profit_c": 737961,
    "gdp_c": 4.56,
    "stage3": 100,
    "solvent": 100.0,
    "covered": 100.0,
-   "gov_m": 122.1,
-   "firm_m": 55.4,
-   "gov_day_k": 107,
-   "home_day_k": -274,
-   "tax": 22.0,
-   "health": 80.0,
-   "home_m": 52.9
+   "gov_m": 116.0,
+   "firm_m": 53.6,
+   "gov_day_k": 87,
+   "home_day_k": -395,
+   "tax": 25.0,
+   "health": 100.0,
+   "home_m": 50.3
   },
-  "metals": {
+  "builder": {
    "n": 288,
-   "ndi": 83.4,
-   "profit_c": 858148,
-   "gdp_c": 4.26,
+   "ndi": 83.9,
+   "profit_c": 501010,
+   "gdp_c": 4.38,
    "stage3": 100,
    "solvent": 100.0,
    "covered": 100.0,
-   "gov_m": 116.3,
-   "firm_m": 46.6,
-   "gov_day_k": 70,
-   "home_day_k": -394,
+   "gov_m": 115.6,
+   "firm_m": 47.2,
+   "gov_day_k": 125,
+   "home_day_k": -435,
    "tax": 25.0,
    "health": 100.0,
-   "home_m": 55.1
+   "home_m": 50.4
+  },
+  "care": {
+   "n": 288,
+   "ndi": 83.9,
+   "profit_c": 538038,
+   "gdp_c": 4.68,
+   "stage3": 100,
+   "solvent": 100.0,
+   "covered": 100.0,
+   "gov_m": 118.5,
+   "firm_m": 58.3,
+   "gov_day_k": 104,
+   "home_day_k": -262,
+   "tax": 23.0,
+   "health": 100.0,
+   "home_m": 52.3
+  },
+  "metals": {
+   "n": 288,
+   "ndi": 83.6,
+   "profit_c": 571868,
+   "gdp_c": 4.43,
+   "stage3": 100,
+   "solvent": 100.0,
+   "covered": 100.0,
+   "gov_m": 117.4,
+   "firm_m": 53.8,
+   "gov_day_k": 90,
+   "home_day_k": -408,
+   "tax": 25.0,
+   "health": 100.0,
+   "home_m": 46.8
   }
  },
  "place30": {
   "coast": {
    "n": 480,
-   "ndi": 72.8,
-   "profit_c": -451607,
-   "gdp_c": 4.72,
+   "ndi": 85.4,
+   "profit_c": 174445,
+   "gdp_c": 4.78,
    "stage3": 100,
    "solvent": 100.0,
    "covered": 100.0,
-   "gov_m": 111.6,
-   "firm_m": 36.5,
-   "gov_day_k": 137,
-   "home_day_k": 613,
-   "tax": 22.0,
+   "gov_m": 110.1,
+   "firm_m": 43.6,
+   "gov_day_k": 57,
+   "home_day_k": 169,
+   "tax": 23.0,
    "health": 100.0,
-   "home_m": 70.1
+   "home_m": 64.5
   },
   "mountain": {
    "n": 480,
-   "ndi": 72.9,
-   "profit_c": -446904,
-   "gdp_c": 4.57,
+   "ndi": 84.3,
+   "profit_c": 147513,
+   "gdp_c": 4.78,
    "stage3": 100,
    "solvent": 100.0,
    "covered": 100.0,
-   "gov_m": 111.5,
-   "firm_m": 35.9,
-   "gov_day_k": 124,
-   "home_day_k": 539,
-   "tax": 22.0,
+   "gov_m": 110.3,
+   "firm_m": 43.4,
+   "gov_day_k": 67,
+   "home_day_k": 162,
+   "tax": 24.0,
    "health": 100.0,
-   "home_m": 70.7
+   "home_m": 65.0
   },
   "plains": {
    "n": 480,
-   "ndi": 73.1,
-   "profit_c": -282628,
-   "gdp_c": 4.92,
+   "ndi": 85.2,
+   "profit_c": 306912,
+   "gdp_c": 4.83,
    "stage3": 100,
    "solvent": 100.0,
    "covered": 100.0,
-   "gov_m": 111.2,
-   "firm_m": 38.1,
-   "gov_day_k": 135,
-   "home_day_k": 525,
-   "tax": 22.0,
+   "gov_m": 110.2,
+   "firm_m": 45.8,
+   "gov_day_k": 81,
+   "home_day_k": 122,
+   "tax": 24.0,
    "health": 100.0,
-   "home_m": 67.9
+   "home_m": 62.8
   }
  },
- "geo_gap30": 0.4,
- "site_gap30": 1.0,
+ "geo_gap30": 1.2,
+ "site_gap30": 4.7,
  "site30": {
   "forest+fuel+iron": {
    "n": 360,
-   "ndi": 73.1,
-   "profit_c": -389369,
-   "gdp_c": 5.05,
+   "ndi": 85.2,
+   "profit_c": 227937,
+   "gdp_c": 5.22,
    "stage3": 100,
    "solvent": 100.0,
    "covered": 100.0,
-   "gov_m": 111.8,
-   "firm_m": 36.4,
-   "gov_day_k": 176,
-   "home_day_k": 551,
-   "tax": 22.0,
+   "gov_m": 110.4,
+   "firm_m": 44.8,
+   "gov_day_k": 100,
+   "home_day_k": 186,
+   "tax": 24.0,
    "health": 100.0,
-   "home_m": 67.4
+   "home_m": 63.0
   },
   "forest+fuel+stone": {
    "n": 360,
-   "ndi": 73.3,
-   "profit_c": -262567,
-   "gdp_c": 4.71,
+   "ndi": 84.6,
+   "profit_c": 214098,
+   "gdp_c": 4.96,
    "stage3": 100,
    "solvent": 100.0,
    "covered": 100.0,
-   "gov_m": 111.1,
-   "firm_m": 36.9,
-   "gov_day_k": 127,
-   "home_day_k": 462,
-   "tax": 22.0,
+   "gov_m": 110.4,
+   "firm_m": 43.4,
+   "gov_day_k": 79,
+   "home_day_k": 185,
+   "tax": 23.0,
    "health": 100.0,
-   "home_m": 70.8
+   "home_m": 65.4
   },
   "forest+iron+stone": {
    "n": 360,
-   "ndi": 72.8,
-   "profit_c": -336281,
-   "gdp_c": 4.65,
+   "ndi": 85.9,
+   "profit_c": 178581,
+   "gdp_c": 4.8,
    "stage3": 100,
    "solvent": 100.0,
    "covered": 100.0,
-   "gov_m": 111.3,
-   "firm_m": 37.2,
-   "gov_day_k": 134,
-   "home_day_k": 586,
-   "tax": 22.0,
+   "gov_m": 110.2,
+   "firm_m": 44.2,
+   "gov_day_k": 60,
+   "home_day_k": 149,
+   "tax": 23.0,
    "health": 100.0,
-   "home_m": 69.9
+   "home_m": 64.0
   },
   "fuel+iron+stone": {
    "n": 360,
-   "ndi": 72.6,
-   "profit_c": -509100,
-   "gdp_c": 4.45,
+   "ndi": 81.9,
+   "profit_c": 169838,
+   "gdp_c": 4.49,
    "stage3": 100,
    "solvent": 100.0,
    "covered": 100.0,
-   "gov_m": 111.7,
-   "firm_m": 36.3,
-   "gov_day_k": 107,
-   "home_day_k": 665,
-   "tax": 22.0,
-   "health": 80.0,
-   "home_m": 72.3
+   "gov_m": 109.8,
+   "firm_m": 45.3,
+   "gov_day_k": 42,
+   "home_day_k": 77,
+   "tax": 24.0,
+   "health": 100.0,
+   "home_m": 64.6
   }
  },
  "essential_orders": {
@@ -294,8 +294,8 @@
     "arrived_lots": 0
    },
    "medicine": {
-    "wanted_lots": 855320,
-    "arrived_lots": 6308
+    "wanted_lots": 13680,
+    "arrived_lots": 10032
    }
   },
   "30": {
@@ -304,8 +304,8 @@
     "arrived_lots": 0
    },
    "medicine": {
-    "wanted_lots": 1564500,
-    "arrived_lots": 64116
+    "wanted_lots": 1053280,
+    "arrived_lots": 84745
    }
   },
   "90": {
@@ -314,524 +314,693 @@
     "arrived_lots": 0
    },
    "medicine": {
-    "wanted_lots": 124000,
-    "arrived_lots": 123755
+    "wanted_lots": 173900,
+    "arrived_lots": 170966
    }
   }
  },
  "clinic_supply": {
-  "1-7": 95.8,
-  "8-30": 80.2,
-  "31-90": 95.4,
-  "1-30": 82.9,
-  "1-90": 91.5
+  "1-7": 96.3,
+  "8-30": 98.3,
+  "31-90": 98.2,
+  "1-30": 97.9,
+  "1-90": 98.1
  },
  "by_day": {
   "1": {
    "clinic_supply": 100.0,
    "countries_short": 0.0,
-   "profit_c": -172199
+   "profit_c": -172206
   },
   "2": {
    "clinic_supply": 87.5,
    "countries_short": 100.0,
-   "profit_c": 597350
+   "profit_c": 607850
   },
   "3": {
    "clinic_supply": 91.7,
    "countries_short": 0.0,
-   "profit_c": 658100
+   "profit_c": 667100
   },
   "4": {
    "clinic_supply": 93.8,
    "countries_short": 0.0,
-   "profit_c": 673735
+   "profit_c": 704887
   },
   "5": {
    "clinic_supply": 97.5,
-   "countries_short": 0.6,
-   "profit_c": 294220
+   "countries_short": 0.8,
+   "profit_c": 333493
   },
   "6": {
-   "clinic_supply": 99.4,
-   "countries_short": 1.4,
-   "profit_c": 217351
+   "clinic_supply": 99.8,
+   "countries_short": 0.7,
+   "profit_c": 285563
   },
   "7": {
-   "clinic_supply": 97.7,
-   "countries_short": 2.8,
-   "profit_c": 270172
+   "clinic_supply": 99.9,
+   "countries_short": 0.4,
+   "profit_c": 328662
   },
   "8": {
-   "clinic_supply": 97.0,
-   "countries_short": 3.1,
-   "profit_c": 293621
+   "clinic_supply": 99.9,
+   "countries_short": 0.6,
+   "profit_c": 327646
   },
   "9": {
-   "clinic_supply": 78.4,
-   "countries_short": 36.7,
-   "profit_c": 277117
+   "clinic_supply": 100.0,
+   "countries_short": 0.0,
+   "profit_c": 327242
   },
   "10": {
-   "clinic_supply": 52.5,
-   "countries_short": 58.5,
-   "profit_c": 276309
+   "clinic_supply": 100.0,
+   "countries_short": 0.0,
+   "profit_c": 325750
   },
   "11": {
-   "clinic_supply": 42.0,
-   "countries_short": 60.6,
-   "profit_c": 288400
+   "clinic_supply": 100.0,
+   "countries_short": 0.2,
+   "profit_c": 328252
   },
   "12": {
-   "clinic_supply": 43.2,
-   "countries_short": 59.9,
-   "profit_c": 283648
+   "clinic_supply": 99.9,
+   "countries_short": 0.8,
+   "profit_c": 317712
   },
   "13": {
-   "clinic_supply": 46.7,
-   "countries_short": 56.2,
-   "profit_c": 265229
+   "clinic_supply": 99.8,
+   "countries_short": 1.1,
+   "profit_c": 271834
   },
   "14": {
-   "clinic_supply": 53.9,
-   "countries_short": 49.6,
-   "profit_c": 251266
+   "clinic_supply": 99.6,
+   "countries_short": 1.9,
+   "profit_c": 234285
   },
   "15": {
-   "clinic_supply": 66.3,
-   "countries_short": 39.4,
-   "profit_c": 237341
+   "clinic_supply": 99.2,
+   "countries_short": 4.0,
+   "profit_c": 226425
   },
   "16": {
-   "clinic_supply": 78.9,
-   "countries_short": 27.3,
-   "profit_c": 271920
+   "clinic_supply": 99.1,
+   "countries_short": 4.0,
+   "profit_c": 226532
   },
   "17": {
-   "clinic_supply": 88.0,
-   "countries_short": 17.4,
-   "profit_c": 277458
+   "clinic_supply": 99.0,
+   "countries_short": 4.4,
+   "profit_c": 297553
   },
   "18": {
-   "clinic_supply": 93.4,
-   "countries_short": 9.1,
-   "profit_c": 272072
+   "clinic_supply": 97.1,
+   "countries_short": 7.1,
+   "profit_c": 358892
   },
   "19": {
-   "clinic_supply": 96.9,
-   "countries_short": 5.6,
-   "profit_c": 292617
+   "clinic_supply": 96.3,
+   "countries_short": 5.8,
+   "profit_c": 329770
   },
   "20": {
-   "clinic_supply": 98.8,
-   "countries_short": 2.6,
-   "profit_c": 181516
+   "clinic_supply": 97.8,
+   "countries_short": 3.3,
+   "profit_c": 320626
   },
   "21": {
    "clinic_supply": 99.2,
-   "countries_short": 1.5,
-   "profit_c": -22892
+   "countries_short": 1.2,
+   "profit_c": 188320
   },
   "22": {
-   "clinic_supply": 98.3,
-   "countries_short": 2.3,
-   "profit_c": -233321
+   "clinic_supply": 99.7,
+   "countries_short": 0.3,
+   "profit_c": 123264
   },
   "23": {
-   "clinic_supply": 97.2,
-   "countries_short": 3.5,
-   "profit_c": -319800
+   "clinic_supply": 99.8,
+   "countries_short": 0.6,
+   "profit_c": 132710
   },
   "24": {
-   "clinic_supply": 95.8,
-   "countries_short": 4.9,
-   "profit_c": -340519
+   "clinic_supply": 99.0,
+   "countries_short": 1.7,
+   "profit_c": 123826
   },
   "25": {
-   "clinic_supply": 93.6,
-   "countries_short": 7.4,
-   "profit_c": -371758
+   "clinic_supply": 98.3,
+   "countries_short": 2.1,
+   "profit_c": 149087
   },
   "26": {
-   "clinic_supply": 90.7,
-   "countries_short": 11.1,
-   "profit_c": -370733
+   "clinic_supply": 97.8,
+   "countries_short": 2.8,
+   "profit_c": 167707
   },
   "27": {
-   "clinic_supply": 85.6,
-   "countries_short": 16.7,
-   "profit_c": -375404
+   "clinic_supply": 97.0,
+   "countries_short": 4.2,
+   "profit_c": 207984
   },
   "28": {
-   "clinic_supply": 81.8,
-   "countries_short": 20.1,
-   "profit_c": -342303
+   "clinic_supply": 95.8,
+   "countries_short": 5.1,
+   "profit_c": 232760
   },
   "29": {
-   "clinic_supply": 78.6,
-   "countries_short": 23.6,
-   "profit_c": -323419
+   "clinic_supply": 94.8,
+   "countries_short": 6.7,
+   "profit_c": 259044
   },
   "30": {
-   "clinic_supply": 76.0,
-   "countries_short": 26.0,
-   "profit_c": -298329
+   "clinic_supply": 92.8,
+   "countries_short": 9.0,
+   "profit_c": 250914
   },
   "31": {
-   "clinic_supply": 75.6,
-   "countries_short": 26.7,
-   "profit_c": -181021
+   "clinic_supply": 91.9,
+   "countries_short": 9.8,
+   "profit_c": 299758
   },
   "32": {
-   "clinic_supply": 76.8,
-   "countries_short": 24.6,
-   "profit_c": -164572
+   "clinic_supply": 91.4,
+   "countries_short": 9.7,
+   "profit_c": 293095
   },
   "33": {
-   "clinic_supply": 77.8,
-   "countries_short": 24.2,
-   "profit_c": -106021
+   "clinic_supply": 91.3,
+   "countries_short": 9.9,
+   "profit_c": 323813
   },
   "34": {
-   "clinic_supply": 78.5,
-   "countries_short": 23.1,
-   "profit_c": -69086
+   "clinic_supply": 92.1,
+   "countries_short": 9.0,
+   "profit_c": 349204
   },
   "35": {
-   "clinic_supply": 80.1,
-   "countries_short": 21.2,
-   "profit_c": -62959
+   "clinic_supply": 92.9,
+   "countries_short": 8.1,
+   "profit_c": 349162
   },
   "36": {
-   "clinic_supply": 80.9,
-   "countries_short": 20.2,
-   "profit_c": -12337
+   "clinic_supply": 93.1,
+   "countries_short": 7.8,
+   "profit_c": 345936
   },
   "37": {
-   "clinic_supply": 82.7,
-   "countries_short": 18.5,
-   "profit_c": 52838
+   "clinic_supply": 93.4,
+   "countries_short": 7.8,
+   "profit_c": 371405
   },
   "38": {
-   "clinic_supply": 84.0,
-   "countries_short": 16.7,
-   "profit_c": 65781
+   "clinic_supply": 94.2,
+   "countries_short": 6.7,
+   "profit_c": 394815
   },
   "39": {
-   "clinic_supply": 85.4,
-   "countries_short": 15.8,
-   "profit_c": 94408
+   "clinic_supply": 94.6,
+   "countries_short": 6.3,
+   "profit_c": 413341
   },
   "40": {
-   "clinic_supply": 86.4,
-   "countries_short": 14.7,
-   "profit_c": 120808
+   "clinic_supply": 95.0,
+   "countries_short": 5.3,
+   "profit_c": 411158
   },
   "41": {
-   "clinic_supply": 87.3,
-   "countries_short": 13.9,
-   "profit_c": 200230
+   "clinic_supply": 95.3,
+   "countries_short": 5.3,
+   "profit_c": 433185
   },
   "42": {
-   "clinic_supply": 89.2,
-   "countries_short": 12.2,
-   "profit_c": 205270
+   "clinic_supply": 95.8,
+   "countries_short": 4.9,
+   "profit_c": 445775
   },
   "43": {
-   "clinic_supply": 90.9,
-   "countries_short": 9.8,
-   "profit_c": 198524
+   "clinic_supply": 96.5,
+   "countries_short": 4.3,
+   "profit_c": 444811
   },
   "44": {
-   "clinic_supply": 91.6,
-   "countries_short": 9.7,
-   "profit_c": 263371
+   "clinic_supply": 96.8,
+   "countries_short": 3.7,
+   "profit_c": 447367
   },
   "45": {
-   "clinic_supply": 92.5,
-   "countries_short": 8.2,
-   "profit_c": 307470
+   "clinic_supply": 97.0,
+   "countries_short": 3.5,
+   "profit_c": 462939
   },
   "46": {
-   "clinic_supply": 93.5,
-   "countries_short": 6.9,
-   "profit_c": 322956
+   "clinic_supply": 97.3,
+   "countries_short": 3.0,
+   "profit_c": 482476
   },
   "47": {
-   "clinic_supply": 94.2,
-   "countries_short": 6.3,
-   "profit_c": 347338
+   "clinic_supply": 97.4,
+   "countries_short": 2.8,
+   "profit_c": 505025
   },
   "48": {
-   "clinic_supply": 95.1,
-   "countries_short": 5.3,
-   "profit_c": 377722
+   "clinic_supply": 97.6,
+   "countries_short": 3.0,
+   "profit_c": 500144
   },
   "49": {
-   "clinic_supply": 95.7,
-   "countries_short": 4.5,
-   "profit_c": 426772
+   "clinic_supply": 97.8,
+   "countries_short": 2.5,
+   "profit_c": 539076
   },
   "50": {
-   "clinic_supply": 96.7,
-   "countries_short": 3.8,
-   "profit_c": 504026
-  },
-  "51": {
-   "clinic_supply": 97.7,
-   "countries_short": 2.5,
-   "profit_c": 478051
-  },
-  "52": {
    "clinic_supply": 98.3,
    "countries_short": 1.9,
-   "profit_c": 593698
+   "profit_c": 569310
+  },
+  "51": {
+   "clinic_supply": 98.5,
+   "countries_short": 1.7,
+   "profit_c": 558630
+  },
+  "52": {
+   "clinic_supply": 98.9,
+   "countries_short": 1.5,
+   "profit_c": 558559
   },
   "53": {
-   "clinic_supply": 98.4,
-   "countries_short": 1.7,
-   "profit_c": 547815
+   "clinic_supply": 99.1,
+   "countries_short": 1.0,
+   "profit_c": 593315
   },
   "54": {
-   "clinic_supply": 98.9,
-   "countries_short": 1.2,
-   "profit_c": 584037
+   "clinic_supply": 99.3,
+   "countries_short": 0.9,
+   "profit_c": 581634
   },
   "55": {
-   "clinic_supply": 99.0,
-   "countries_short": 1.2,
-   "profit_c": 625865
-  },
-  "56": {
-   "clinic_supply": 99.1,
-   "countries_short": 1.1,
-   "profit_c": 602272
-  },
-  "57": {
    "clinic_supply": 99.3,
    "countries_short": 0.7,
-   "profit_c": 630532
+   "profit_c": 615258
+  },
+  "56": {
+   "clinic_supply": 99.5,
+   "countries_short": 0.7,
+   "profit_c": 588532
+  },
+  "57": {
+   "clinic_supply": 99.7,
+   "countries_short": 0.3,
+   "profit_c": 578332
   },
   "58": {
    "clinic_supply": 99.7,
-   "countries_short": 0.4,
-   "profit_c": 640875
+   "countries_short": 0.3,
+   "profit_c": 580069
   },
   "59": {
-   "clinic_supply": 99.7,
-   "countries_short": 0.3,
-   "profit_c": 649921
+   "clinic_supply": 99.8,
+   "countries_short": 0.2,
+   "profit_c": 561349
   },
   "60": {
-   "clinic_supply": 99.9,
-   "countries_short": 0.1,
-   "profit_c": 671317
+   "clinic_supply": 99.8,
+   "countries_short": 0.2,
+   "profit_c": 574246
   },
   "61": {
    "clinic_supply": 99.9,
-   "countries_short": 0.2,
-   "profit_c": 689196
+   "countries_short": 0.1,
+   "profit_c": 592147
   },
   "62": {
    "clinic_supply": 99.9,
    "countries_short": 0.1,
-   "profit_c": 665542
+   "profit_c": 621003
   },
   "63": {
    "clinic_supply": 99.9,
    "countries_short": 0.1,
-   "profit_c": 705684
+   "profit_c": 658924
   },
   "64": {
-   "clinic_supply": 99.9,
+   "clinic_supply": 100.0,
    "countries_short": 0.1,
-   "profit_c": 674285
+   "profit_c": 679785
   },
   "65": {
-   "clinic_supply": 100.0,
-   "countries_short": 0.0,
-   "profit_c": 674388
+   "clinic_supply": 99.9,
+   "countries_short": 0.1,
+   "profit_c": 656241
   },
   "66": {
-   "clinic_supply": 100.0,
-   "countries_short": 0.0,
-   "profit_c": 700754
+   "clinic_supply": 99.9,
+   "countries_short": 0.1,
+   "profit_c": 696994
   },
   "67": {
    "clinic_supply": 100.0,
-   "countries_short": 0.0,
-   "profit_c": 709740
+   "countries_short": 0.1,
+   "profit_c": 687836
   },
   "68": {
    "clinic_supply": 100.0,
-   "countries_short": 0.1,
-   "profit_c": 702473
+   "countries_short": 0.0,
+   "profit_c": 689406
   },
   "69": {
-   "clinic_supply": 99.9,
-   "countries_short": 0.1,
-   "profit_c": 684873
+   "clinic_supply": 100.0,
+   "countries_short": 0.0,
+   "profit_c": 656268
   },
   "70": {
-   "clinic_supply": 99.9,
-   "countries_short": 0.1,
-   "profit_c": 692902
+   "clinic_supply": 100.0,
+   "countries_short": 0.0,
+   "profit_c": 658223
   },
   "71": {
    "clinic_supply": 100.0,
-   "countries_short": 0.1,
-   "profit_c": 694658
+   "countries_short": 0.0,
+   "profit_c": 616049
   },
   "72": {
    "clinic_supply": 100.0,
    "countries_short": 0.0,
-   "profit_c": 676262
+   "profit_c": 619550
   },
   "73": {
    "clinic_supply": 100.0,
    "countries_short": 0.0,
-   "profit_c": 664893
+   "profit_c": 608143
   },
   "74": {
    "clinic_supply": 100.0,
    "countries_short": 0.0,
-   "profit_c": 698478
+   "profit_c": 608959
   },
   "75": {
    "clinic_supply": 100.0,
    "countries_short": 0.0,
-   "profit_c": 712114
+   "profit_c": 637605
   },
   "76": {
    "clinic_supply": 100.0,
    "countries_short": 0.0,
-   "profit_c": 734715
+   "profit_c": 639158
   },
   "77": {
    "clinic_supply": 100.0,
    "countries_short": 0.0,
-   "profit_c": 710858
+   "profit_c": 647434
   },
   "78": {
    "clinic_supply": 100.0,
    "countries_short": 0.0,
-   "profit_c": 717870
+   "profit_c": 697620
   },
   "79": {
    "clinic_supply": 100.0,
    "countries_short": 0.0,
-   "profit_c": 730670
+   "profit_c": 677456
   },
   "80": {
    "clinic_supply": 100.0,
    "countries_short": 0.0,
-   "profit_c": 703977
+   "profit_c": 718421
   },
   "81": {
    "clinic_supply": 100.0,
    "countries_short": 0.0,
-   "profit_c": 745343
+   "profit_c": 699110
   },
   "82": {
    "clinic_supply": 100.0,
    "countries_short": 0.0,
-   "profit_c": 737649
+   "profit_c": 703150
   },
   "83": {
    "clinic_supply": 100.0,
    "countries_short": 0.0,
-   "profit_c": 680134
+   "profit_c": 674601
   },
   "84": {
    "clinic_supply": 100.0,
    "countries_short": 0.0,
-   "profit_c": 700307
+   "profit_c": 695767
   },
   "85": {
    "clinic_supply": 100.0,
    "countries_short": 0.0,
-   "profit_c": 689728
+   "profit_c": 603406
   },
   "86": {
    "clinic_supply": 100.0,
    "countries_short": 0.0,
-   "profit_c": 693381
+   "profit_c": 604069
   },
   "87": {
    "clinic_supply": 100.0,
    "countries_short": 0.0,
-   "profit_c": 707299
+   "profit_c": 583242
   },
   "88": {
    "clinic_supply": 100.0,
    "countries_short": 0.0,
-   "profit_c": 724247
+   "profit_c": 616150
   },
   "89": {
    "clinic_supply": 100.0,
    "countries_short": 0.0,
-   "profit_c": 744491
+   "profit_c": 629827
   },
   "90": {
    "clinic_supply": 100.0,
    "countries_short": 0.0,
-   "profit_c": 770411
+   "profit_c": 651331
   }
  },
  "health90": 100.0,
  "volume": {
   "7": {
    "iron_ore": 36468,
+   "medicine": 13994,
    "stone": 12233,
-   "medicine": 10560,
-   "cement": 8949,
-   "fuel": 3027
+   "cement": 7728,
+   "fuel": 3030
   },
   "30": {
-   "stone": 436934,
-   "timber": 203845,
-   "fuel": 69094,
-   "cement": 62548,
-   "iron_ore": 52908,
-   "medicine": 13821,
-   "steel": 13276,
-   "machinery": 10383
+   "stone": 340219,
+   "timber": 215986,
+   "fuel": 88151,
+   "iron_ore": 78977,
+   "medicine": 24319,
+   "steel": 17236,
+   "machinery": 8809,
+   "cement": 2811
   },
   "90": {
-   "timber": 683242,
-   "fuel": 66833,
-   "medicine": 13856,
-   "stone": 5451,
-   "cement": 310,
-   "steel": 262,
-   "machinery": 260
+   "timber": 631550,
+   "fuel": 69346,
+   "medicine": 20860,
+   "stone": 2494,
+   "cement": 80,
+   "steel": 50,
+   "machinery": 31
   }
  },
  "offline": {
-  "welfare": -0.47,
-  "treasury": -0.1
+  "welfare": -0.04,
+  "treasury": -0.09
  },
  "recovered": 100.0,
- "recovered_strict": 60.0,
+ "recovered_strict": 75.0,
  "recovered_needs": 100.0,
  "recovery_food": 100.0,
  "late": {
-  "early": 72.955,
-  "late": 83.985,
-  "gap": 13.1
+  "early": 83.685,
+  "late": 86.17,
+  "gap": 2.9
+ },
+ "careless": {
+  "strategy30": {
+   "agri": {
+    "n": 96,
+    "ndi": 72.3,
+    "profit_c": -424225,
+    "gdp_c": 4.44,
+    "stage3": 100,
+    "solvent": 100.0,
+    "covered": 100.0,
+    "gov_m": 111.8,
+    "firm_m": 37.5,
+    "gov_day_k": 156,
+    "home_day_k": 671,
+    "tax": 23.0,
+    "health": 100.0,
+    "home_m": 66.2
+   },
+   "balanced": {
+    "n": 96,
+    "ndi": 72.0,
+    "profit_c": -453051,
+    "gdp_c": 4.62,
+    "stage3": 100,
+    "solvent": 100.0,
+    "covered": 100.0,
+    "gov_m": 110.3,
+    "firm_m": 36.8,
+    "gov_day_k": 149,
+    "home_day_k": 945,
+    "tax": 22.0,
+    "health": 100.0,
+    "home_m": 73.4
+   },
+   "builder": {
+    "n": 96,
+    "ndi": 73.2,
+    "profit_c": -632729,
+    "gdp_c": 4.19,
+    "stage3": 100,
+    "solvent": 100.0,
+    "covered": 100.0,
+    "gov_m": 109.6,
+    "firm_m": 32.4,
+    "gov_day_k": 63,
+    "home_day_k": 579,
+    "tax": 22.0,
+    "health": 100.0,
+    "home_m": 77.0
+   },
+   "care": {
+    "n": 96,
+    "ndi": 76.4,
+    "profit_c": 171229,
+    "gdp_c": 5.26,
+    "stage3": 100,
+    "solvent": 100.0,
+    "covered": 100.0,
+    "gov_m": 112.1,
+    "firm_m": 42.9,
+    "gov_day_k": 178,
+    "home_day_k": 492,
+    "tax": 22.0,
+    "health": 100.0,
+    "home_m": 65.2
+   },
+   "metals": {
+    "n": 96,
+    "ndi": 72.7,
+    "profit_c": -571924,
+    "gdp_c": 4.69,
+    "stage3": 100,
+    "solvent": 100.0,
+    "covered": 100.0,
+    "gov_m": 111.6,
+    "firm_m": 34.8,
+    "gov_day_k": 142,
+    "home_day_k": 847,
+    "tax": 22.0,
+    "health": 100.0,
+    "home_m": 71.7
+   }
+  },
+  "strategy90": {
+   "agri": {
+    "n": 96,
+    "ndi": 84.4,
+    "profit_c": 720268,
+    "gdp_c": 4.53,
+    "stage3": 100,
+    "solvent": 100.0,
+    "covered": 100.0,
+    "gov_m": 116.9,
+    "firm_m": 43.5,
+    "gov_day_k": 95,
+    "home_day_k": -373,
+    "tax": 25.0,
+    "health": 100.0,
+    "home_m": 54.1
+   },
+   "balanced": {
+    "n": 96,
+    "ndi": 84.0,
+    "profit_c": 815370,
+    "gdp_c": 4.37,
+    "stage3": 100,
+    "solvent": 100.0,
+    "covered": 100.0,
+    "gov_m": 114.8,
+    "firm_m": 44.2,
+    "gov_day_k": 88,
+    "home_day_k": -390,
+    "tax": 25.0,
+    "health": 100.0,
+    "home_m": 59.6
+   },
+   "builder": {
+    "n": 96,
+    "ndi": 83.8,
+    "profit_c": 650284,
+    "gdp_c": 4.45,
+    "stage3": 100,
+    "solvent": 97.9,
+    "covered": 100.0,
+    "gov_m": 114.3,
+    "firm_m": 39.0,
+    "gov_day_k": 114,
+    "home_day_k": -415,
+    "tax": 25.0,
+    "health": 100.0,
+    "home_m": 59.9
+   },
+   "care": {
+    "n": 96,
+    "ndi": 84.2,
+    "profit_c": 561668,
+    "gdp_c": 4.75,
+    "stage3": 100,
+    "solvent": 100.0,
+    "covered": 100.0,
+    "gov_m": 118.5,
+    "firm_m": 49.2,
+    "gov_day_k": 95,
+    "home_day_k": -252,
+    "tax": 23.5,
+    "health": 100.0,
+    "home_m": 59.4
+   },
+   "metals": {
+    "n": 96,
+    "ndi": 83.7,
+    "profit_c": 799570,
+    "gdp_c": 4.42,
+    "stage3": 100,
+    "solvent": 100.0,
+    "covered": 100.0,
+    "gov_m": 116.7,
+    "firm_m": 44.3,
+    "gov_day_k": 91,
+    "home_day_k": -396,
+    "tax": 25.0,
+    "health": 100.0,
+    "home_m": 57.2
+   }
+  },
+  "solvent90": 99.6,
+  "clinic_supply_1-30": 97.8,
+  "clinic_supply_31-90": 91.9
  },
  "activity30": {
   "0.0": {
    "n": 120,
    "ndi": 58.3,
-   "profit_c": -5400,
+   "profit_c": -15400,
    "gdp_c": 3.65,
    "stage3": 0,
    "solvent": 100.0,
    "covered": 100.0,
-   "gov_m": 120.0,
-   "firm_m": 59.8,
-   "gov_day_k": 1,
+   "gov_m": 120.3,
+   "firm_m": 59.6,
+   "gov_day_k": 11,
    "home_day_k": 5,
    "tax": 12.0,
    "health": 20.0,
@@ -839,51 +1008,51 @@
   },
   "0.25": {
    "n": 120,
-   "ndi": 67.0,
-   "profit_c": 79767,
-   "gdp_c": 4.24,
-   "stage3": 89,
+   "ndi": 68.0,
+   "profit_c": 198279,
+   "gdp_c": 4.25,
+   "stage3": 91,
    "solvent": 100.0,
    "covered": 100.0,
-   "gov_m": 110.4,
-   "firm_m": 53.5,
-   "gov_day_k": -120,
-   "home_day_k": 442,
+   "gov_m": 109.7,
+   "firm_m": 54.6,
+   "gov_day_k": -170,
+   "home_day_k": 317,
    "tax": 14.0,
-   "health": 60.0,
-   "home_m": 56.4
+   "health": 80.0,
+   "home_m": 56.1
   },
   "0.5": {
    "n": 120,
-   "ndi": 70.8,
-   "profit_c": 60875,
-   "gdp_c": 4.98,
+   "ndi": 74.9,
+   "profit_c": 304975,
+   "gdp_c": 4.77,
    "stage3": 100,
    "solvent": 100.0,
    "covered": 100.0,
-   "gov_m": 109.3,
-   "firm_m": 46.4,
-   "gov_day_k": 26,
-   "home_day_k": 457,
-   "tax": 19.0,
+   "gov_m": 108.0,
+   "firm_m": 49.4,
+   "gov_day_k": -25,
+   "home_day_k": 168,
+   "tax": 20.0,
    "health": 100.0,
-   "home_m": 62.9
+   "home_m": 61.0
   },
   "0.9": {
    "n": 120,
-   "ndi": 81.7,
-   "profit_c": 200439,
-   "gdp_c": 5.0,
+   "ndi": 85.4,
+   "profit_c": 319878,
+   "gdp_c": 5.2,
    "stage3": 100,
    "solvent": 100.0,
    "covered": 100.0,
-   "gov_m": 110.8,
-   "firm_m": 39.5,
-   "gov_day_k": 70,
-   "home_day_k": 189,
-   "tax": 21.5,
+   "gov_m": 110.2,
+   "firm_m": 42.8,
+   "gov_day_k": 67,
+   "home_day_k": 67,
+   "tax": 22.0,
    "health": 100.0,
-   "home_m": 66.4
+   "home_m": 64.3
   }
  },
  "activity90": {
@@ -895,8 +1064,8 @@
    "stage3": 0,
    "solvent": 100.0,
    "covered": 100.0,
-   "gov_m": 121.3,
-   "firm_m": 58.3,
+   "gov_m": 121.1,
+   "firm_m": 58.5,
    "gov_day_k": 21,
    "home_day_k": 5,
    "tax": 12.0,
@@ -905,51 +1074,51 @@
   },
   "0.25": {
    "n": 120,
-   "ndi": 81.4,
-   "profit_c": 704040,
-   "gdp_c": 4.32,
+   "ndi": 81.9,
+   "profit_c": 647492,
+   "gdp_c": 4.45,
    "stage3": 100,
    "solvent": 100.0,
    "covered": 100.0,
-   "gov_m": 107.8,
-   "firm_m": 56.5,
-   "gov_day_k": 51,
-   "home_day_k": -320,
-   "tax": 21.0,
-   "health": 80.0,
-   "home_m": 50.9
+   "gov_m": 106.0,
+   "firm_m": 58.9,
+   "gov_day_k": 40,
+   "home_day_k": -336,
+   "tax": 22.0,
+   "health": 100.0,
+   "home_m": 51.4
   },
   "0.5": {
    "n": 120,
-   "ndi": 82.9,
-   "profit_c": 603126,
-   "gdp_c": 4.3,
+   "ndi": 82.6,
+   "profit_c": 719265,
+   "gdp_c": 4.47,
    "stage3": 100,
    "solvent": 100.0,
    "covered": 100.0,
-   "gov_m": 113.3,
-   "firm_m": 55.3,
-   "gov_day_k": 67,
-   "home_day_k": -374,
+   "gov_m": 112.3,
+   "firm_m": 60.2,
+   "gov_day_k": 71,
+   "home_day_k": -392,
    "tax": 23.0,
    "health": 100.0,
-   "home_m": 49.8
+   "home_m": 44.9
   },
   "0.9": {
    "n": 120,
-   "ndi": 84.3,
-   "profit_c": 574283,
-   "gdp_c": 4.49,
+   "ndi": 84.7,
+   "profit_c": 573531,
+   "gdp_c": 4.43,
    "stage3": 100,
    "solvent": 100.0,
    "covered": 100.0,
    "gov_m": 116.5,
-   "firm_m": 50.5,
+   "firm_m": 56.4,
    "gov_day_k": 92,
-   "home_day_k": -305,
-   "tax": 23.0,
+   "home_day_k": -307,
+   "tax": 24.0,
    "health": 100.0,
-   "home_m": 56.6
+   "home_m": 52.8
   }
  },
  "shocks": {
@@ -979,27 +1148,27 @@
   "end_covered": 100.0,
   "solvent": 100.0,
   "median_worst_food": 100.0,
-  "food_wanted_lots": 1751645,
-  "food_arrived_lots": 1749230
+  "food_wanted_lots": 1668921,
+  "food_arrived_lots": 1667221
  },
  "contractor": {
   "0%": {
-   "gov": 107.3,
-   "firm": 47.8,
-   "home": 62.1,
-   "solvent": 86.9
+   "gov": 103.5,
+   "firm": 81.7,
+   "home": 35.1,
+   "solvent": 100.0
   },
   "50%": {
-   "gov": 112.5,
-   "firm": 48.7,
-   "home": 58.9,
-   "solvent": 96.5
+   "gov": 112.1,
+   "firm": 66.2,
+   "home": 40.0,
+   "solvent": 100.0
   },
   "100%": {
-   "gov": 116.0,
-   "firm": 46.7,
-   "home": 55.5,
-   "solvent": 99.6
+   "gov": 116.7,
+   "firm": 52.6,
+   "home": 48.1,
+   "solvent": 100.0
   }
  },
  "repeatable": true

@@ -73,10 +73,11 @@ def summary(p, cid):
     }
 
 
-def main_run(seed, share=PPM, activity=None):
+def main_run(seed, share=PPM, activity=None, careless=False):
     acts = (lambda i: activity[(i + seed) % len(activity)]) if activity else (lambda i: 1.0)
     p = Planet(seed, plan(48, seed, acts), rules=Rules(contractor_share=share))
     for a in p.agents.values():
+        a.watches_inputs = not careless
         if a.activity == 0:
             a.strategy = "passive"
     out = {}
@@ -250,8 +251,8 @@ def analyse(raw) -> dict:
         }
         before = now
 
-    def supply(first, last):
-        days = [d for run in base for d in run["days"][first - 1 : last]]
+    def supply(first, last, runs=base):
+        days = [d for run in runs for d in run["days"][first - 1 : last]]
         return round(100 * sum(d["supplied"] for d in days) / sum(d["needed"] for d in days), 1)
 
     def table(rows, key):
@@ -292,6 +293,7 @@ def analyse(raw) -> dict:
     for run in base:
         for d in volume:
             volume[d].update(run[d]["volume7"])
+    careless = {d: [c for run in raw["careless"] for c in run[d]["countries"]] for d in ("30", "90")}
     active = {d: [c for run in raw["activity"] for c in run[d]["countries"]] for d in ("30", "90")}
     return {
         "starts_ok": share(r["7"], "start_ok"),
@@ -323,6 +325,13 @@ def analyse(raw) -> dict:
         "recovered_needs": share(hit, "covered"),
         "recovery_food": round(median(x["last_food"] for x in hit) / 10_000, 1),
         "late": {"early": early, "late": late, "gap": round(100 * abs(early - late) / max(early, late), 1)},
+        "careless": {
+            "strategy30": table(careless["30"], "strategy"),
+            "strategy90": table(careless["90"], "strategy"),
+            "solvent90": share(careless["90"], "solvent"),
+            "clinic_supply_1-30": supply(1, 30, raw["careless"]),
+            "clinic_supply_31-90": supply(31, 90, raw["careless"]),
+        },
         "activity30": table(active["30"], "activity"),
         "activity90": table(active["90"], "activity"),
         "shocks": {
@@ -365,6 +374,7 @@ def main() -> None:
         jobs = {
             "main": go(main_run, seeds),
             "activity": go(main_run, few, PPM, (0.0, 0.25, 0.5, 0.9)),
+            "careless": go(main_run, few, PPM, None, True),
             "offline": go(offline_run, seeds),
             "recovery": go(recovery_run, seeds),
             "late": go(late_run, seeds),
