@@ -15,6 +15,7 @@ A persistent multiplayer strategy game about running a country. Stage 0 (the eco
 - [Stage 4 plan](docs/STAGE4_PLAN.md)
 - [Stage 4 report](docs/STAGE4_REPORT.md)
 - [Stage 5 plan](docs/STAGE5_PLAN.md)
+- [Server guide](docs/SERVER_GUIDE.md): set up, watch and restore the server of the alpha
 - [Play tests with real people](docs/playtest/HOST_GUIDE.md)
 - [Design specs](design/Develop_of_the_Planet_Docs_V3/README.md), the source of truth
 
@@ -77,6 +78,17 @@ python -m app.admin make-admin EMAIL                          # signing in then 
 ```
 
 `LOAD_TEST=1 python -m pytest -s server/tests/test_load.py` measures the speed with 48 countries and 24 players at once.
+
+### Backups and warnings
+
+The [server guide](docs/SERVER_GUIDE.md) starts all of this by itself. To back up the planet on this computer:
+
+```
+$env:BACKUP_FOLDER="D:\planet-backups"; python -m app.workers.backup now
+python -m app.workers.backup list
+```
+
+`now` also restores the new backup into a second database once a week. That needs a database user who may create databases; without one, the backup is still made and only this proof fails. `python -m app.workers.watch` checks the clock, the sums, the backups and the disk every minute. An administrator sees the result, and the health of the economy, at http://127.0.0.1:8765/owner.
 
 ### Reported names
 

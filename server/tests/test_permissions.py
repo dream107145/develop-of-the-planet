@@ -47,6 +47,8 @@ ROUTES = {
     "GET /me/decisions": ("account", None),
     "POST /me/decisions/{decision}/appeal": ("account", {"text": "This is my real name."}),
     f"POST {WORLD}/countries/{{slot}}/report": ("player", {"what": "country", "reason": "other"}),
+    "GET /watch": ("everyone", None),
+    "GET /admin/overview": ("administrator", None),
     "GET /admin/moderation": ("administrator", None),
     "GET /me/countries": ("player", None),
     "GET /practice": ("player", None),
@@ -134,7 +136,9 @@ def test_only_the_right_roles_get_through(world, role):
         )
         headers = world.who[role] | {"Idempotency-Key": f"matrix-{number:04}"}
         reply = world.request(method, path[1:], headers=headers, json=body)
-        assert reply.status_code != 429 and reply.status_code < 500, (route, reply.text)
+        assert reply.status_code != 429, route
+        # The watch says 503 as long as no watcher runs.
+        assert reply.status_code < 500 or route == "GET /watch", (route, reply.text)
         refused = reply.status_code in (401, 403) and route != "POST /auth/register"
         assert refused == (role not in MAY[group]), (role, route, reply.status_code, reply.text)
         if refused:  # and for the right reason

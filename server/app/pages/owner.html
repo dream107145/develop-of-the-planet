@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Develop of the Planet: owner</title>
+<link rel="stylesheet" href="/owner.css">
+</head>
+<body>
+<header>
+  <h1>Develop of the Planet</h1>
+  <p id="when" role="status"></p>
+  <button id="leave" type="button" hidden>Sign out</button>
+</header>
+<main>
+  <form id="enter">
+    <h2>Owner sign-in</h2>
+    <label>Email <input id="email" type="email" autocomplete="username" required></label>
+    <label>Password <input id="password" type="password" autocomplete="current-password" required></label>
+    <label>Six digits from your authenticator app
+      <input id="digits" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required></label>
+    <button>Sign in</button>
+    <p id="refused" role="alert"></p>
+  </form>
+  <div id="page" hidden>
+    <section id="health" aria-label="Server"></section>
+    <nav id="controls" hidden>
+      <label>Planet <select id="planet"></select></label>
+      <label>Show <select id="range">
+        <option value="14">last 14 days</option><option value="30" selected>last 30 days</option>
+        <option value="90">last 90 days</option></select></label>
+    </nav>
+    <div id="body"></div>
+  </div>
+</main>
+<script src="/owner.js"></script>
+</body>
+</html>

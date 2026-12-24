@@ -1,6 +1,6 @@
 # Stage 5 plan: closed alpha
 
-**Status:** approved by the owner on 2026-12-24, including decisions W1 to W6 (V3-029 to V3-034). J1 to J4 are built; J5 to J7 are open.
+**Status:** approved by the owner on 2026-12-24, including decisions W1 to W6 (V3-029 to V3-034). J1 to J5 are built; J6 and J7 are open. J5 still has to be proven on the rented Linux server.
 
 **Goal:** 24 invited people play over the internet on one planet with 24 computer-run countries. The game stays correct, safe and fast, and we learn whether it is fun.
 
@@ -35,6 +35,8 @@ I put 48 active countries on a private test database, let them run for 14 planet
 **After J1** (`LOAD_TEST=1 python -m pytest -s server/tests/test_load.py`; same computer, a decision every 10 s per player, now with safe writing to disk): 95% of decisions take less than 0.13 s and of pages less than 0.05 s, and 95% of changes reach the players within 0.5 s. A player's game now reads again only what concerns that player, and money records older than ten days are summed up.
 
 **The alpha planet, simulated** (J2: 30 seeds, 90 days, `python -m simulation_lab.alpha`): with 24 computer-run countries and 24 players who look after their country never, rarely, half the time or nearly always, all countries stay solvent and supplied. Compared with the 24 players alone, 2.6 to 3.4 times as many goods are traded, and the players' development score differs by one point at most (81.9 instead of 82.8 on day 90). Players who never act stay at civilization stage 1 or 2; everyone else reaches stage 3 by day 90.
+
+**Operation** (J5: [server guide](SERVER_GUIDE.md), `server/tests/test_backups.py`, `server/tests/test_watch.py`): a backup every ten minutes, copied to a second place, and restored once a week into a separate database, where the planet must live on for an hour with right sums. A restored planet develops exactly like the original. For 9 countries after 20 days (75,000 rows) the whole drill takes 1.1 s on the owner's PC. The watcher writes to the owner about a late clock, wrong sums, newly made money, a full disk, a missing or failed backup, a failed drill, and a server or database that does not answer. The files for the Linux server have not run anywhere yet: this computer has no Linux. A job for GitHub that sets up the whole server and loses its database on purpose is ready and runs with the next push.
 
 ## 2. Scope
 

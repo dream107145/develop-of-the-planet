@@ -11,6 +11,7 @@ import socket
 import subprocess
 import tempfile
 import uuid
+from contextlib import contextmanager
 from functools import partial
 from pathlib import Path
 
@@ -44,6 +45,13 @@ def database_server():
         if os.environ.get("CI"):
             pytest.fail("CI needs a database: set TEST_DATABASE_URL")
         pytest.skip("PostgreSQL is not installed")
+    with private_server(tools) as url:
+        yield url
+
+
+@contextmanager
+def private_server(tools: Path):
+    """A PostgreSQL that nobody else uses, deleted afterwards."""
     quiet = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "check": True, "timeout": 90}
     with tempfile.TemporaryDirectory(prefix="planet-test-db-", ignore_cleanup_errors=True) as tmp:
         data, secret, password = Path(tmp, "data"), Path(tmp, "pw"), secrets.token_hex(16)

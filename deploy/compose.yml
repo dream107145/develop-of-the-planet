@@ -1,0 +1,103 @@
+# The whole server. How to use it: docs/SERVER_GUIDE.md
+name: planet
+
+x-game: &game
+  image: planet-game
+  build: { context: .., dockerfile: deploy/Dockerfile }
+  restart: unless-stopped
+  init: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging: &logs { driver: json-file, options: { max-size: 10m, max-file: "5" } }
+
+x-settings: &settings
+  DATABASE_URL: postgresql://game:${GAME_PASSWORD:?run deploy/new_env.py first}@db:5432/planet
+  INVITE_ONLY: ${INVITE_ONLY:-1}
+  MAIL_URL: ${MAIL_URL:-}
+  MAIL_FROM: ${MAIL_FROM:-}
+
+services:
+  db:
+    image: postgis/postgis:18-3.6
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run deploy/new_env.py first}
+      GAME_PASSWORD: ${GAME_PASSWORD}
+      KEEPER_PASSWORD: ${KEEPER_PASSWORD}
+    volumes:
+      - database:/var/lib/postgresql
+      - ./create_users.sh:/docker-entrypoint-initdb.d/20_create_users.sh:ro
+    healthcheck:
+      # Over the network: while the database is being set up, it only answers inside its own container.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "game", "-d", "planet"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+    logging: *logs
+
+  # Brings the database up to date, then ends. The others wait for it.
+  prepare:
+    <<: *game
+    restart: "no"
+    command: ["sh", "-c", "python -m app.migrate && python -m app.admin update-rules"]
+    environment: *settings
+    depends_on: { db: { condition: service_healthy } }
+
+  api:
+    <<: *game
+    # Only the web server below can reach this port, and it always writes the player's real address.
+    command: >-
+      python -m uvicorn --factory app.api.main:create_app --host 0.0.0.0 --port 8000
+      --proxy-headers --forwarded-allow-ips "*" --no-access-log
+    environment: *settings
+    depends_on: { prepare: { condition: service_completed_successfully } }
+
+  clock:
+    <<: *game
+    command: python -m app.workers.clock
+    environment: *settings
+    depends_on: { prepare: { condition: service_completed_successfully } }
+
+  backup:
+    <<: *game
+    command: python -m app.workers.backup
+    environment:
+      # This user reads everything and can change nothing of the game.
+      DATABASE_URL: postgresql://keeper:${KEEPER_PASSWORD}@db:5432/planet
+      BACKUP_FOLDER: /backups
+      BACKUP_COPY_TO: ${BACKUP_COPY_TO:-}
+      RSYNC_RSH: >-
+        ssh -p ${BACKUP_COPY_PORT:-22} -i /keys/id_ed25519 -o BatchMode=yes
+        -o UserKnownHostsFile=/keys/known_hosts -o StrictHostKeyChecking=yes
+    volumes:
+      - backups:/backups
+      - ./keys:/keys:ro
+    depends_on: { prepare: { condition: service_completed_successfully } }
+
+  watch:
+    <<: *game
+    command: python -m app.workers.watch
+    environment:
+      <<: *settings
+      OWNER_EMAIL: ${OWNER_EMAIL:-}
+      BACKUP_FOLDER: /backups
+      BACKUP_COPY_TO: ${BACKUP_COPY_TO:-}
+      GAME_URL: http://api:8000
+    volumes: ["backups:/backups:ro"]
+    depends_on: { prepare: { condition: service_completed_successfully } }
+
+  web:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment: { DOMAIN: "${DOMAIN:?set DOMAIN in deploy/.env}" }
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+    logging: *logs
+
+volumes:
+  database:
+  backups:
+  certificates:

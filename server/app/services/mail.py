@@ -1,4 +1,4 @@
-"""Sends the two emails the game knows: a code to check an address, and a code for a new password."""
+"""Sends email: a code to check an address, a code for a new password, and warnings to the owner."""
 
 import logging
 import smtplib
@@ -22,12 +22,16 @@ TEXTS = {
 }
 
 
-def send(url: str, sender: str, to: str, purpose: str, code: str) -> None:
-    """`url` is smtps://user:password@host:465, or smtp:// for a server that switches to encryption."""
+def send(url: str, sender: str, to: str, purpose: str, code: str) -> bool:
     subject, text = TEXTS[purpose]
+    return deliver(url, sender, to, subject, text.format(code=code))
+
+
+def deliver(url: str, sender: str, to: str, subject: str, text: str) -> bool:
+    """`url` is smtps://user:password@host:465, or smtp:// for a server that switches to encryption."""
     message = EmailMessage()
     message["From"], message["To"], message["Subject"] = sender, to, subject
-    message.set_content(text.format(code=code))
+    message.set_content(text)
     where, safe = urlsplit(url), ssl.create_default_context()
     try:
         if where.scheme == "smtps":
@@ -40,6 +44,8 @@ def send(url: str, sender: str, to: str, purpose: str, code: str) -> None:
             if where.username:
                 server.login(unquote(where.username), unquote(where.password or ""))
             server.send_message(message)
+        return True
     except (OSError, smtplib.SMTPException) as exc:
         # Neither the address nor the code belongs in a log. The player can ask for another code.
         log.error("an email could not be sent: %s", type(exc).__name__)
+        return False

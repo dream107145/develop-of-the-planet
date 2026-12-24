@@ -10,7 +10,7 @@ from fastapi import APIRouter, FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from starlette.middleware.gzip import GZipMiddleware
 
-from app.api import auth, countries, errors, events, limits, moderation, planets, practice
+from app.api import auth, countries, errors, events, limits, moderation, owner, planets, practice
 from app.domain.errors import RuleError
 from app.domain.rules import Rules
 from app.migrate import current_version, read_migrations
@@ -26,6 +26,10 @@ WELCOME = """<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>Develop
 <h1>Develop of the Planet</h1><p>The game server is running. The game itself opens in its own window,
 not in the browser. To start both, run <code>python scripts/play.py</code> in the project folder.</p>
 <p><a href="/api/v1/health">Server status</a></p></body></html>"""
+INVITED = """<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>Develop of the Planet</title>
+<body style="font:18px/1.6 sans-serif;max-width:36em;margin:4em auto;padding:0 1em">
+<h1>Develop of the Planet</h1><p>This is the server of a closed test. To play you need the game program and an
+invitation, both from the person who runs the test.</p></body></html>"""
 
 
 @router.get("/health")
@@ -87,10 +91,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/", include_in_schema=False)
     async def welcome() -> HTMLResponse:
-        return HTMLResponse(WELCOME)
+        return HTMLResponse(INVITED if settings.invite_only else WELCOME)
 
     app.include_router(router)
-    for module in (auth, planets, countries, practice, moderation, events):
+    app.include_router(owner.pages)
+    for module in (auth, planets, countries, practice, moderation, owner, events):
         app.include_router(module.router, prefix="/api/v1")
     app.add_middleware(GZipMiddleware, minimum_size=1000)
     return app

@@ -1,0 +1,6 @@
+*
+!server/app
+!migrations
+!pyproject.toml
+!design/Develop_of_the_Planet_Docs_V3/catalogs
+**/__pycache__
