@@ -121,15 +121,12 @@ static func paint_level(on: CanvasItem, at: Vector2, u: float, number: int) -> v
 	on.draw_string(ThemeDB.fallback_font, c + Vector2(-u * 0.15, points * 0.36), str(number), HORIZONTAL_ALIGNMENT_CENTER, u * 0.3, points, Color("07131f"))
 
 
-## A building site, or scaffolding and a crane around a building that is being upgraded, and a progress bar.
+## A building site, or scaffolding and a crane around a building that is being upgraded. `Plots` adds the progress bar.
 static func paint_work(on: CanvasItem, at: Vector2, u: float, share: float, fresh: bool) -> void:
 	if fresh:
 		paint(on, "construction", 0, at, u)
 	else:
 		_paint_scaffold(on, at, u, share)
-	var bar := Rect2(at + Vector2(-0.36, 0.2) * u, Vector2(0.72, 0.09) * u)
-	on.draw_rect(bar.grow(u * 0.015), Color("07131f"))
-	on.draw_rect(Rect2(bar.position, Vector2(bar.size.x * share, bar.size.y)), UI.TEAL)
 
 
 static func _paint_scaffold(on: CanvasItem, at: Vector2, u: float, share: float) -> void:

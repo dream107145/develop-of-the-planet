@@ -13,7 +13,10 @@ const ASPHALT := Color("4b4f54")
 const PAVED := Color("a9a69c")
 const LAWN := Color("5f7f3a")
 const PAINT := Color(0.93, 0.90, 0.80, 0.75)
-const CARS := [Color("d9dde0"), Color("b8402f"), Color("2f5f9a"), Color("26292d"), Color("d8a531"), Color("6f8f86")]
+const VEHICLES := preload("res://art/vehicles.png")  # made by scripts/draw_vehicles.py: a row for each, 16 directions
+const LONG := [9.2, 9.2, 9.2, 9.2, 9.2, 9.2, 9.2, 9.2, 11.6, 14.0, 18.6, 18.6]  # the length of each vehicle
+const LANE := 3.6  # from the middle of the street
+const BEND := 10.0  # a turn starts and ends this far from the middle of a crossing
 var relief: Relief
 var center := Vector2.INF
 var signs: Array = []  # where the deposits are
@@ -307,34 +310,85 @@ func _start_cars() -> void:
 	var corners := _ways.keys()
 	while corners and _cars.size() < mini(90, _streets.size()):
 		var from: Vector2i = corners[dice.randi() % corners.size()]
-		_cars.append({"from": from, "to": _ways[from][dice.randi() % _ways[from].size()], "gone": dice.randf() * BLOCK, "fast": dice.randf_range(13, 21),
-			"color": CARS[dice.randi() % CARS.size()], "long": 11.0 if dice.randf() < 0.2 else 7.0})
+		_cars.append({"from": from, "to": _ways[from][dice.randi() % _ways[from].size()], "gone": dice.randf_range(BEND, BLOCK - BEND),
+			"fast": dice.randf_range(13, 21), "kind": dice.randi() % 8 if dice.randf() < 0.72 else dice.randi_range(8, 11)})
+	for c in _cars:
+		if not c.has("next") or not c.next in _ways[c.to]:
+			c.next = _turn(c)
 	_traffic.queue_redraw()
 
 
 func _process(delta: float) -> void:
 	if still or _cars.is_empty() or get_global_transform().x.length() < 0.9:
 		return
+	var lanes := {}
+	var busy := {}  # crossings with a car on them; the others wait
 	for c in _cars:
-		c.gone += c.fast * delta
-		if c.gone > BLOCK:
+		if c.gone > _stop(c):
+			busy[c.to] = true
+		elif c.gone < BEND + LONG[c.kind] / 2:
+			busy[c.from] = true
+		var lane := [c.from, c.to]
+		if not lanes.has(lane):
+			lanes[lane] = []
+		lanes[lane].append(c)
+	for lane in lanes.values():
+		lane.sort_custom(func(a, b): return a.gone > b.gone)
+	for lane in lanes.values():
+		var ahead := INF
+		for c in lane:  # nobody drives into the car in front, also not into the last one behind the crossing
+			var beyond: Array = lanes.get([c.to, c.next], [])
+			if beyond:
+				ahead = minf(ahead, BLOCK + beyond[-1].gone - LONG[beyond[-1].kind] / 2)
+			var turning: bool = c.gone > BLOCK - BEND and c.next - c.to != c.to - c.from
+			var half: float = LONG[c.kind] / 2
+			var to := minf(c.gone + c.fast * delta * (0.6 if turning else 1.0), ahead - half - 2)
+			if c.gone <= _stop(c) and to > _stop(c):
+				if busy.has(c.to):
+					to = _stop(c)
+				else:
+					busy[c.to] = true
+			c.gone = maxf(c.gone, to)
+			ahead = c.gone - half
+	for c in _cars:
+		if c.gone > BLOCK + BEND:
 			c.gone -= BLOCK
-			var next: Array = _ways[c.to].filter(func(n): return n != c.from)
-			var before: Vector2i = c.from
 			c.from = c.to
-			c.to = next.pick_random() if next else before
+			c.to = c.next
+			c.next = _turn(c)
 	_traffic.queue_redraw()
 
 
+## Where a car waits in front of a crossing.
+func _stop(c: Dictionary) -> float:
+	return BLOCK - BEND - LONG[c.kind] / 2
+
+
+## Where a car goes after the next crossing. It turns back only at the end of a road.
+func _turn(c: Dictionary) -> Vector2i:
+	var ways: Array = _ways[c.to].filter(func(n): return n != c.from)
+	return ways.pick_random() if ways else c.from
+
+
+## The place of a car on the plan and the way it looks. It keeps to the right and takes crossings in a curve.
+func _drive(c: Dictionary) -> Array:
+	var way := Vector2(c.to - c.from)
+	var right := -way.orthogonal() * LANE
+	if c.gone <= BLOCK - BEND:
+		return [_corner(c.from) + way * c.gone + right, way]
+	var after := Vector2(c.next - c.to)
+	var a := _corner(c.to) - way * BEND + right
+	var b := _corner(c.to) + after * BEND - after.orthogonal() * LANE
+	var t: float = (c.gone - BLOCK + BEND) / (2 * BEND)
+	var pull := BEND * 0.75
+	return [a.bezier_interpolate(a + way * pull, b - after * pull, b, t), a.bezier_derivative(a + way * pull, b - after * pull, b, t)]
+
+
 func _draw_cars() -> void:
+	var seen := []
 	for c in _cars:
-		var way := Vector2(c.to - c.from)
-		var at: Vector2 = _corner(c.from) + way * c.gone + way.orthogonal() * -3.6  # on the right
-		var half: Vector2 = (way.abs() * c.long + way.abs().orthogonal().abs() * 3.6) / 2
-		_traffic.draw_set_transform_matrix(_plan)
-		_traffic.draw_rect(Rect2(at - half + Vector2(0.8, 0.8), half * 2), Color(0, 0, 0, 0.35))
-		_traffic.draw_rect(Rect2(at - half, half * 2), c.color.darkened(0.3))
-		_traffic.draw_set_transform_matrix(_plan.translated(Vector2(0, -1.3)))
-		_traffic.draw_rect(Rect2(at - half, half * 2), c.color)
-		_traffic.draw_rect(Rect2(at - half * 0.6, half * 1.2), Color("2a3b48"))
-	_traffic.draw_set_transform_matrix(Transform2D())
+		var spot := _drive(c)
+		seen.append([_plan * spot[0], posmod(roundi(spot[1].angle() / TAU * 16), 16), c.kind])
+	seen.sort_custom(func(a, b): return a[0].y < b[0].y)
+	for it in seen:
+		_traffic.draw_texture_rect_region(VEHICLES, Rect2(it[0] - Vector2(7.7, 8.9), Vector2(15.4, 15.4)), Rect2(it[1] * 128, it[2] * 128, 128, 128))
