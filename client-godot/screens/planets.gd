@@ -61,6 +61,9 @@ func _show(index: int) -> void:
 	enter.name = "Enter"
 	_card.add_child(enter)
 	enter.grab_focus(true)
+	var picture: Texture2D = await app.globe(planet.id)
+	if is_inside_tree() and picture:
+		_globe.set_surface(picture)
 	var problem: String = await app.load_map(planet.id)
 	if is_inside_tree():
 		if problem:

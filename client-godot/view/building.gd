@@ -1,6 +1,6 @@
 extends Control
 ## Shows the 17 building types in 2.5D, with their level, work in progress and standstill.
-## Nine have pictures, made by scripts/cut_buildings.py from design/buildings. The others are drawn here.
+## Eleven have pictures, made by scripts/cut_buildings.py from design/buildings. The others are drawn here.
 ## As a control it is one picture for panels; `paint` draws anywhere, for example on the map.
 
 const UI := preload("res://ui.gd")
@@ -11,7 +11,9 @@ const PICTURES := {
 	"water_plant": preload("res://art/buildings/water_plant.png"), "renewable_power": preload("res://art/buildings/renewable_power.png"),
 	"timber_mill": preload("res://art/buildings/timber_mill.png"), "quarry": preload("res://art/buildings/quarry.png"),
 	"iron_mine": preload("res://art/buildings/iron_mine.png"), "machine_factory": preload("res://art/buildings/machine_factory.png"),
-	"education_center": preload("res://art/buildings/education_center.png"),
+	"education_center": preload("res://art/buildings/education_center.png"), "clinic": preload("res://art/buildings/clinic.png"),
+	"warehouse": preload("res://art/buildings/warehouse.png"), "park": preload("res://art/buildings/park.png"),
+	"construction": preload("res://art/buildings/construction.png"),
 }
 const FLAT := 0.56  # how much depth is flattened, as in the server's town plan
 var type := ""
@@ -183,10 +185,18 @@ static func paint_level(on: CanvasItem, at: Vector2, u: float, number: int) -> v
 	on.draw_string(ThemeDB.fallback_font, c + Vector2(-u * 0.15, points * 0.36), str(number), HORIZONTAL_ALIGNMENT_CENTER, u * 0.3, points, Color("07131f"))
 
 
-## Scaffolding, a crane and a progress bar.
+## A building site, or scaffolding and a crane around a building that is being upgraded, and a progress bar.
 static func paint_work(on: CanvasItem, at: Vector2, u: float, share: float, fresh: bool) -> void:
 	if fresh:
-		on.draw_colored_polygon(diamond(at, u), Color("8a7a5e"))
+		paint(on, "construction", 0, at, u)
+	else:
+		_paint_scaffold(on, at, u, share)
+	var bar := Rect2(at + Vector2(-0.36, 0.2) * u, Vector2(0.72, 0.09) * u)
+	on.draw_rect(bar.grow(u * 0.015), Color("07131f"))
+	on.draw_rect(Rect2(bar.position, Vector2(bar.size.x * share, bar.size.y)), UI.TEAL)
+
+
+static func _paint_scaffold(on: CanvasItem, at: Vector2, u: float, share: float) -> void:
 	var pole := Color("e7b84a")
 	var h := 0.16 + 0.24 * share
 	for spot in diamond(at, u * 0.66):
@@ -199,9 +209,6 @@ static func paint_work(on: CanvasItem, at: Vector2, u: float, share: float, fres
 	on.draw_line(foot, foot + Vector2(0, -0.66 * u), Color("ff9f43"), u * 0.032, true)
 	on.draw_line(foot + Vector2(-0.42, -0.62) * u, foot + Vector2(0.12, -0.62) * u, Color("ff9f43"), u * 0.028, true)
 	on.draw_line(foot + Vector2(-0.34, -0.62) * u, foot + Vector2(-0.34, -0.4) * u, Color("dfe6ea"), u * 0.012, true)
-	var bar := Rect2(at + Vector2(-0.36, 0.33) * u, Vector2(0.72, 0.09) * u)
-	on.draw_rect(bar.grow(u * 0.015), Color("07131f"))
-	on.draw_rect(Rect2(bar.position, Vector2(bar.size.x * share, bar.size.y)), UI.TEAL)
 
 
 static func paint_stop(on: CanvasItem, at: Vector2, u: float) -> void:

@@ -18,7 +18,7 @@ var relief: Relief
 var center := Vector2.INF
 var signs: Array = []  # where the deposits are
 var still := false
-var things: Array = []  # {at, kind, big}: trees and lamps, which buildings may hide
+var things: Array = []  # {at, kind, big}: trees, lamps and parks, which buildings may hide
 var ground: Array[Vector2] = []  # middles of all plots that are streets, buildings or parks now
 var roads: Array[PackedVector2Array] = []
 var _plan := Transform2D()  # from the plan, where streets are straight, to the map
@@ -117,7 +117,7 @@ func _lay_streets() -> void:
 ## What a plot without a building is used for: a park, a car park or a meadow.
 func _use(cell: Vector2i) -> int:
 	var luck := Relief.dice(cell.x + 500, cell.y + 500, 31)
-	return 0 if luck < 0.55 else 1 if luck < 0.75 else 2
+	return 0 if luck < 0.5 else 1 if luck < 0.7 else 2
 
 
 func _place_things() -> void:
@@ -141,8 +141,12 @@ func _place_things() -> void:
 				if b != Vector2i.ZERO and not _cells.has(cell):
 					continue
 				ground.append(_plan * _middle(cell))
-				if b != Vector2i.ZERO and not _used.has(_cells[cell]) and _use(cell) != 1:
-					for n in 6 if _use(cell) == 0 else 2:
+				if b == Vector2i.ZERO or _used.has(_cells[cell]):
+					continue
+				if _use(cell) == 0:
+					_add(_middle(cell), "park", PLOT - 4)
+				elif _use(cell) == 2:
+					for n in 4:
 						var off := Vector2(Relief.dice(cell.x + 500, cell.y + 500, 40 + n) - 0.5, Relief.dice(cell.x + 500, cell.y + 500, 50 + n) - 0.5) * (PLOT - 14)
 						_add(_middle(cell) + off, "tree", 9.0 + 5.0 * Relief.dice(cell.x + 500, cell.y + 500, 60 + n), tree if n % 3 else Sprites.BUSH)
 	for x in [-1, 1]:
@@ -282,12 +286,6 @@ func _draw_plot(cell: Vector2i, square: bool) -> void:
 		return
 	var inner := Rect2(middle - side / 2, side).grow(-2.5)
 	match _use(cell):
-		0:
-			draw_rect(inner, LAWN)
-			draw_line(inner.position, inner.end, Color("c9b88e"), 3.0)
-			draw_line(Vector2(inner.end.x, inner.position.y), Vector2(inner.position.x, inner.end.y), Color("c9b88e"), 3.0)
-			draw_circle(middle, 8, Color("c9b88e"))
-			draw_circle(middle, 5, Color("4d93ad"))
 		1:
 			draw_rect(inner, ASPHALT.lightened(0.10))
 			for n in 8:
@@ -318,7 +316,7 @@ func _draw_square() -> void:
 	draw_circle(Vector2.ZERO, 5, stone.lightened(0.25))
 
 
-## Trees, lamps and the column on the square, drawn among the buildings.
+## Trees, lamps, parks and the column on the square, drawn among the buildings.
 static func paint(on: CanvasItem, thing: Dictionary) -> void:
 	var at: Vector2 = thing.at
 	var big: float = thing.big
@@ -327,6 +325,8 @@ static func paint(on: CanvasItem, thing: Dictionary) -> void:
 			if Relief.atlas:
 				var tile := Vector2(thing.picture % 8, floori(thing.picture / 8.0)) * Sprites.TILE
 				on.draw_texture_rect_region(Relief.atlas, Rect2(at - Vector2(big * 0.5, big * 0.88), Vector2(big, big)), Rect2(tile, Vector2(Sprites.TILE, Sprites.TILE)))
+		"park":
+			Building.paint(on, "park", 0, at, big)
 		"lamp":
 			on.draw_line(at, at - Vector2(0, big), Color("2b3036"), 0.6, true)
 			on.draw_line(at - Vector2(0, big), at + Vector2(2.2, -big), Color("2b3036"), 0.5, true)

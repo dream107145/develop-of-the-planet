@@ -9,26 +9,32 @@ game itself does not use.
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 from scipy import ndimage
 
 ROOT = Path(__file__).parents[1]
 FROM, TO = ROOT / "design/buildings", ROOT / "client-godot/art/buildings"
+FLAT = 0.56  # as in the client
 WIDE = 256  # pixels from the left to the right corner of the plot
-PICTURES = {  # building: (picture, pixels of soil to cut off below)
-    "housing_district": ("image_3dbe1501.jpg", 32),
-    "farm": ("image_46ee5290.jpg", 32),
-    "education_center": ("image_767c94a3.jpg", 32),
-    "quarry": ("image_a7802556.jpg", 48),
-    "water_plant": ("image_ad9c82b.jpg", 32),
-    "machine_factory": ("image_d93c5064.jpg", 32),
-    "renewable_power": ("image_dafc069b.jpg", 32),
-    "timber_mill": ("image_efc1bab1.jpg", 32),
-    "iron_mine": ("image_f4e7fc20.jpg", 48),
+# building: (picture, pixels of soil to cut off, shape of the plot, or its right corner if one side is longer)
+PICTURES = {
+    "housing_district": ("image_3dbe1501.jpg", 32, "square"),
+    "farm": ("image_46ee5290.jpg", 32, "square"),
+    "education_center": ("image_767c94a3.jpg", 32, "square"),
+    "quarry": ("image_a7802556.jpg", 48, "square"),
+    "water_plant": ("image_ad9c82b.jpg", 32, "square"),
+    "machine_factory": ("image_d93c5064.jpg", 32, "square"),
+    "renewable_power": ("image_dafc069b.jpg", 32, "square"),
+    "timber_mill": ("image_efc1bab1.jpg", 32, "square"),
+    "iron_mine": ("image_f4e7fc20.jpg", 48, "square"),
+    "clinic": ("hospital.jpg", 32, 973),
+    "warehouse": ("warehouse.jpg", 14, "square"),
+    "park": ("park.jpg", 40, "cut corners"),
+    "construction": ("image_3cc7b6a6.jpg", 40, "cut corners"),
 }
 
 
-def cut(name: str, soil: int) -> Image.Image:
+def cut(name: str, soil: int, shape: str | int) -> Image.Image:
     rgb = np.asarray(Image.open(FROM / name).convert("RGB")).astype(float)
     light = rgb.mean(axis=2)
     smooth = ndimage.gaussian_filter(light, 1.2)
@@ -44,12 +50,34 @@ def cut(name: str, soil: int) -> Image.Image:
     # The shadow hides the right edge of the plot, so it is the left one mirrored at the front corner.
     left = int(np.flatnonzero(solid.sum(axis=0) > soil)[0]) + 3
     front = left + int(np.argmax(lowest[left:] > lowest.max() - 3)) + 1
-    right = 2 * front - left
     columns = np.arange(solid.shape[1])
-    slant = np.polyfit(np.arange(left + 30, front - 30), lowest[left + 30 : front - 30], 1)
-    edge = np.polyval(slant, np.where(columns > front, 2 * front - columns, columns)) - soil
+    if shape == "cut corners":
+        flat = np.flatnonzero(lowest > lowest.max() - 5)
+        front = int(flat[0] + flat[-1]) // 2
+        below = ndimage.median_filter(lowest, 9)
+        edge = below[np.clip(np.where(columns > front, 2 * front - columns, columns), left, front)] - soil
+    else:
+        slant = np.polyfit(np.arange(left + 30, front - 30), lowest[left + 30 : front - 30], 1)
+        edge = np.polyval(slant, np.where(columns > front, 2 * front - columns, columns)) - soil
+    right = 2 * front - left
+    if isinstance(shape, int):
+        right = shape
+        slant = np.polyfit(np.arange(front + 30, right - 60), lowest[front + 30 : right - 60], 1)
+        edge = np.where(columns > front, np.polyval(slant, columns) - soil - 8, edge)
     solid &= (rows <= edge) & (columns >= left) & (columns <= right)
-    corner = int(edge[left])
+    corner = int(edge[left] + edge[right]) // 2  # the height of the plot's middle
+    if (
+        rgb[5, 5, 2] - rgb[5, 5, 0] > 5
+    ):  # a bluish background and its shadow also show between things, as below a crane
+        half = (right - left) / 2
+        behind = rows < corner - half * FLAT * (1 - np.abs(columns - left - half) / half) - 4
+        blue = rgb[..., 2] - rgb[..., 0]
+        sky = (light > 214) & (blue > 4) & (blue < 13) | (light > 135) & (blue > 12) & (blue < 42) & (
+            rows > corner - half * 0.34
+        )
+        parts, count = ndimage.label(ndimage.binary_opening(sky & behind & (slope < 40)))
+        big = 1 + np.flatnonzero(ndimage.sum(sky, parts, range(1, count + 1)) > 60)
+        solid &= ~ndimage.binary_dilation(np.isin(parts, big), iterations=2)
     alpha = ndimage.gaussian_filter(ndimage.binary_erosion(solid, iterations=3).astype(float), 1.0)
     # Take the colour of edge pixels from further inside, so that no grey rim stays.
     inside = ndimage.binary_erosion(solid, iterations=6)
@@ -57,14 +85,31 @@ def cut(name: str, soil: int) -> Image.Image:
     rgb = np.where(inside[..., None], rgb, rgb[nearest[0], nearest[1]])
     top, bottom = np.flatnonzero(solid.any(axis=1))[[0, -1]]
     picture = Image.fromarray(np.dstack([rgb, alpha * 255]).round().astype(np.uint8), "RGBA")
-    # Square, with the corners' height always at two thirds: the client relies on this.
-    side = right - left + 1
-    box = (left, corner - side * 2 // 3, right + 1, corner - side * 2 // 3 + side)
+    # Square, with the middle of the plot always at two thirds: the client relies on this.
+    side = 2 * max(front - left, right - front) + 1
+    start = (left + right) // 2 - side // 2
+    box = (start, corner - side * 2 // 3, start + side, corner - side * 2 // 3 + side)
     assert top >= box[1] and bottom <= box[3], (name, top, bottom, box)
-    return picture.crop(box).resize((WIDE, WIDE), Image.LANCZOS)
+    picture = picture.crop(box)
+    if isinstance(shape, int):  # a lawn fills the rest of the square plot
+        ground = Image.new("RGBA", picture.size)
+        middle, half = side * 2 / 3, side * FLAT / 2
+        for grow, colour in ((1.0, (169, 166, 156, 255)), (0.95, (104, 134, 66, 255))):
+            w, h = side / 2 * grow, half * grow
+            ImageDraw.Draw(ground).polygon(
+                [
+                    (side / 2 - w, middle),
+                    (side / 2, middle - h),
+                    (side / 2 + w, middle),
+                    (side / 2, middle + h),
+                ],
+                colour,
+            )
+        picture = Image.alpha_composite(ground, picture)
+    return picture.resize((WIDE, WIDE), Image.LANCZOS)
 
 
 if __name__ == "__main__":
     TO.mkdir(parents=True, exist_ok=True)
-    for building, (name, soil) in PICTURES.items():
-        cut(name, soil).save(TO / f"{building}.png", optimize=True)
+    for building, (name, soil, shape) in PICTURES.items():
+        cut(name, soil, shape).save(TO / f"{building}.png", optimize=True)

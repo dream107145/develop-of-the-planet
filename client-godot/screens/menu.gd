@@ -7,10 +7,11 @@ var _left := UI.column([], 9)
 var _right := UI.column([], 14)
 var _top: Control
 var _globe: Control
+var _asked := 0
 
 
 func _ready() -> void:
-	_globe = add_globe("", 0.56, 0.55, 0.92)
+	_globe = add_globe(app.globes.keys()[0] if app.globes else "", 0.56, 0.55, 0.92)
 	put(Logo.new(), PRESET_TOP_LEFT, 56, 76, 456, 248)
 	put(_left, PRESET_TOP_LEFT, 56, 270, 406, 270)
 	put(_right, PRESET_TOP_RIGHT, -330, 84, -20, 84)
@@ -69,22 +70,31 @@ func fill() -> void:
 	elif _top:
 		_top.queue_free()
 		_top = null
-	if await app.load_planets() != "" or app.planets.is_empty() or not is_inside_tree():
+	_asked += 1
+	var mine := _asked  # the menu is filled again when the player or the server's answer changes
+	if await app.load_planets() != "" or app.planets.is_empty() or not is_inside_tree() or mine != _asked:
 		return
 	var planet: Dictionary = app.planets[0]
-	if await app.load_map(planet.id) != "" or not is_inside_tree():
+	var picture: Texture2D = await app.globe(planet.id)
+	if not is_inside_tree() or mine != _asked:
 		return
-	_globe.set_surface(app.globes[planet.id])
+	_globe.set_surface(picture)
 	var board: Dictionary = await app.api.fetch("planets/%s/rankings" % planet.id)
-	if is_inside_tree():
-		_cards(planet, board.data.divisions if board.ok else [])
+	if not is_inside_tree() or mine != _asked:
+		return
+	var groups: Array = board.data.divisions if board.ok else []
+	_cards(planet, groups, picture)
+	# The land is made ready now, so that the country opens quickly.
+	if await app.load_map(planet.id) == "" and is_inside_tree() and mine == _asked and app.globes[planet.id] != picture:
+		_globe.set_surface(app.globes[planet.id])
+		_cards(planet, groups, app.globes[planet.id])
 
 
-func _cards(planet: Dictionary, groups: Array) -> void:
+func _cards(planet: Dictionary, groups: Array, picture: Texture2D) -> void:
 	UI.clear(_right)
 	var small := Globe.new()
 	small.still = true
-	small.set_surface(app.globes[planet.id])
+	small.set_surface(picture)
 	small.custom_minimum_size = Vector2(64, 64)
 	_right.add_child(UI.panel(UI.column([UI.row([small, UI.label(planet.name, "Heading")], 14), HSeparator.new(), UI.pair("Planet time", planet_age(planet)),
 		UI.pair("Led by players", "%d of %d" % [planet.claimed, planet.slots]), UI.pair("Led by a computer", UI.number(planet.computer)), UI.pair("Free countries", "%d" % planet.free)], 7)))

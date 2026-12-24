@@ -73,6 +73,12 @@ func text() -> String:
 func _menu() -> String:
 	if not await until(func(): return app.globes.size() > 0):
 		return "the menu never showed the planet"
+	await until(func(): return WorkerThreadPool.is_task_completed(app._saving))
+	var drawn: Dictionary = app.globes
+	app.globes = {}
+	app._open_globes()  # as at the next start
+	if app.globes.keys() != drawn.keys() or app.globes.values()[0].get_size() != drawn.values()[0].get_size():
+		return "the planet's picture was not kept for the next start"
 	await shot("01_menu")
 	return "" if await press("Start") and await at("login") else "could not open the sign-in screen"
 

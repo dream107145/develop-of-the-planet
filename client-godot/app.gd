@@ -6,6 +6,7 @@ const World := preload("res://view/world.gd")
 const Relief := preload("res://view/relief.gd")
 const FOOT := 48  # height of the strip at the bottom
 const SETTINGS := "user://settings.cfg"
+const GLOBES := "user://globes_1"  # another number when planets are drawn differently
 const SCREENS := {
 	"menu": preload("res://screens/menu.gd"), "login": preload("res://screens/login.gd"),
 	"settings": preload("res://screens/settings.gd"), "planets": preload("res://screens/planets.gd"),
@@ -20,7 +21,7 @@ var leading := {}  # the country that was open last; it may be the practice coun
 var no_practice := false  # the player skipped the tutorial since the program started
 var planets: Array = []
 var maps := {}  # planet id -> map; a map never changes
-var globes := {}
+var globes := {}  # planet id -> its picture, kept on disk for the next start
 var reduced_motion := false
 var text_size := 1.0
 var seen := {}  # country id -> the number of the last message that was read
@@ -38,6 +39,8 @@ var _notice_box: PanelContainer
 var _ping_wait := 0.0
 var _notice_left := 0.0
 var _online := false
+var _loading := {}  # planets being loaded now
+var _saving := -1  # the task that writes a globe picture
 
 
 func _ready() -> void:
@@ -91,6 +94,7 @@ func _ready() -> void:
 	if persist:
 		load_settings()
 		api.load_session()
+	_open_globes()
 	go("menu")
 	await load_player()
 
@@ -211,20 +215,70 @@ func load_planets() -> String:
 	return reply.message
 
 
-## Fetch a planet's map once, and draw its globe picture.
-func load_map(planet: String) -> String:
+## Pictures of planets seen before, so that the main menu can show one at once.
+func _open_globes() -> void:
+	for file in DirAccess.get_files_at(GLOBES) if DirAccess.dir_exists_absolute(GLOBES) else PackedStringArray():
+		var picture := Image.new()
+		if file.ends_with(".webp") and picture.load(GLOBES + "/" + file) == OK:
+			picture.generate_mipmaps()
+			globes[file.get_basename()] = ImageTexture.create_from_image(picture)
+
+
+func _keep_globe(planet: String) -> void:
+	if globes[planet] == null:
+		return
+	DirAccess.make_dir_recursive_absolute(GLOBES)
+	for old in DirAccess.get_files_at(GLOBES):
+		if not planets.any(func(p): return p.id == old.get_basename()):  # that planet is gone
+			DirAccess.remove_absolute(GLOBES + "/" + old)
+	var picture: Image = globes[planet].get_image()
+	var file := "%s/%s.webp" % [GLOBES, planet.validate_filename()]
+	if _saving >= 0:
+		WorkerThreadPool.wait_for_task_completion(_saving)
+	_saving = WorkerThreadPool.add_task(func(): picture.save_webp(file, true, 0.9))
+
+
+func _fetch_map(planet: String) -> String:
 	if not maps.has(planet):
 		var reply: Dictionary = await api.fetch("planets/%s/map" % planet)
 		if not reply.ok:
 			return reply.message
 		maps[planet] = reply.data
+	return ""
+
+
+## The picture of a planet for its globe: the finished one, or a simple one until `load_map` has drawn it.
+func globe(planet: String) -> Texture2D:
+	if globes.has(planet):
+		return globes[planet]
+	return World.sketch(maps[planet]) if await _fetch_map(planet) == "" else null
+
+
+## Fetch a planet's map and draw its land, both only once.
+func load_map(planet: String) -> String:
+	while _loading.has(planet):  # another screen has asked for it already
+		await get_tree().process_frame
+	_loading[planet] = true
+	var problem := await _load_map(planet)
+	_loading.erase(planet)
+	return problem
+
+
+func _load_map(planet: String) -> String:
+	var problem := await _fetch_map(planet)
+	if problem:
+		return problem
 	if not globes.has(planet):
 		globes[planet] = await World.bake(maps[planet], self)
+		if planets.any(func(p): return p.id == planet):  # not a practice planet, which lives shortly
+			_keep_globe(planet)
 	await Relief.prepare(maps[planet], self)  # it may have made room for another planet
 	return ""
 
 
 func _exit_tree() -> void:
+	if _saving >= 0:
+		WorkerThreadPool.wait_for_task_completion(_saving)
 	Relief.forget()
 
 

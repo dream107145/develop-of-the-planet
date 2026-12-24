@@ -302,6 +302,18 @@ func _process(_delta: float) -> void:
 		_grass[square] = _grow(relief.small_plants(square, CLOSE), _grass_look, true)
 
 
+## A simple picture of a planet in no time, from the server's map alone.
+static func sketch(map: Dictionary) -> ImageTexture:
+	var colors := {"~": Color("0b2140"), "-": Color("14466a"), "f": Color("2a5227"), "d": Color("c79a5b"), "s": Color("dfe6ec"), "m": Color("77685a")}
+	var picture := Image.create(int(map.columns), int(map.rows), false, Image.FORMAT_RGB8)
+	for y in int(map.rows):
+		for x in int(map.columns):
+			picture.set_pixel(x, y, colors.get(map.terrain[y * int(map.columns) + x], Color("5d7a38")))
+	picture.resize(1024, 512, Image.INTERPOLATE_CUBIC)
+	picture.generate_mipmaps()
+	return ImageTexture.create_from_image(picture)
+
+
 ## One picture of the whole planet, for the globe and the small map.
 static func bake(map: Dictionary, host: Node) -> ImageTexture:
 	await Relief.prepare(map, host)
