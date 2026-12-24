@@ -195,9 +195,9 @@ func _crossing(from: Vector2, along: Vector2) -> Array:
 	var wet := range(16, int(BLOCK) - 14, 5).filter(func(n): return _wet(from + along * n))
 	if wet.size() < 3:
 		return []
-	var middle: float = (wet[0] + wet[-1]) / 2.0
-	var half: float = maxf(28, (wet[-1] - wet[0]) / 2.0 + 3)
-	return [maxf(STREET / 2, middle - half), minf(BLOCK - STREET / 2, middle + half)]
+	var long: float = Roads.ARCH * STREET * Roads.arches(wet[-1] - wet[0] + 12, STREET)
+	var start := clampf((wet[0] + wet[-1] - long) / 2.0, STREET / 2 + 5.5, BLOCK - STREET / 2 - 5.5 - long)
+	return [start, start + long]
 
 
 func _draw_street(s: Vector3i) -> void:

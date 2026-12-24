@@ -1,6 +1,6 @@
-"""Models and renders the buildings that have no picture in design/buildings, in the same style as those.
+"""Models and renders the bridges and the buildings without a picture in design/buildings, in the same style.
 
-    python scripts/draw_buildings.py [building ...] [--large FOLDER]
+    python scripts/draw_buildings.py [building ... or bridge] [--large FOLDER]
 
 Needs the packages bpy (Blender as a library) and Pillow, which the game itself does not use. Same view as in
 the client: the plot is 10 by 10 units, x runs to the lower right, y to the upper right, z up. "L" is the wall
@@ -54,6 +54,8 @@ LOOKS = {
     "hot": ("#f0661c", 0.5, 0, 0.2, 1.1),
     "glow": ("#4fc4d6", 0.5, 0, 0, 0.8),
     "blue": ("#3f6f9e", 0.5, 0, 0.3, 0),
+    "deep": ("#1c2a33", 1.0, 0, 0.2, 0),
+    "lamp": ("#ffe2a0", 0.5, 0, 0, 1.0),
     "green": ("#4f9a5b", 0.6, 0, 0.3, 0),
 }
 
@@ -952,6 +954,111 @@ def consumer_workshop():
 BUILDINGS = {f.__name__: f for f in (fuel_works, steel_mill, cement_mill, medicine_lab, consumer_workshop)}
 
 
+# --- bridges
+
+BAY, HALF = (
+    3.0,
+    1.4,
+)  # one arch along the road, and half the road; 1 unit is 5.7 units of the client's plan
+ARCHES = (2, 3, 4, 5, 6, 8)
+SHARP = 30  # pixels of a unit
+
+
+def bridge(arches: int, way: str) -> None:
+    """A stone bridge round the origin. Its road is left open, so that the road below shows through.
+
+    `way` is the direction of the road, x or y. Points are (along the road, toward the viewer, height).
+    """
+    long, deep = arches * BAY, -1.15
+
+    def at(a, c, z):
+        return (a - long / 2, -c, z) if way == "x" else (c, a - long / 2, z)
+
+    def part(a0, c0, a1, c1, low, high, material, edge=0.02):
+        (x0, y0, _), (x1, y1, _) = at(a0, c0, 0), at(a1, c1, 0)
+        return box(min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1), low, high, material, edge)
+
+    def slab(shape, c0, c1, material):
+        shape = [(a - long / 2, z) for a, z in shape]
+        ends = sorted((-c0, -c1)) if way == "x" else (c0, c1)
+        return profile(shape, *ends, material, "y" if way == "x" else "x", 0)
+
+    # the side with its arches, and walls that run out into the banks
+    under, arch = [(0, -0.1), (0.75, deep)], []
+    for k in range(arches):
+        a = k * BAY + (0.95 if k == 0 else 0.34)
+        b = (k + 1) * BAY - (0.95 if k == arches - 1 else 0.34)
+        curve = [
+            ((a + b) / 2 - (b - a) / 2 * math.cos(t), deep + 0.82 * math.sin(t))
+            for t in (math.pi * j / 20 for j in range(21))
+        ]
+        arch.append(curve)
+        under += [(a, deep), *curve[1:-1], (b, deep)]
+    under += [(long - 0.75, deep), (long, -0.1)]
+    slab([(0, 0.02), *under, (long, 0.02)], HALF + 0.02, HALF + 0.34, "concrete")
+    slab([(0.6, 0), (1.0, deep), (long - 1.0, deep), (long - 0.6, 0)], HALF - 0.3, HALF - 0.1, "deep")
+    for curve in arch:  # a rim of cut stones round every arch
+        for one, two in zip(curve, curve[1:], strict=False):
+            pipe([at(one[0], HALF + 0.35, one[1]), at(two[0], HALF + 0.35, two[1])], 0.055, "curb")
+    slab([(0, -0.02), (0, -0.13), (long, -0.13), (long, -0.02)], HALF + 0.3, HALF + 0.42, "curb")
+    for c in (HALF, -HALF - 0.3):  # railings on both sides
+        part(0, c, long, c + 0.3, 0, 0.3, "concrete")
+        part(-0.02, c - 0.03, long + 0.02, c + 0.33, 0.3, 0.37, "curb")
+        for h in (0.5, 0.62):
+            pipe([at(0.1, c + 0.15, h), at(long - 0.1, c + 0.15, h)], 0.026, "orange")
+        for k in range(arches * 4 + 1):
+            a = 0.1 + (long - 0.2) * k / (arches * 4)
+            pipe([at(a, c + 0.15, 0.3), at(a, c + 0.15, 0.63)], 0.024, "frame")
+        for a in (0.0, long):  # heavy ends
+            part(a - 0.2, c - 0.08, a + 0.2, c + 0.38, -0.1, 0.72, "concrete", 0.04)
+            part(a - 0.25, c - 0.13, a + 0.25, c + 0.43, 0.72, 0.8, "curb", 0.02)
+            part(a - 0.205, c - 0.085, a + 0.205, c + 0.385, 0.5, 0.58, "orange", 0)
+    for k in range(arches):
+        a = (k + 0.5) * BAY
+        part(a - 0.4, HALF + 0.3, a + 0.4, HALF + 0.325, 0.12, 0.18, "glow", 0)
+    for k in range(1, arches):  # piers with a pointed foot that parts the water
+        a, c = k * BAY, HALF + 0.3
+        for wide, reach, low, high, material in (
+            (0.36, 0.5, deep - 0.12, deep + 0.12, "concrete"),
+            (0.26, 0.36, deep + 0.12, -0.42, "concrete"),
+            (0.32, 0.42, -0.42, -0.3, "curb"),
+        ):
+            foot = [(a - wide, c), (a - wide, c + reach * 0.4), (a, c + reach)]
+            foot += [(a + wide, c + reach * 0.4), (a + wide, c)]
+            solid([at(*q, 0)[:2] for q in foot], low, high, material)
+        for side in (HALF - 0.02, -HALF - 0.32):
+            part(a - 0.17, side, a + 0.17, side + 0.36, 0, 0.5, "concrete", 0.03)
+            part(a - 0.21, side - 0.03, a + 0.21, side + 0.39, 0.5, 0.57, "curb")
+        if arches < 4 or k % 2 == 1:
+            side = -HALF - 0.15
+            top = [at(a, side, 0.5), at(a, side, 1.95), at(a, side + 0.55, 2.02)]
+            pipe(top, 0.035, "frame", 0.12)
+            part(a - 0.07, side + 0.4, a + 0.07, side + 0.66, 1.97, 2.03, "lamp", 0)
+    # the road itself: a hole in the picture
+    part(-1, -HALF, long + 1, HALF, -0.02, 0, "asphalt", 0).is_holdout = True
+
+
+def size_of(arches: int) -> tuple[int, int]:
+    """Pixels of one picture, as in the client's roads.gd. The middle of the bridge is in its middle."""
+    return 64 * arches + 102, 36 * arches + 150
+
+
+def draw_bridges() -> Image.Image:
+    """One picture: a row for each length, with the roads to the lower right and to the upper right."""
+    sizes = [size_of(n) for n in ARCHES]
+    sheet = Image.new("RGBA", (2 * max(w for w, _ in sizes), sum(h for _, h in sizes)))
+    top = 0
+    for arches, (wide, high) in zip(ARCHES, sizes, strict=True):
+        for n, way in enumerate("xy"):
+            scene = studio()
+            scene.render.resolution_x, scene.render.resolution_y = 3 * wide, 3 * high
+            scene.camera.data.ortho_scale, scene.camera.data.shift_y = wide / SHARP, 0
+            bridge(arches, way)
+            sheet.paste(shoot(scene).resize((wide, high), Image.LANCZOS), (n * wide, top))
+        top += high
+    return sheet
+
+
 # --- taking the picture
 
 
@@ -1010,9 +1117,7 @@ def studio():
     return scene
 
 
-def draw(name: str) -> Image.Image:
-    scene = studio()
-    BUILDINGS[name]()
+def shoot(scene) -> Image.Image:
     with tempfile.TemporaryDirectory() as folder:
         scene.render.filepath = str(Path(folder, "picture.png"))
         bpy.ops.render.render(write_still=True)
@@ -1020,16 +1125,22 @@ def draw(name: str) -> Image.Image:
     return ImageEnhance.Color(picture).enhance(0.84)  # as muted as the painted pictures
 
 
+def draw(name: str) -> Image.Image:
+    scene = studio()
+    BUILDINGS[name]()
+    return shoot(scene)
+
+
 if __name__ == "__main__":
     args = argparse.ArgumentParser(description=__doc__)
-    args.add_argument("names", nargs="*", default=list(BUILDINGS))
+    args.add_argument("names", nargs="*", default=[*BUILDINGS, "bridge"])
     args.add_argument("--large", type=Path, help="keep the large pictures here and do not touch the game")
     opt = args.parse_args()
-    for building in opt.names:
-        picture = draw(building)
-        if opt.large:
-            picture.save(opt.large / f"{building}.png")
-        else:
-            small = picture.resize((WIDE, WIDE), Image.LANCZOS)
-            small.filter(ImageFilter.UnsharpMask(0.8, 40, 0)).save(TO / f"{building}.png", optimize=True)
-        print("drawn", building, flush=True)
+    for name in opt.names:
+        picture = draw_bridges() if name == "bridge" else draw(name)
+        if not opt.large and name != "bridge":
+            picture = picture.resize((WIDE, WIDE), Image.LANCZOS)
+        if not opt.large:
+            picture = picture.filter(ImageFilter.UnsharpMask(0.8, 40, 0))
+        picture.save((opt.large or TO) / f"{name}.png", optimize=True)
+        print("drawn", name, flush=True)

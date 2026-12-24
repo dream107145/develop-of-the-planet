@@ -139,73 +139,7 @@ def cut(name: str, soil: int, shape: str | int | tuple) -> Image.Image:
     return picture.resize((wide, wide), Image.LANCZOS)
 
 
-def bridge() -> Image.Image:
-    """The bridge bends in its picture. Every column is moved and stretched until it is straight."""
-    rgb = np.asarray(Image.open(FROM / "image_b5ae6970.jpg").convert("RGB")).astype(float)
-    light = rgb.mean(axis=2)
-    # The upper edge of both railings, from left to right, as seen in the picture
-    far = [
-        (183, 147),
-        (250, 172),
-        (330, 206),
-        (510, 278),
-        (620, 342),
-        (720, 408),
-        (850, 545),
-        (900, 600),
-        (965, 745),
-    ]
-    near = [(57, 222), (130, 243), (200, 282), (390, 362), (560, 466), (680, 598), (740, 720), (772, 805)]
-    columns = np.arange(1024)
-    upper = np.interp(columns, *zip(*far, strict=True))
-    lower = np.interp(columns, *zip(*near, strict=True))
-    first, last = 222, 655  # the part between the heavy ends
-    out = np.zeros((1400, last - first, 4))
-    # The background and the shadow on it are bluish, the bridge is not
-    blue = rgb[..., 2] - rgb[..., 0]
-    empty = (blue > 0) & (np.ptp(rgb, axis=2) < 50) & (light > 125)
-    below = (
-        np.arange(1024)[:, None] > lower + 40
-    )  # there the light and the shadow on the background are stronger
-    empty |= below & ((light > 200) | (blue > 8) & (light > 95))
-    parts, _ = ndimage.label(ndimage.binary_opening(empty, iterations=1))
-    outside = ndimage.binary_propagation(parts == parts[5, 5], mask=empty)
-    edge = ndimage.binary_dilation(outside, iterations=2)
-    solid = ndimage.binary_opening(~edge, iterations=2)
-    parts, count = ndimage.label(solid)
-    solid = parts == 1 + np.argmax(ndimage.sum(solid, parts, range(1, count + 1)))
-    solid = ndimage.binary_propagation(solid, mask=~outside, structure=np.ones((3, 3)))
-    cover = ndimage.gaussian_filter(solid.astype(float), 0.7)
-    for n, x in enumerate(columns[first:last]):
-        target = 200 + n * FLAT * BRIDGE_LONG / (last - first)
-        middle = np.arange(1400)
-        a, b = upper[x], lower[x]
-        height = BRIDGE_WIDE * FLAT * 2
-        source = np.where(
-            middle < target,
-            a + middle - target,
-            np.where(
-                middle < target + height,
-                a + (middle - target) * (b - a) / height,
-                b + middle - target - height,
-            ),
-        )
-        good = (source >= 0) & (source < 1023)
-        s = np.clip(source, 0, 1022)
-        low, part = s.astype(int), (s % 1)[:, None]
-        out[:, n, :3] = rgb[low, x] * (1 - part) + rgb[low + 1, x] * part
-        out[:, n, 3] = 255 * good * cover[low, x]
-        deck = (middle > target + 4) & (middle < target + height + 26)
-        out[deck, n, 3] = 255
-    picture = Image.fromarray(out.round().astype(np.uint8), "RGBA").resize((BRIDGE_LONG, 1400), Image.LANCZOS)
-    return picture.crop(picture.getbbox())
-
-
-BRIDGE_LONG, BRIDGE_WIDE = 560, 118  # pixels from left to right along the bridge, and across it
-
-
 if __name__ == "__main__":
     TO.mkdir(parents=True, exist_ok=True)
     for building, (name, soil, shape) in PICTURES.items():
         cut(name, soil, shape).save(TO / f"{building}.png", optimize=True)
-    bridge().save(TO / "bridge.png", optimize=True)

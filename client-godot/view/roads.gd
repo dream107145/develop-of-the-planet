@@ -5,6 +5,8 @@ extends Node2D
 const World := preload("res://view/world.gd")
 const Building := preload("res://view/building.gd")
 const BRIDGE := preload("res://art/buildings/bridge.png")
+const ARCHES := [2, 3, 4, 5, 6, 8]  # rows of that picture, made by scripts/draw_buildings.py
+const ARCH := 17.1 / 16  # length of an arch on the plan, for each unit of the road's width
 const STEP := 65.0  # half a block of a town, so that roads and streets meet
 const WIDE := 10.5  # across, on the plan
 const ASPHALT := Color("4b4f54")
@@ -219,19 +221,37 @@ func _draw() -> void:
 		paint_bridge(self, relief.raised(_plan * b[0]), relief.raised(_plan * b[1]), WIDE)
 
 
-## The picture shows a bridge from its upper left to its lower right end. It is mirrored for the other direction,
-## and repeated if the bridge is long. `wide` is the width of the road on the plan.
+## How many arches a bridge needs to be at least this long.
+static func arches(long: float, wide: float) -> int:
+	for n in ARCHES:
+		if n * ARCH * wide >= long:
+			return n
+	return ARCHES[-1]
+
+
+## The picture has a row for each length, first for roads to the lower right, then to the upper right. The road itself
+## is left open. A bridge is never stretched: it reaches a little further than asked, and very long ones are repeated.
+## `wide` is the width of the road on the plan.
 static func paint_bridge(on: CanvasItem, from: Vector2, to: Vector2, wide: float) -> void:
-	if from.y > to.y:
+	if from.x > to.x:
 		var other := from
 		from = to
 		to = other
-	var tall := (wide + 1.6) * Building.FLAT / 132.0  # map units for a pixel of height: the road is 132 pixels wide there
-	var pieces := maxi(1, roundi(absf(to.x - from.x) / (tall * 560 * 0.85)))
+	var long := (to.x - from.x) * 2  # on the plan
+	var pieces := maxi(1, ceili(long / (ARCHES[-1] * ARCH * wide) - 0.05))
+	var count := arches(long / pieces - 0.5, wide)
+	var top := 0
+	for n in ARCHES:
+		if n == count:
+			break
+		top += _size(n).y
+	var size := _size(count)
+	var part := Rect2(Vector2(size.x if to.y < from.y else 0, top), size)
+	var share := 5.7 * sqrt(0.5) / 30 * wide / 16  # map units for a pixel
 	for n in pieces:
-		var a := from.lerp(to, n / float(pieces))
-		var b := from.lerp(to, (n + 1) / float(pieces))
-		var along := Vector2((b.x - a.x) / 560, ((b.y - a.y) - 313.6 * tall) / 560)
-		on.draw_set_transform_matrix(Transform2D(along, Vector2(0, tall), a - Vector2(0, 166 * tall)))
-		on.draw_texture(BRIDGE, Vector2.ZERO)
-	on.draw_set_transform_matrix(Transform2D())
+		var middle := from.lerp(to, (n + 0.5) / pieces)
+		on.draw_texture_rect_region(BRIDGE, Rect2(middle - Vector2(size) * share / 2, Vector2(size) * share), part)
+
+
+static func _size(count: int) -> Vector2i:
+	return Vector2i(64 * count + 102, 36 * count + 150)
