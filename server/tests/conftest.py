@@ -161,11 +161,11 @@ def make_planet(api, make_planet_on):
 def make_planet_on():
     from app.services.planets import create_planet
 
-    def make(api, slots=3, seed=1, **more):
+    def make(api, slots=3, seed=1, name="Nova Terra", **more):
         async def go():
             conn = await asyncpg.connect(api.database_url)
             try:
-                return str(await create_planet(conn, "Nova Terra", seed, slots, **more))
+                return str(await create_planet(conn, name, seed, slots, **more))
             finally:
                 await conn.close()
 

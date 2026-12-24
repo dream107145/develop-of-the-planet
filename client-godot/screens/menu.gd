@@ -49,6 +49,8 @@ func fill() -> void:
 	else:
 		first = _item("user", "Sign in or register", app.go.bind("login"), "Primary")
 	first.name = "Start"
+	for n in range(1, app.countries.size()):  # on other planets
+		_item("play", "Continue: " + app.countries[n].name, app.go.bind("overview", {"country": app.countries[n]})).name = "Start%d" % (n + 1)
 	if app.countries or not app.api.token:
 		_item("globe", "Look at the planet", app.go.bind("planets"))
 	if app.player and app.player.decisions and not app.player.suspended:

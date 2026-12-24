@@ -45,8 +45,8 @@ func _ready() -> void:
 	var back: Button
 	if app.leading and app.leading.planet_id == planet.id:
 		back = UI.button("Your country", app.go.bind("overview", {"country": app.leading}))
-	elif app.countries:
-		back = UI.button("Your country", app.resume)
+	elif _own():
+		back = UI.button("Your country", app.go.bind("overview", {"country": _own()}))
 	else:
 		back = UI.button("Back to planets", app.go.bind("planets"))
 	back.name = "Back"
@@ -85,9 +85,16 @@ func _ready() -> void:
 		choose(args.slot)
 
 
+## The player's country on this planet, or nothing. Each planet allows one.
+func _own() -> Dictionary:
+	for own in app.countries:
+		if own.planet_id == planet.id:
+			return own
+	return {}
+
+
 func _exit_tree() -> void:
-	if _plots.get_parent() == null:  # the player has no country here
-		_plots.queue_free()
+	drop([_plots, _panel, _actions, _compare, _count])
 
 
 func _show_side(button: Button, on: bool) -> void:
@@ -159,7 +166,7 @@ func _fill_planet() -> void:
 	_panel.add_child(UI.row([sample, UI.label("Led by a player (colored land and flag)", "", true)]))
 	_panel.add_child(UI.label("“Computer” below the name: no person leads this country.", "Muted", true))
 	_panel.add_child(UI.label("No flag means the country is free.", "Muted", true))
-	if app.countries:
+	if _own():
 		return
 	_panel.add_child(HSeparator.new())
 	_panel.add_child(UI.label("THREE FREE COUNTRIES TO COMPARE", "Section"))
@@ -233,7 +240,7 @@ func _fill_country(c: Dictionary) -> void:
 		for kind in package.buildings:
 			count += int(package.buildings[kind])
 		_panel.add_child(UI.pair("Buildings", str(count)))
-		if app.countries:
+		if _own():
 			_actions.add_child(UI.label("You already lead a country on this planet.", "Muted", true))
 		else:
 			var claim := UI.button("Choose this country" if app.api.token else "Sign in to choose this country", func():

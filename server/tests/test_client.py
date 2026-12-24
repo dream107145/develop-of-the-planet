@@ -134,7 +134,7 @@ def play(api, tmp_path, pictures, answer, steps=None, **settings):
 
 
 @pytest.mark.skipif(not os.environ.get("GODOT"), reason="set GODOT to the Godot program to run this")
-def test_first_visit_from_sign_up_to_a_running_country(api, make_players, tmp_path):
+def test_first_visit_from_sign_up_to_a_running_country(api, make_planet, make_players, tmp_path):
     async def planet():
         conn = await asyncpg.connect(api.database_url)
         try:
@@ -199,6 +199,8 @@ def test_first_visit_from_sign_up_to_a_running_country(api, make_players, tmp_pa
                     "contract-1",
                 )
             )
+        elif what == "second_planet":
+            make_planet(int(detail), seed=2, name="Terra Magna")
         elif what == "surplus":  # something for the autopilot to sell
             asyncio.run(surplus(api.database_url, world))
         elif what == "disaster":

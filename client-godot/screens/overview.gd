@@ -113,6 +113,10 @@ func _ready() -> void:
 		open(args.section)
 
 
+func _exit_tree() -> void:
+	drop([panel, footer, plots, _top, _menu, _head, _tabs, _nav])
+
+
 func _arrange() -> void:
 	_wide = section.width()
 	var wide: int = mini(_wide, int(size.x) - NAV - 24)

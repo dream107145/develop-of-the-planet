@@ -129,9 +129,10 @@ func _submit() -> void:
 	var problem: String = reply.message
 	if reply.ok or reply.code == "DUPLICATE_CHARTER":  # an earlier try may have worked although its answer was lost
 		problem = await app.load_player()
-		if problem == "" and app.countries:
-			app.resume()
-			return
+		for own in app.countries:
+			if problem == "" and own.planet_id == args.planet.id:
+				app.go("overview", {"country": own})
+				return
 	if not is_inside_tree():
 		return
 	_back.disabled = false

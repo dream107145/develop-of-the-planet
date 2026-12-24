@@ -17,7 +17,7 @@ func _ready() -> void:
 	add_child(app)
 	var only: Array = Array(given[2].split(",")) if given.size() > 2 else []  # while developing
 	var steps := FileAccess.open(out + "/steps.txt", FileAccess.WRITE)
-	for step in [_menu, _register, _practice, _planets, _look, _beaten, _found, _dashboard, _build, _upgrade, _economy, _trade, _contracts, _people, _restart, _live, _goals, _rankings, _policies, _autopilot, _town, _crisis, _large_text, _come_back, _closed]:
+	for step in [_menu, _register, _practice, _planets, _look, _beaten, _found, _dashboard, _build, _upgrade, _economy, _trade, _contracts, _people, _restart, _live, _goals, _rankings, _policies, _autopilot, _town, _crisis, _large_text, _second_planet, _come_back, _closed]:
 		if not only and step == _closed:
 			continue  # needs a server that only takes people with an invitation
 		if only and step.get_method().trim_prefix("_") not in only:
@@ -753,6 +753,37 @@ func _crisis() -> String:
 		if app.screen.data.needs_percent[need] < 99:
 			return "people still lack " + need
 	return "the country is still in trouble" if "URGENT" in text() else ""
+
+
+## A player may lead one country on each planet.
+func _second_planet() -> String:
+	await ask("second_planet", "12")
+	app.go("planets")
+	await until(func(): return find("Enter") != null)
+	for b in app.screen.find_children("*", "Button", true, false):
+		if b.text.to_lower() == "terra magna":
+			b.pressed.emit()
+	await until(func(): return find("Enter") != null and "Terra Magna".to_lower() in find("Enter").text.to_lower())
+	if not await press("Enter") or not await at("map"):
+		return "could not enter the second planet"
+	await until(func(): return not app.screen.charters.is_empty())
+	app.screen.choose(int(app.screen.charters.filter(func(c): return not c.claimed)[0].slot))
+	if not await press("Claim") or not await at("create"):
+		return "a player with a country cannot choose one on another planet"
+	app.screen._name.text = "Southhaven"
+	app.screen._capital.text = "Port South"
+	app.screen._changed()
+	await press("Go")
+	await press("Go")
+	if not await at("overview") or app.screen.country.name != "Southhaven":
+		return "the second country does not open"
+	await until(func(): return "Southhaven" in text() or app.screen._map != null)
+	app.go("menu")
+	if not await until(func(): return find("Start2") != null):
+		return "the menu does not offer the second country"
+	await shot("52_two_countries")
+	await press("Start2")
+	return "" if await at("overview") and app.screen.country.name == "Southhaven" else "the menu opens the wrong country"
 
 
 func _come_back() -> String:

@@ -23,6 +23,13 @@ func put(c: Control, preset: LayoutPreset, left := 0.0, top := 0.0, right := 0.0
 	return c
 
 
+## Free what never came on the screen, because the player left while it was loading.
+static func drop(parts: Array) -> void:
+	for part in parts:
+		if part.get_parent() == null:
+			part.queue_free()
+
+
 func add_globe(planet: String, x: float, y: float, share: float) -> Control:
 	var globe := Globe.new()
 	globe.still = app.reduced_motion
