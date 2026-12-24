@@ -12,6 +12,7 @@ var tools := UI.row([], 6)  # what the screen adds on the right
 var country := UI.button("", func(): pass, "Country")
 var _line := UI.row([], 22)
 var _flag := UI.row([])
+var when: Control
 var _numbers := UI.row([], 26)
 
 
@@ -23,8 +24,7 @@ func _init() -> void:
 	country.add_theme_constant_override("icon_max_width", 14)
 	country.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	country.custom_minimum_size.x = 170
-	var when := UI.row([Icons.icon("clock", UI.CREAM, 22), clock, next], 10)
-	when.tooltip_text = "Planet time. One hour here takes one real hour. The numbers change once an hour."
+	when = UI.row([Icons.icon("clock", UI.CREAM, 22), clock, next], 10)
 	for c in [UI.row([_flag, country], 12), _numbers, UI.grow(Control.new()), VSeparator.new(), when, time, tools]:
 		_line.add_child(c)
 	add_child(_line)

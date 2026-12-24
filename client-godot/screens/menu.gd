@@ -53,7 +53,7 @@ func fill() -> void:
 		_item("rankings", "Rankings", app.go.bind("overview", {"country": app.countries[0], "section": "rankings"})).name = "Rankings"
 	_item("gear", "Settings", app.go.bind("settings"))
 	_item("question", "About", func():
-		app.say("Develop of the Planet: lead a country on a planet that runs in real time, together with other players. This is an early version, still being built."))
+		app.say("Develop of the Planet: lead a country on a planet whose time never stops, together with other players. This is an early version, still being built."))
 	if app.api.token:
 		_item("key", "Sign out", app.sign_out)
 	_item("exit", "Exit", func(): get_tree().quit())

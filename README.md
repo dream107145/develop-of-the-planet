@@ -53,7 +53,7 @@ python scripts/play.py
 
 It first brings the database and existing planets up to date. A planet with fewer than eight active countries also gets computer-run ones, so that there is somebody to trade with. The game opens in its own window, not in a browser. The server at http://127.0.0.1:8765 only answers while this command runs.
 
-The planet runs in real time while the clock runs. After a break, the clock catches up on every missed hour.
+This planet makes 60 hours in a real hour, and it waits while the game is closed. `python scripts/play.py --speed 1` gives real time. On a server that runs the clock by itself, the clock catches up on every missed hour after a break; `python -m app.admin set-speed` changes the speed of its planets.
 
 ### Unusual trades
 

@@ -69,5 +69,11 @@ static func quality_word(percent: float) -> String:
 	return "High" if percent >= 105 else "Average" if percent >= 95 else "Low"
 
 
+## What one planet hour takes in real time.
+static func hour_takes(planet: Dictionary) -> String:
+	var seconds := roundi(3600.0 / planet.get("speed", 1))
+	return "one real hour" if seconds == 3600 else "one real minute" if seconds == 60 else "%d real minutes" % roundi(seconds / 60.0) if seconds >= 90 else "%d real seconds" % seconds
+
+
 static func planet_age(planet: Dictionary) -> String:
 	return "Day %d" % (int(planet.minute) / 1440 + 1)

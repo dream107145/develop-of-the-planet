@@ -1,7 +1,7 @@
 """What a player sees of their own country. Every number comes from the saved simulation."""
 
 import json
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from types import SimpleNamespace
 from uuid import UUID
 
@@ -10,6 +10,7 @@ from app.domain import economy
 from app.domain.errors import RuleError
 from app.domain.rules import DAY, HOUR, LOT, PPM, Rules
 from app.repositories.planets import country_id
+from app.services.planet_time import moment_of
 
 ESSENTIALS = ("water", "food", "shelter", "power")
 SERVICES = ("health", "education", "employment", "environment")
@@ -33,7 +34,7 @@ async def dashboard(conn, user_id: UUID, charter_id: UUID) -> dict:
 
 async def _dashboard(conn, user_id: UUID, charter_id: UUID) -> dict:
     land = await conn.fetchrow(
-        """SELECT c.*, p.name AS planet, p.minute, p.version, p.started_at, p.practice_user,
+        """SELECT c.*, p.name AS planet, p.minute, p.version, p.started_at, p.speed, p.practice_user,
                   r.config::text AS config
            FROM charters c JOIN planets p ON p.id = c.planet_id JOIN rule_sets r ON r.hash = p.rules_hash
            WHERE c.id = $1""",
@@ -82,7 +83,7 @@ async def _dashboard(conn, user_id: UUID, charter_id: UUID) -> dict:
         upgrading={b["type"]: b["upgrading"] for b in buildings if b["upgrading"]},
     )
     food_days = goods.get("food", 0) / c["population"]  # one lot feeds 1,000 people for a day
-    hour_end = land["started_at"] + timedelta(minutes=land["minute"] + HOUR)
+    hour_end = moment_of(land, land["minute"] + HOUR)
     now = datetime.now(UTC)
     return {
         "planet": {
@@ -91,9 +92,10 @@ async def _dashboard(conn, user_id: UUID, charter_id: UUID) -> dict:
             "version": land["version"],
             "day": land["minute"] // DAY + 1,
             "hour": land["minute"] % DAY // HOUR,
-            "as_of": land["started_at"] + timedelta(minutes=land["minute"]),
+            "as_of": moment_of(land, land["minute"]),
             "next_update": hour_end,
             "server_time": now,
+            "speed": land["speed"],
             "practice": land["practice_user"] is not None,
             "behind_minutes": max(0, int((now - hour_end).total_seconds() // 60)),
         },

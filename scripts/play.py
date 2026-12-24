@@ -1,9 +1,11 @@
-"""Starts the server, the real-time clock and the game window: python scripts/play.py
+"""Starts the server, the planet clock and the game window: python scripts/play.py
 
 Closing the window stops all three. Add --server-only to run without the window (stop with Ctrl+C).
+The planet makes 60 hours in a real hour and waits while this program is closed. --speed 1 gives real time.
 Set GODOT if Godot is not found automatically.
 """
 
+import argparse
 import os
 import shutil
 import subprocess
@@ -34,7 +36,11 @@ def answers() -> bool:
 
 
 def main() -> int:
-    window = "--server-only" not in sys.argv
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--server-only", action="store_true")
+    parser.add_argument("--speed", type=int, default=60, choices=range(1, 241), metavar="1..240")
+    args = parser.parse_args()
+    window = not args.server_only
     godot = find_godot()
     if window and not godot:
         print("Godot was not found. Install Godot 4 or set GODOT to its program file.")
@@ -45,8 +51,9 @@ def main() -> int:
     env = os.environ | {"PYTHONPATH": str(ROOT / "server")}
     python = [sys.executable, "-m"]
     server = [*python, "uvicorn", "--factory", "app.api.main:create_app", "--port", str(PORT)]
-    # These do nothing if all is up to date.
-    for step in (["app.migrate"], ["app.admin", "update-rules"], ["app.admin", "add-computers"]):
+    # The first three do nothing if all is up to date.
+    speed = ["app.admin", "set-speed", str(args.speed)]  # also skips the time since the last visit
+    for step in (["app.migrate"], ["app.admin", "update-rules"], ["app.admin", "add-computers"], speed):
         if subprocess.call([*python, *step], cwd=ROOT, env=env):
             print("The database could not be updated. Is PostgreSQL running?")
             return 1

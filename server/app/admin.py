@@ -6,6 +6,7 @@ import asyncio
 import asyncpg
 
 from app.services import reviews
+from app.services.planet_time import set_speed
 from app.services.planets import add_computers, create_planet, update_rules
 from app.settings import load_settings
 
@@ -19,6 +20,10 @@ async def main() -> None:
     create.add_argument("--slots", type=int, default=48)
     commands.add_parser("update-rules", help="move every planet to the rules of this version")
     commands.add_parser("add-computers", help="give every planet enough computer-run countries to trade with")
+    speed = commands.add_parser(
+        "set-speed", help="planet hours per real hour, from now on; missed hours are skipped"
+    )
+    speed.add_argument("times", type=int, choices=range(1, 241), metavar="1..240")
     show = commands.add_parser("reviews", help="unusual trade between players that waits for your decision")
     show.add_argument("--all", action="store_true", help="also show decided cases")
     judge = commands.add_parser(
@@ -32,6 +37,9 @@ async def main() -> None:
         if args.command == "update-rules":
             for name, old, new in await update_rules(conn):
                 print(f"{name}: rules {old} -> {new}")
+        elif args.command == "set-speed":
+            for name in await set_speed(conn, args.times):
+                print(f"{name}: {args.times} planet hours in a real hour")
         elif args.command == "reviews":
             print("\n".join(await reviews.listing(conn, args.all)) or "Nothing waits for a decision.")
         elif args.command == "review":

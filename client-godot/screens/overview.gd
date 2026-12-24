@@ -90,7 +90,7 @@ func _ready() -> void:
 			_top.time.add_child(TopBar.tool(step[0], step[2], coach.advance.bind(step[1]), "Speed%d" % step[1]))
 		put(coach.frame, PRESET_TOP_LEFT)
 	else:
-		_top.time.add_child(Icons.icon("play", UI.TEAL, 18, "Real time. Nobody can pause this planet or make it faster."))
+		_top.time.add_child(Icons.icon("play", UI.TEAL, 18, "The clock is running. Players cannot pause this planet."))
 	_menu_box = UI.panel(_menu)
 	put(_menu_box, PRESET_TOP_LEFT, 10, HIGH + 4, 270, HIGH + 4)
 	_menu_box.visible = false
@@ -246,6 +246,7 @@ func refresh() -> void:
 	_until = Time.get_unix_time_from_datetime_string(data.planet.next_update.left(19)) - Time.get_unix_time_from_datetime_string(data.planet.server_time.left(19)) + Time.get_ticks_msec() / 1000.0
 	var first := state.is_empty()
 	_show(more.data)
+	_top.when.tooltip_text = "Planet time. One hour here takes %s. The numbers change once a planet hour." % hour_takes(data.planet)
 	if first and _side.visible:
 		focus_country()
 	var all: Dictionary = await app.api.fetch("planets/%s/charters" % country.planet_id)
@@ -256,7 +257,11 @@ func refresh() -> void:
 func _show(management: Dictionary) -> void:
 	state = management
 	plots.show_state(state)
-	fill()
+	var typing := get_viewport().gui_get_focus_owner() as LineEdit
+	if typing == null or not _side.is_ancestor_of(typing):  # a number half typed must not vanish
+		fill()
+	else:
+		_fill_top()
 	section.renew()
 	if coach:
 		coach.renew()
@@ -300,7 +305,7 @@ func _process(_delta: float) -> void:
 	elif data.planet.behind_minutes > 2:
 		_top.next.text = "Catching up on missed hours"
 	else:
-		_top.next.text = "Next update in %d min" % ceili(left / 60) if left > 0 else "Updating now…"
+		_top.next.text = "Updating now…" if left <= 0 else "Next update in %d min" % ceili(left / 60) if left > 90 else "Next update in %d s" % ceili(left)
 
 
 func percent(value: Variant) -> String:

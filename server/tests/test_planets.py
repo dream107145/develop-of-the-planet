@@ -22,6 +22,7 @@ def test_planet_list(api, planet):
         "claimed": 0,
         "computer": 0,
         "free": 48,
+        "speed": 1,
         "minute": 0,
         "rules_version": "v3-stage4-2",
         "started_at": "",

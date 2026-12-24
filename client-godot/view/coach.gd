@@ -90,7 +90,7 @@ func _fill() -> void:
 ## What to do now, if the main action of this task is already done.
 func _text(usual: String) -> String:
 	if state.step == 2 and state.building:
-		return "The builders are at work. A farm takes four hours. On a real planet these are real hours; here you can let them pass."
+		return "The builders are at work. A farm takes four hours. On a real planet time passes by itself; here you let it pass."
 	if state.step == 4 and state.on_the_way:
 		return "The fuel is on its way. Let an hour pass, and it will arrive."
 	return usual

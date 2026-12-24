@@ -153,7 +153,7 @@ OVERLAPS = """SELECT count(*) FROM charters a JOIN charters b
 
 async def list_planets(conn) -> list[dict]:
     rows = await conn.fetch(
-        """SELECT p.id, p.name, p.slots, p.started_at, p.minute, r.version AS rules_version,
+        """SELECT p.id, p.name, p.slots, p.started_at, p.speed, p.minute, r.version AS rules_version,
                   count(c.owner_id) AS claimed, count(*) FILTER (WHERE c.computer) AS computer
            FROM planets p JOIN rule_sets r ON r.hash = p.rules_hash JOIN charters c ON c.planet_id = p.id
            WHERE p.practice_user IS NULL GROUP BY p.id, r.version ORDER BY p.started_at"""

@@ -12,6 +12,7 @@ from app.domain.errors import RuleError
 from app.repositories.planet_store import PlanetStore
 from app.repositories.planets import country_id
 from app.services.accounts import clean_name
+from app.services.planet_time import minute_at
 
 PATTERNS = ("bands", "columns", "cross", "diagonal", "plain")
 EMBLEMS = ("none", "star", "sun", "compass", "tree", "mountain", "wave")
@@ -36,7 +37,7 @@ async def claim(
     async with conn.transaction():
         # Everyone who changes this planet waits here, so the checks below cannot go out of date.
         planet = await conn.fetchrow(
-            """SELECT p.minute, p.started_at, r.config::json ->> 'stale_minutes' AS stale
+            """SELECT p.minute, p.started_at, p.speed, r.config::json ->> 'stale_minutes' AS stale
                FROM planets p JOIN rule_sets r ON r.hash = p.rules_hash WHERE p.id = $1
                AND p.practice_user IS NULL FOR UPDATE OF p""",
             planet_id,
@@ -59,8 +60,7 @@ async def claim(
             raise RuleError("NOT_FOUND", "There is no such country.")
         if land["country_name"]:
             raise RuleError("CHARTER_UNAVAILABLE", "This country already has a president.")
-        age = (datetime.now(UTC) - planet["started_at"]).total_seconds() // 60
-        if age - planet["minute"] > 60 + int(planet["stale"]):
+        if minute_at(planet, datetime.now(UTC)) - planet["minute"] > 60 + int(planet["stale"]):
             raise RuleError("CONFLICT", "The planet is catching up after a pause. Please try again soon.")
         try:
             await conn.execute(

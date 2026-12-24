@@ -1,4 +1,6 @@
-"""Runs every planet in real time: one simulated hour per real hour. Run with: python -m app.workers.clock
+"""Runs every planet at its speed; at speed 1 a planet hour takes a real hour.
+
+Run with: python -m app.workers.clock
 
 After an outage it processes every missed hour, once and in order. Several copies may run at the same time:
 the planet's row lock makes them take turns.
@@ -6,17 +8,18 @@ the planet's row lock makes them take turns.
 
 import asyncio
 import logging
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 
 import asyncpg
 
 from app.content import load_catalog
 from app.domain.rules import HOUR
 from app.repositories.planet_store import PlanetStore
+from app.services.planet_time import moment_of
 from app.settings import load_settings
 
 log = logging.getLogger("app.clock")
-CHECK_EVERY = 5  # seconds
+CHECK_EVERY = 1  # seconds
 BATCH = 24  # hours per planet before the next planet gets its turn
 
 
@@ -29,9 +32,9 @@ class Clock:
         store = self.stores.pop(planet_id, None)  # put back only after a successful commit
         async with conn.transaction():
             planet = await conn.fetchrow(
-                "SELECT version, minute, started_at FROM planets WHERE id = $1 FOR UPDATE", planet_id
+                "SELECT version, minute, started_at, speed FROM planets WHERE id = $1 FOR UPDATE", planet_id
             )
-            due = planet["started_at"] + timedelta(minutes=(planet["minute"] // HOUR + 1) * HOUR) <= now
+            due = moment_of(planet, (planet["minute"] // HOUR + 1) * HOUR) <= now
             if due:
                 if store is None or store.version != planet["version"]:  # for example after a claim
                     store = await PlanetStore.load(conn, planet_id, load_catalog())

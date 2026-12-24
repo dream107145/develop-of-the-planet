@@ -143,18 +143,13 @@ func _place_things() -> void:
 				ground.append(_plan * _middle(cell))
 				if b == Vector2i.ZERO or _used.has(_cells[cell]):
 					continue
-				if _use(cell) == 0:
-					_add(_middle(cell), "park", PLOT - 4)
-				elif _use(cell) == 2:
+				if _use(cell) < 2:
+					_add(_middle(cell), ["park", "car_park"][_use(cell)], PLOT - 4)
+				else:
 					for n in 4:
 						var off := Vector2(Relief.dice(cell.x + 500, cell.y + 500, 40 + n) - 0.5, Relief.dice(cell.x + 500, cell.y + 500, 50 + n) - 0.5) * (PLOT - 14)
 						_add(_middle(cell) + off, "tree", 9.0 + 5.0 * Relief.dice(cell.x + 500, cell.y + 500, 60 + n), tree if n % 3 else Sprites.BUSH)
-	for x in [-1, 1]:
-		for y in [-1, 1]:
-			for spot in [Vector2(40, 40), Vector2(40, 24), Vector2(24, 40)]:
-				_add(spot * Vector2(x, y), "tree", 12.0, tree)
-			_add(Vector2(17 * x, 17 * y), "lamp", 8.0)
-	_add(Vector2.ZERO, "column", 20.0)
+	_add(Vector2.ZERO, "square", 2 * PLOT)
 
 
 func _add(at: Vector2, kind: String, big: float, picture := 0) -> void:
@@ -244,7 +239,6 @@ func _draw() -> void:
 				var cell: Vector2i = b * 2 + Vector2i(x, y)
 				if b == Vector2i.ZERO or _cells.has(cell):
 					_draw_plot(cell, b == Vector2i.ZERO)
-	_draw_square()
 	draw_set_transform_matrix(Transform2D())
 
 
@@ -285,38 +279,11 @@ func _draw_plot(cell: Vector2i, square: bool) -> void:
 	if square or _used.has(_cells[cell]):
 		return
 	var inner := Rect2(middle - side / 2, side).grow(-2.5)
-	match _use(cell):
-		1:
-			draw_rect(inner, ASPHALT.lightened(0.10))
-			for n in 8:
-				for row in 2:
-					var at := inner.position + Vector2(4 + n * 5.6, 8 + row * 24)
-					draw_line(at, at + Vector2(0, 11), PAINT, 0.5)
-					var luck := Relief.dice(cell.x * 8 + n + 900, cell.y + 500, 70 + row)
-					if n < 7 and luck < 0.6:
-						draw_rect(Rect2(at + Vector2(1.2, 2), Vector2(3.2, 6.8)), CARS[int(luck * 10)])
-						draw_rect(Rect2(at + Vector2(1.6, 4), Vector2(2.4, 2.8)), CARS[int(luck * 10)].lightened(0.35))
-		2:
-			draw_rect(inner, LAWN.lerp(Color("8f8a4a"), 0.35))
+	if _use(cell) == 2:
+		draw_rect(inner, LAWN.lerp(Color("8f8a4a"), 0.35))
 
 
-## The town square around the capital's fountain.
-func _draw_square() -> void:
-	var stone := Color("c4bca8")
-	draw_rect(Rect2(-55, -55, 110, 110), stone)
-	for x in [-1, 1]:
-		for y in [-1, 1]:
-			var lawn := Rect2(Vector2(12 * x, 12 * y), Vector2(38 * x, 38 * y)).abs()
-			draw_rect(lawn, LAWN)
-			draw_rect(lawn, stone.darkened(0.25), false, 1.0)
-	draw_circle(Vector2.ZERO, 24, stone.darkened(0.12))
-	draw_circle(Vector2.ZERO, 19, stone.lightened(0.25))
-	draw_circle(Vector2.ZERO, 16.5, Color("3f8fb0"))
-	draw_circle(Vector2(-2, -2), 10, Color("6db7d1"))
-	draw_circle(Vector2.ZERO, 5, stone.lightened(0.25))
-
-
-## Trees, lamps, parks and the column on the square, drawn among the buildings.
+## Trees, lamps, parks and the town square, drawn among the buildings.
 static func paint(on: CanvasItem, thing: Dictionary) -> void:
 	var at: Vector2 = thing.at
 	var big: float = thing.big
@@ -325,17 +292,12 @@ static func paint(on: CanvasItem, thing: Dictionary) -> void:
 			if Relief.atlas:
 				var tile := Vector2(thing.picture % 8, floori(thing.picture / 8.0)) * Sprites.TILE
 				on.draw_texture_rect_region(Relief.atlas, Rect2(at - Vector2(big * 0.5, big * 0.88), Vector2(big, big)), Rect2(tile, Vector2(Sprites.TILE, Sprites.TILE)))
-		"park":
-			Building.paint(on, "park", 0, at, big)
+		"park", "car_park", "square":
+			Building.paint(on, thing.kind, 0, at, big)
 		"lamp":
 			on.draw_line(at, at - Vector2(0, big), Color("2b3036"), 0.6, true)
 			on.draw_line(at - Vector2(0, big), at + Vector2(2.2, -big), Color("2b3036"), 0.5, true)
 			on.draw_circle(at + Vector2(2.2, -big + 0.3), 0.7, Color("ffe9a8"), true, -1, true)
-		"column":
-			on.draw_rect(Rect2(at.x - 1.6, at.y - big, 3.2, big), Color("ddd6c4"))
-			on.draw_rect(Rect2(at.x + 0.4, at.y - big, 1.2, big), Color("aaa28e"))
-			on.draw_rect(Rect2(at.x - 2.4, at.y - big - 1, 4.8, 1.4), Color("eee8d8"))
-			on.draw_circle(at - Vector2(0, big + 3), 2.2, Color("e8bd62"), true, -1, true)
 
 
 func _start_cars() -> void:

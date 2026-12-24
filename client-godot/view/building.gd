@@ -1,6 +1,6 @@
 extends Control
 ## Shows the 17 building types in 2.5D, with their level, work in progress and standstill.
-## Eleven have pictures, made by scripts/cut_buildings.py from design/buildings. The others are drawn here.
+## Twelve have pictures, made by scripts/cut_buildings.py from design/buildings. The others are drawn here.
 ## As a control it is one picture for panels; `paint` draws anywhere, for example on the map.
 
 const UI := preload("res://ui.gd")
@@ -13,7 +13,8 @@ const PICTURES := {
 	"iron_mine": preload("res://art/buildings/iron_mine.png"), "machine_factory": preload("res://art/buildings/machine_factory.png"),
 	"education_center": preload("res://art/buildings/education_center.png"), "clinic": preload("res://art/buildings/clinic.png"),
 	"warehouse": preload("res://art/buildings/warehouse.png"), "park": preload("res://art/buildings/park.png"),
-	"construction": preload("res://art/buildings/construction.png"),
+	"construction": preload("res://art/buildings/construction.png"), "transport_terminal": preload("res://art/buildings/transport_terminal.png"),
+	"car_park": preload("res://art/buildings/car_park.png"), "square": preload("res://art/buildings/square.png"),
 }
 const FLAT := 0.56  # how much depth is flattened, as in the server's town plan
 var type := ""
@@ -76,75 +77,14 @@ static func paint(on: CanvasItem, kind: String, lvl: int, at: Vector2, u: float)
 			on.draw_polyline([edge[0], edge[3], edge[2]], UI.GOLD, u * 0.035, true)
 			paint_level(on, at, u, lvl + 1)
 		return
-	var ground := Color("5d6a55") if kind != "farm" else Color("8f9a45")
 	on.draw_colored_polygon(diamond(at + Vector2(0, u * 0.035), u), Color(0, 0, 0, 0.35))
-	on.draw_colored_polygon(diamond(at, u), ground)
+	on.draw_colored_polygon(diamond(at, u), Color("5d6a55"))
 	if lvl > 0:  # an upgraded plot has a paved golden edge
 		var edge := diamond(at, u * 0.97)
 		edge.append(edge[0])
 		on.draw_polyline(edge, UI.GOLD, u * 0.05, true)
 	var up := 1.0 + 0.35 * lvl
 	match kind:
-		"housing_district":
-			block(on, at, u, -0.42, -0.1, 0.42, 0.42, 0.34 * up, Color("c9b79a"), Color("9a5a44"))
-			block(on, at, u, 0.1, -0.42, 0.42, 0.42, 0.24 * up, Color("d6cdb8"), Color("7c6a5a"))
-			block(on, at, u, 0.05, 0.3, 0.46, 0.46, 0.2 * up, Color("cdbfa6"), Color("a56a4c"))
-			block(on, at, u, 0.52, 0.05, 0.34, 0.34, 0.3 * up, Color("bfc7cc"), Color("66707a"))
-		"farm":
-			for n in 5:
-				var a := at + Vector2((-0.36 + n * 0.16) * u, (-0.02 + n * 0.1 * FLAT - 0.08) * u)
-				on.draw_line(a, a + Vector2(0.24, 0.24 * FLAT) * u * -1 + Vector2(0.24 * u, 0.36 * FLAT * u), Color("c9bc55"), u * 0.035, true)
-			block(on, at, u, 0.42, -0.35, 0.44, 0.36, 0.17 * up, Color("a4493b"), Color("d8d2c4"))
-			tank(on, at, u, 0.02, -0.55, 0.06, 0.26 * up, Color("c3c9cd"))
-		"water_plant":
-			tank(on, at, u, -0.4, 0.1, 0.17, 0.05, Color("4aa3c9"))
-			tank(on, at, u, 0.15, 0.45, 0.17, 0.05, Color("4aa3c9"))
-			block(on, at, u, 0.25, -0.3, 0.5, 0.5, 0.18 * up, Color("a9bccb"), Color("3e6d8c"))
-		"renewable_power":
-			for n in 2:
-				block(on, at, u, -0.35 + n * 0.5, 0.35, 0.36, 0.5, 0.05, Color("2b4a7d"), Color("3b66ab"))
-			for n in 2 + lvl:
-				var base := at + Vector2(-0.2 + n * 0.22, -0.1 + n * 0.05) * u
-				var hub := base + Vector2(0, -0.46 * u * up)
-				on.draw_line(base, hub, Color("dfe6ea"), u * 0.025, true)
-				for blade in 3:
-					on.draw_line(hub, hub + Vector2.from_angle(TAU * blade / 3 + 0.5 + n) * u * 0.17, Color.WHITE, u * 0.022, true)
-		"warehouse":
-			block(on, at, u, 0.0, -0.25, 1.1, 0.5, 0.18 * up, Color("a7b0b6"), Color("6f7f8c"))
-			block(on, at, u, 0.0, 0.38, 1.1, 0.42, 0.16 * up, Color("b5a88c"), Color("8a7b5c"))
-		"transport_terminal":
-			block(on, at, u, -0.2, -0.4, 0.9, 0.4, 0.2 * up, Color("9fb0bb"), Color("44667c"))
-			for n in 4:
-				block(on, at, u, -0.4 + n * 0.28, 0.35, 0.22, 0.42, 0.1, [Color("c4603f"), Color("3f7fb5"), Color("d9a23b"), Color("5b9a5f")][n])
-			var foot := at + Vector2(0.16, 0.02) * u
-			on.draw_line(foot, foot + Vector2(0, -0.44 * u * up), Color("e0b040"), u * 0.03, true)
-			on.draw_line(foot + Vector2(-0.24, -0.42 * up) * u, foot + Vector2(0.14, -0.42 * up) * u, Color("e0b040"), u * 0.03, true)
-		"clinic":
-			block(on, at, u, 0, 0, 0.9, 0.62, 0.26 * up, Color("e9edf0"), Color("c8d3da"))
-			var c := at + Vector2(0, -0.27 * u * up)
-			on.draw_rect(Rect2(c - Vector2(0.03, 0.1) * u, Vector2(0.06, 0.2) * u), Color("1f9d63"))
-			on.draw_rect(Rect2(c - Vector2(0.1, 0.03) * u, Vector2(0.2, 0.06) * u), Color("1f9d63"))
-		"education_center":
-			block(on, at, u, 0, 0, 0.95, 0.55, 0.22 * up, Color("d9c39a"), Color("8c4b3a"))
-			block(on, at, u, 0, 0, 0.26, 0.26, 0.38 * up, Color("e6d7b8"), Color("8c4b3a"))
-			on.draw_line(at + Vector2(0, -0.36 * up) * u, at + Vector2(0, -0.6 * up) * u, Color("dfe6ea"), u * 0.018)
-			on.draw_rect(Rect2(at + Vector2(0, -0.6 * up) * u, Vector2(0.13, 0.08) * u), UI.GOLD)
-		"timber_mill":
-			block(on, at, u, 0.1, -0.3, 0.8, 0.45, 0.2 * up, Color("a67c4f"), Color("5f7d4a"))
-			for n in 4:
-				var y := 0.1 + n * 0.055
-				on.draw_line(at + Vector2(-0.24 + n * 0.05, y) * u, at + Vector2(0.06 + n * 0.05, y + 0.02) * u, Color("7a5230").lightened(0.1 * (n % 2)), u * 0.05, true)
-		"quarry":
-			on.draw_colored_polygon(diamond(at + Vector2(-0.06, 0.02) * u, u * 0.62), Color("8f979c"))
-			on.draw_colored_polygon(diamond(at + Vector2(-0.06, 0.06) * u, u * 0.42), Color("6c7479"))
-			block(on, at, u, 0.55, -0.1, 0.3, 0.3, 0.24 * up, Color("b8bfc3"), DARK)
-		"iron_mine":
-			on.draw_colored_polygon(diamond(at + Vector2(-0.12, 0.08) * u, u * 0.44), Color("6b4636"))
-			block(on, at, u, 0.45, 0.0, 0.42, 0.42, 0.16 * up, Color("9a8a80"), Color("7b4434"))
-			var top := at + Vector2(-0.06, -0.46 * up) * u
-			for x in [-0.2, 0.08]:
-				on.draw_line(at + Vector2(x, 0.04) * u, top, Color("d0d5d8"), u * 0.028, true)
-			on.draw_circle(top, u * 0.05, Color("c4603f"), true, -1, true)
 		"fuel_works":
 			tank(on, at, u, 0.4, -0.2, 0.13, 0.17 * up, Color("cfd4d8"))
 			tank(on, at, u, 0.45, 0.35, 0.11, 0.14 * up, Color("cfd4d8"))
@@ -161,10 +101,6 @@ static func paint(on: CanvasItem, kind: String, lvl: int, at: Vector2, u: float)
 			for n in 3 + lvl:
 				tank(on, at, u, -0.45 + n * 0.28, -0.25, 0.085, 0.34 * up, Color("cfcabd"))
 			block(on, at, u, 0.1, 0.35, 0.8, 0.36, 0.15 * up, WALL, Color("8d8778"))
-		"machine_factory":
-			for n in 3:
-				block(on, at, u, -0.36 + n * 0.36, 0, 0.32, 0.9, (0.17 + 0.05 * (n % 2)) * up, Color("8ea3b0"), Color("3f7f97") if n % 2 else Color("5c6d78"))
-			tank(on, at, u, 0.5, -0.5, 0.045, 0.42 * up, DARK)
 		"medicine_lab":
 			block(on, at, u, -0.1, 0, 0.8, 0.6, 0.22 * up, Color("e4ecec"), Color("4fae9b"))
 			tank(on, at, u, 0.6, -0.1, 0.09, 0.3 * up, Color("8fd3c5"))

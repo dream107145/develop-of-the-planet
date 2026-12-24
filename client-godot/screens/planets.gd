@@ -53,10 +53,10 @@ func _show(index: int) -> void:
 	name.add_theme_color_override("font_color", UI.TEAL)
 	_card.add_child(name)
 	_card.add_child(HSeparator.new())
-	var left := UI.column([UI.pair("Planet time", planet_age(planet)), UI.pair("Speed", "Real time", "One hour on the planet takes one real hour, also while you are away.")])
+	var left := UI.column([UI.pair("Planet time", planet_age(planet)), UI.pair("Speed", "Real time" if planet.speed == 1 else "%d× real time" % planet.speed, "One hour on the planet takes %s, also while you are away." % hour_takes(planet))])
 	var right := UI.column([UI.pair("Free countries", "%d of %d" % [planet.free, planet.slots]), UI.pair("Starting package", "Equal for all", "Every new country gets the same money, goods, people and buildings.")])
 	_card.add_child(UI.row([UI.grow(left), VSeparator.new(), UI.grow(right)], 20))
-	_card.add_child(UI.label("The planet keeps running at real speed while you are away. Nobody can pause it.", "Muted", true))
+	_card.add_child(UI.label("One planet hour takes %s. The planet keeps running while you are away." % hour_takes(planet), "Muted", true))
 	var enter := UI.button("Enter " + planet.name, app.go.bind("map", {"planet": planet}), "Primary")
 	enter.name = "Enter"
 	_card.add_child(enter)

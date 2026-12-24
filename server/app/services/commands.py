@@ -10,6 +10,7 @@ from app.domain.errors import RuleError
 from app.domain.rules import HOUR, LOT, PPM
 from app.repositories.planet_store import PlanetStore
 from app.repositories.planets import country_id, remember
+from app.services.planet_time import minute_at
 
 OWNER = {"firm": "companies", "gov": "treasury"}
 
@@ -29,18 +30,20 @@ async def open_country(conn, user_id: UUID, charter_id: UUID):
     async with conn.transaction(isolation="repeatable_read", readonly=True):
         planet_id, cid = await own_country(conn, user_id, charter_id)
         store = await PlanetStore.load(conn, planet_id, load_catalog())
-        planet = await conn.fetchrow("SELECT started_at, practice_user FROM planets WHERE id = $1", planet_id)
+        planet = await conn.fetchrow(
+            "SELECT started_at, speed, practice_user FROM planets WHERE id = $1", planet_id
+        )
     return store.world, store.world.countries[cid], _now(planet)
 
 
 def _now(planet) -> int | None:
-    """Real minutes since the planet's start, counted from the last full hour as the saved planet is.
+    """The planet minute it should be now, counted from the last full hour as the saved planet is.
 
     None on a practice planet, whose time only moves when the player says so.
     """
     if planet["practice_user"]:
         return None
-    return int((datetime.now(UTC) - planet["started_at"]).total_seconds() // HOUR // HOUR) * HOUR
+    return int(minute_at(planet, datetime.now(UTC)) // HOUR) * HOUR
 
 
 async def execute(
@@ -52,7 +55,7 @@ async def execute(
         planet_id, cid = await own_country(conn, user_id, charter_id)
         # Everyone who changes this planet waits here, so the checks below cannot go out of date.
         planet = await conn.fetchrow(
-            "SELECT started_at, practice_user FROM planets WHERE id = $1 FOR UPDATE", planet_id
+            "SELECT started_at, speed, practice_user FROM planets WHERE id = $1 FOR UPDATE", planet_id
         )
         first = await conn.fetchrow(
             "SELECT command, args, result FROM country_commands WHERE charter_id = $1 AND key = $2",

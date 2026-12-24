@@ -8,6 +8,7 @@ from app.api import events
 from app.content import load_catalog
 from app.domain.rules import HOUR
 from app.repositories.planet_store import PlanetStore
+from app.services.planet_time import set_speed
 from app.workers import clock
 from starlette.websockets import WebSocketDisconnect
 from test_claims import claim, sound
@@ -60,6 +61,28 @@ def test_nothing_happens_before_a_full_hour(world):
         return result
 
     assert asyncio.run(go()) == [0, 0, 1, 0, 1]
+
+
+def test_a_fast_planet_makes_an_hour_a_minute_and_skips_the_pause_before(world):
+    async def go():
+        conn = await connect(world)
+        begin, c = await conn.fetchval("SELECT started_at FROM planets"), clock.Clock()
+        assert await c.run_due(conn, begin + timedelta(hours=2)) == 2
+        await conn.execute("UPDATE planets SET started_at = started_at - interval '9 hours'")  # a long break
+        assert await set_speed(conn, 60) == ["Nova Terra"]
+        now = datetime.now(UTC)
+        counts = [await c.run_due(conn, now + timedelta(seconds=s)) for s in (0, 55, 62, 62, 302)]
+        await conn.close()
+        return counts
+
+    assert asyncio.run(go()) == [0, 0, 1, 0, 4]
+    assert hours(world) == list(range(1, 8))
+    country = world.get("me/countries", headers=world.players[0]).json()["countries"][0]["id"]
+    planet = world.get(f"countries/{country}/dashboard", headers=world.players[0]).json()["planet"]
+    assert planet["speed"] == 60
+    begins, ends = (datetime.fromisoformat(planet[k]) for k in ("as_of", "next_update"))
+    assert ends - begins == timedelta(minutes=1)
+    sound(world)
 
 
 def test_two_clocks_and_a_claim_take_turns(world, caplog):
