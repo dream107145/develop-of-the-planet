@@ -11,11 +11,13 @@ import asyncio
 import json
 import logging
 import random
+from collections import Counter
 from uuid import UUID
 
 import asyncpg
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
+from app.api.auth import check_may_play
 from app.domain.errors import RuleError
 from app.services import accounts
 from app.services.commands import own_country
@@ -23,6 +25,7 @@ from app.services.commands import own_country
 log = logging.getLogger("app.events")
 router = APIRouter()
 CHANNEL = "planet_changes"
+MOST_OPEN = 5  # connections of one player at the same time
 
 
 SPREAD = 0.03  # seconds for each listener: they must not all read the new hour in the same moment
@@ -49,6 +52,7 @@ class Hub:
 
     def __init__(self, url: str):
         self.url = url
+        self.open: Counter = Counter()  # connections of each player
         self.waiting: dict[str, set[Listener]] = {}
 
     def _wake(self, news: dict | None = None) -> None:
@@ -90,6 +94,7 @@ async def events(socket: WebSocket) -> None:
     try:
         hello = json.loads(await asyncio.wait_for(socket.receive_text(), 10))
         user = await accounts.user_of(pool, str(hello["token"]))
+        check_may_play(user, socket.app.state.settings)
         planet, country = UUID(str(hello["planet"])), None
         await _current(pool, planet)
         if hello.get("country"):
@@ -99,6 +104,10 @@ async def events(socket: WebSocket) -> None:
         return
     except WebSocketDisconnect:
         return
+    if hub.open[user.id] >= MOST_OPEN:
+        await socket.close(4429)
+        return
+    hub.open[user.id] += 1
     listener = Listener(country)
     group = hub.waiting.setdefault(str(planet), set())
     group.add(listener)
@@ -124,6 +133,7 @@ async def events(socket: WebSocket) -> None:
         await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
     finally:
         group.discard(listener)
+        hub.open[user.id] -= 1
         for task in tasks:
             task.cancel()
         await asyncio.wait(tasks)

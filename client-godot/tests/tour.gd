@@ -13,10 +13,13 @@ func _ready() -> void:
 	app = load("res://main.tscn").instantiate()
 	# The test gives this run its own folder for saved files, so the real ones are never touched.
 	app.api.server = given[0]
+	app.documents = out
 	add_child(app)
 	var only: Array = Array(given[2].split(",")) if given.size() > 2 else []  # while developing
 	var steps := FileAccess.open(out + "/steps.txt", FileAccess.WRITE)
-	for step in [_menu, _register, _practice, _planets, _look, _beaten, _found, _dashboard, _build, _upgrade, _economy, _trade, _contracts, _people, _restart, _live, _goals, _rankings, _policies, _autopilot, _town, _crisis, _large_text, _come_back]:
+	for step in [_menu, _register, _practice, _planets, _look, _beaten, _found, _dashboard, _build, _upgrade, _economy, _trade, _contracts, _people, _restart, _live, _goals, _rankings, _policies, _autopilot, _town, _crisis, _large_text, _come_back, _closed]:
+		if not only and step == _closed:
+			continue  # needs a server that only takes people with an invitation
 		if only and step.get_method().trim_prefix("_") not in only:
 			continue
 		var problem: String = await step.call()
@@ -90,7 +93,7 @@ func _register() -> String:
 	app.screen._submit()
 	if not await until(func(): return app.screen._error.text != ""):
 		return "a wrong password gave no message"
-	app.screen._mode(true)
+	app.screen._mode("new")
 	app.screen._name.text = "Tour Guide"
 	app.screen._email.text = "tour@example.com"
 	app.screen._password.text = "a long password"
@@ -790,3 +793,87 @@ func _saved_token() -> String:
 	var leaked: String = fresh.token
 	fresh.free()
 	return "sent to another server" if leaked else token
+
+
+## Ask the test for something and wait for its answer.
+func ask_for(what: String) -> String:
+	var told := out + "/told"
+	if FileAccess.file_exists(told):
+		DirAccess.remove_absolute(told)
+	FileAccess.open(out + "/ask", FileAccess.WRITE).store_string(what + "\n")
+	await until(func(): return FileAccess.file_exists(told) and FileAccess.get_file_as_string(told) != "")
+	return FileAccess.get_file_as_string(told)
+
+
+func mode(name: String) -> bool:
+	return await until(func(): return app.screen_name == "login" and app.screen.mode == name)
+
+
+## Another server than in the rest of the tour: only people with an invitation may join.
+func _closed() -> String:
+	const EMAIL := "guest@example.com"
+	if not await until(func(): return app.invite_only and app.planets):
+		return "the client does not know that this server is closed"
+	app.go("login", {"mode": "new"})
+	app.screen._name.text = "Guest"
+	app.screen._email.text = EMAIL
+	app.screen._password.text = "a long password"
+	app.screen._invitation.text = "WRONG"
+	await press("Go")
+	if not await until(func(): return "invitation" in app.screen._error.text):
+		return "a wrong invitation gave no message"
+	await shot("60_invitation")
+	app.screen._invitation.text = await ask_for("invitation")
+	await press("Go")
+	if not await mode("confirm"):
+		return "the address is not checked"
+	await shot("61_confirm")
+	app.go("menu")
+	await press("Start")
+	if not await mode("confirm"):
+		return "the menu does not lead back to the check"
+	app.screen._code.text = await ask_for("confirm")
+	await press("Go")
+	if not await at("practice"):
+		return "a good code does not open the game"
+	await app.sign_out()
+	app.go("login")
+	await press("Forgot")
+	app.screen._email.text = EMAIL
+	await shot("62_forgot")
+	await press("Go")
+	if not await mode("reset"):
+		return "recovery does not ask for the code"
+	app.screen._code.text = await ask_for("recover")
+	app.screen._password.text = "a newer password"
+	await shot("63_reset")
+	await press("Go")
+	if not await mode("in"):
+		return "the new password was not saved: " + app.screen._error.text
+	var digits := await ask_for("admin")
+	await press("Go")
+	if not await mode("digits"):
+		return "an administrator is not asked for the second step"
+	await shot("64_digits")
+	app.screen._code.text = digits
+	await press("Go")
+	if not await at("practice"):
+		return "the six digits do not work: " + app.screen._error.text
+	await ask_for("player")
+	await app.sign_out()
+	app.go("login")
+	app.screen._email.text = EMAIL
+	app.screen._password.text = "a newer password"
+	await press("Go")
+	if not await at("practice"):
+		return "signing in again failed"
+	app.go("settings")
+	await press("SaveData")
+	if not await until(func(): return FileAccess.file_exists(out + "/develop-of-the-planet-my-data.json")):
+		return "the player's data was not saved"
+	await shot("65_account")
+	await press("DeleteAccount")
+	app.screen._account.find_children("*", "LineEdit", true, false)[0].text = "a newer password"
+	await shot("66_delete")
+	await press("DeleteForGood")
+	return "" if await at("menu") and app.api.token == "" else "the account was not deleted"

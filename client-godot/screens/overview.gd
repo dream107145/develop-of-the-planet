@@ -29,6 +29,8 @@ const NAV := 116
 const HIGH := TopBar.HIGH
 var country: Dictionary
 var data := {}  # the dashboard
+var _asked := 0  # number of the last question to the server
+var _shown := 0  # number of the question whose answer is on the screen
 var state := {}  # what can be managed
 var panel := UI.column([], 9)
 var footer := UI.column([], 6)  # the main action, always visible below the scrolling part
@@ -255,6 +257,8 @@ func hear(about: Array) -> void:
 
 
 func refresh(with_map := true) -> void:
+	_asked += 1
+	var mine := _asked
 	var path := "countries/%s/" % country.id
 	var reply: Dictionary = await app.api.fetch(path + "dashboard")
 	if not is_inside_tree():
@@ -265,6 +269,9 @@ func refresh(with_map := true) -> void:
 	if not more.ok:
 		app.say(more.message)
 		return
+	if mine < _shown:
+		return  # a later question was answered first
+	_shown = mine
 	data = reply.data
 	_until = Time.get_unix_time_from_datetime_string(data.planet.next_update.left(19)) - Time.get_unix_time_from_datetime_string(data.planet.server_time.left(19)) + Time.get_ticks_msec() / 1000.0
 	var first := state.is_empty()

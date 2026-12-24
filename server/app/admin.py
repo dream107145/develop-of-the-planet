@@ -5,7 +5,8 @@ import asyncio
 
 import asyncpg
 
-from app.services import reviews
+from app.domain.errors import RuleError
+from app.services import accounts, reviews, second_step
 from app.services.planet_time import set_speed
 from app.services.planets import add_computers, create_planet, update_rules
 from app.settings import load_settings
@@ -37,6 +38,17 @@ async def main() -> None:
     )
     judge.add_argument("case", help="as printed by the reviews command")
     judge.add_argument("decision", choices=("fine", "unfair"))
+    invite = commands.add_parser("invite", help="new invitation codes; each makes one account")
+    invite.add_argument("--count", type=int, default=1, choices=range(1, 101), metavar="1..100")
+    invite.add_argument("--note", default="", help="for your own list, for example for whom it is")
+    commands.add_parser("invitations", help="which invitations are used")
+    commands.add_parser("withdraw-invitation").add_argument("number", type=int)
+    for name, text in (
+        ("make-admin", "give an account the administrator role and its second sign-in step"),
+        ("remove-admin", "take the administrator role away"),
+        ("recovery-code", "a code for a new password, for a player you know who cannot get the email"),
+    ):
+        commands.add_parser(name, help=text).add_argument("email")
     args = parser.parse_args()
     conn = await asyncpg.connect(load_settings().database_url, timeout=10)
     try:
@@ -51,6 +63,25 @@ async def main() -> None:
         elif args.command == "review":
             await reviews.decide(conn, args.case, args.decision == "fine")
             print("Saved. Both players get a message.")
+        elif args.command == "invite":
+            print("\n".join(await accounts.invite(conn, args.count, args.note)))
+            print("Write these codes down now. They cannot be shown again.")
+        elif args.command == "invitations":
+            print("\n".join(await accounts.invitations(conn)) or "There are no invitations yet.")
+        elif args.command == "withdraw-invitation":
+            await accounts.withdraw_invitation(conn, args.number)
+            print("Withdrawn. This code no longer works.")
+        elif args.command == "make-admin":
+            secret = await accounts.make_admin(conn, args.email)
+            print("Add this key to an authenticator app now. It cannot be shown again.")
+            print(secret)
+            print(second_step.address(secret, args.email))
+        elif args.command == "remove-admin":
+            await accounts.remove_admin(conn, args.email)
+            print("Done. All sessions of this account have ended.")
+        elif args.command == "recovery-code":
+            print(await accounts.recovery_code(conn, args.email))
+            print("It works for one hour, with the button 'Forgot your password?' in the game.")
         elif args.command == "add-computers":
             for row in await conn.fetch(
                 "SELECT id, name FROM planets WHERE practice_user IS NULL ORDER BY started_at"
@@ -63,6 +94,8 @@ async def main() -> None:
             )
             await add_computers(conn, planet_id)
             print("created planet", planet_id)
+    except RuleError as error:
+        raise SystemExit(error.detail or error.code) from None
     finally:
         await conn.close()
 

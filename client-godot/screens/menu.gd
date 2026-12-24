@@ -40,6 +40,8 @@ func fill() -> void:
 	var first: Button
 	if app.countries:
 		first = _item("play", "Continue: " + app.countries[0].name, app.resume, "Primary")
+	elif app.player and not app.player.confirmed:
+		first = _item("mail", "Confirm your email address", app.resume, "Primary")
 	elif app.api.token:
 		first = _item("play", "Choose a country", app.go.bind("planets"), "Primary")
 	else:
@@ -47,7 +49,7 @@ func fill() -> void:
 	first.name = "Start"
 	if app.countries or not app.api.token:
 		_item("globe", "Look at the planet", app.go.bind("planets"))
-	if app.api.token:
+	if app.api.token and app.player.get("confirmed", true):
 		_item("book", "Practice planet", app.go.bind("practice")).name = "Practice"
 	if app.countries:
 		_item("rankings", "Rankings", app.go.bind("overview", {"country": app.countries[0], "section": "rankings"})).name = "Rankings"

@@ -14,6 +14,7 @@ A persistent multiplayer strategy game about running a country. Stage 0 (the eco
 - [Stage 3 report](docs/STAGE3_REPORT.md)
 - [Stage 4 plan](docs/STAGE4_PLAN.md)
 - [Stage 4 report](docs/STAGE4_REPORT.md)
+- [Stage 5 plan](docs/STAGE5_PLAN.md)
 - [Play tests with real people](docs/playtest/HOST_GUIDE.md)
 - [Design specs](design/Develop_of_the_Planet_Docs_V3/README.md), the source of truth
 
@@ -54,6 +55,28 @@ python scripts/play.py
 It first brings the database and existing planets up to date. A planet with fewer than eight active countries also gets computer-run ones, so that there is somebody to trade with. The game opens in its own window, not in a browser. The server at http://127.0.0.1:8765 only answers while this command runs.
 
 This planet makes 60 hours in a real hour, and it waits while the game is closed. `python scripts/play.py --speed 1` gives real time. On a server that runs the clock by itself, the clock catches up on every missed hour after a break; `python -m app.admin set-speed` changes the speed of its planets.
+
+### A server for invited players
+
+Put these lines into the `.env` file of the server. Everybody then needs an invitation, and confirms the email address before playing.
+
+```
+INVITE_ONLY=1
+MAIL_URL=smtps://user:password@mail.example.com:465
+MAIL_FROM=game@example.com
+```
+
+Behind a proxy, start uvicorn with `--proxy-headers` and `--forwarded-allow-ips` set to the proxy's address. Otherwise all players share one request limit.
+
+```
+python -m app.admin create-planet --name "Alpha" --seed 5 --computers 24 --speed 4
+python -m app.admin invite --count 5 --note "first group"     # each code makes one account
+python -m app.admin invitations
+python -m app.admin recovery-code EMAIL                       # for a player who cannot get the email
+python -m app.admin make-admin EMAIL                          # signing in then also needs an authenticator app
+```
+
+`LOAD_TEST=1 python -m pytest -s server/tests/test_load.py` measures the speed with 48 countries and 24 players at once.
 
 ### Unusual trades
 

@@ -19,7 +19,9 @@ import pytest
 from app.content import load_catalog
 from app.domain import layout
 from app.repositories.planet_store import PlanetStore
+from app.services import accounts, second_step
 from app.services.planets import add_computers, create_planet
+from test_accounts import owner
 from test_claims import FLAG, claim, sound
 from test_commands import call, ok
 
@@ -58,6 +60,78 @@ async def surplus(url, planet):
     await conn.close()
 
 
+def play(api, tmp_path, pictures, answer, steps=None, **settings):
+    """Run the server, the clock and the client's tour. `answer` does what the tour asks for."""
+    pictures.mkdir(parents=True, exist_ok=True)
+    for old in ("ask", "steps.txt"):
+        (pictures / old).unlink(missing_ok=True)
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    env = os.environ | {"DATABASE_URL": api.database_url, "PYTHONPATH": str(ROOT / "server")} | settings
+    env["APPDATA"] = env["XDG_DATA_HOME"] = str(tmp_path)  # where the client keeps its saved files
+    web = [sys.executable, "-m", "uvicorn", "--factory", "app.api.main:create_app", "--port", str(port)]
+    project = ["--path", str(ROOT / "client-godot")]
+    godot = os.environ["GODOT"]
+    subprocess.run([godot, "--headless", *project, "--import"], capture_output=True, timeout=120, check=True)
+    logs = [open(tmp_path / f"{name}.txt", "w+") for name in ("server", "clock", "client")]
+    running = []
+
+    def start(command, log):
+        running.append(subprocess.Popen(command, env=env, stdout=log, stderr=subprocess.STDOUT))
+        return running[-1]
+
+    class server:
+        def start():
+            server.process = start(web, logs[0])
+
+        def stop():
+            server.process.kill()
+            server.process.wait()
+
+    try:
+        server.start()
+        start([sys.executable, "-m", "app.workers.clock"], logs[1])
+        address = f"http://127.0.0.1:{port}"
+        for _ in range(100):
+            try:
+                urllib.request.urlopen(address + "/api/v1/health", timeout=2)
+                break
+            except OSError:
+                time.sleep(0.1)
+        tour = [
+            godot,
+            *project,
+            "--resolution",
+            "1600x900",
+            "res://tests/tour.tscn",
+            "--",
+            address,
+            str(pictures),
+            *([steps] if steps else []),
+        ]
+        client, end = start(tour, logs[2]), time.monotonic() + 400
+        request = pictures / "ask"
+        while client.poll() is None and time.monotonic() < end:
+            if request.exists() and (asked := request.read_text()).endswith("\n"):
+                answer(server, *asked.split())
+                request.unlink()
+            time.sleep(0.1)
+    finally:
+        for process in reversed(running):
+            process.kill()
+            process.wait()
+        text = {}
+        for log in logs:
+            log.seek(0)
+            text[Path(log.name).stem] = log.read()
+            log.close()
+    steps = (pictures / "steps.txt").read_text() if (pictures / "steps.txt").exists() else "it never started"
+    assert client.returncode == 0, "\n".join([steps, *(t[-3000:] for t in text.values())])
+    assert "ERROR" not in text["client"], text["client"]
+    assert "Traceback" not in text["server"] + text["clock"], text
+
+
 @pytest.mark.skipif(not os.environ.get("GODOT"), reason="set GODOT to the Godot program to run this")
 def test_first_visit_from_sign_up_to_a_running_country(api, make_players, tmp_path):
     async def planet():
@@ -86,34 +160,15 @@ def test_first_visit_from_sign_up_to_a_running_country(api, make_players, tmp_pa
 
     assert asyncio.run(neighbours()) == 3
     pictures = Path(os.environ.get("CLIENT_PICTURES", tmp_path))
-    pictures.mkdir(parents=True, exist_ok=True)
-    for old in ("ask", "steps.txt"):
-        (pictures / old).unlink(missing_ok=True)
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        port = s.getsockname()[1]
-    env = os.environ | {"DATABASE_URL": api.database_url, "PYTHONPATH": str(ROOT / "server")}
-    env["APPDATA"] = env["XDG_DATA_HOME"] = str(tmp_path)  # where the client keeps its saved files
-    server = [sys.executable, "-m", "uvicorn", "--factory", "app.api.main:create_app", "--port", str(port)]
-    project = ["--path", str(ROOT / "client-godot")]
-    godot = os.environ["GODOT"]
-    subprocess.run([godot, "--headless", *project, "--import"], capture_output=True, timeout=120, check=True)
-    logs = [open(tmp_path / f"{name}.txt", "w+") for name in ("server", "clock", "client")]
-    running = []
 
-    def start(command, log):
-        running.append(subprocess.Popen(command, env=env, stdout=log, stderr=subprocess.STDOUT))
-        return running[-1]
-
-    def answer(what, detail=""):
+    def answer(server, what, detail=""):
         """Do what the client's tour asks for."""
         if what == "take_country":
             assert claim(api, world, int(detail), players[5], country_name="Fast Land").status_code == 201
         elif what == "stop_server":
-            running[0].kill()
-            running[0].wait()
+            server.stop()
         elif what == "start_server":
-            start(server, logs[0])
+            server.start()
         elif what == "pass_time":
             api.sql(f"UPDATE planets SET started_at = started_at - interval '{int(detail)} hours'")
         elif what == "offers":
@@ -148,47 +203,32 @@ def test_first_visit_from_sign_up_to_a_running_country(api, make_players, tmp_pa
         elif what == "stage_three":
             api.sql("UPDATE countries SET stage = 3 WHERE plots ? '80'")
 
-    try:
-        start(server, logs[0])
-        start([sys.executable, "-m", "app.workers.clock"], logs[1])
-        address = f"http://127.0.0.1:{port}"
-        for _ in range(100):
-            try:
-                urllib.request.urlopen(address + "/api/v1/health", timeout=2)
-                break
-            except OSError:
-                time.sleep(0.1)
-        tour = [
-            godot,
-            *project,
-            "--resolution",
-            "1600x900",
-            "res://tests/tour.tscn",
-            "--",
-            address,
-            str(pictures),
-            *([os.environ["TOUR_STEPS"]] if "TOUR_STEPS" in os.environ else []),
-        ]
-        client, end = start(tour, logs[2]), time.monotonic() + 400
-        request = pictures / "ask"
-        while client.poll() is None and time.monotonic() < end:
-            if request.exists() and (asked := request.read_text()).endswith("\n"):
-                answer(*asked.split())
-                request.unlink()
-            time.sleep(0.1)
-    finally:
-        for process in reversed(running):
-            process.kill()
-            process.wait()
-        text = {}
-        for log in logs:
-            log.seek(0)
-            text[Path(log.name).stem] = log.read()
-            log.close()
-    steps = (pictures / "steps.txt").read_text() if (pictures / "steps.txt").exists() else "it never started"
-    assert client.returncode == 0, f"{steps}\n{text['client'][-3000:]}"
-    assert "ERROR" not in text["client"], text["client"]
-    assert "Traceback" not in text["server"] + text["clock"], text
+    play(api, tmp_path, pictures, answer, os.environ.get("TOUR_STEPS"))
     sound(api)
     if pictures != tmp_path:
         shutil.copy(tmp_path / "client.txt", pictures)
+
+
+@pytest.mark.skipif(not os.environ.get("GODOT"), reason="set GODOT to the Godot program to run this")
+def test_joining_by_invitation(api, make_planet, tmp_path):
+    """Invitation, email code, new password, the administrator's digits, own data and leaving."""
+    make_planet(48)
+    guest = "guest@example.com"
+    pictures = Path(os.environ.get("CLIENT_PICTURES", tmp_path)) / "closed"
+
+    def answer(_server, what):
+        if what == "invitation":
+            text = owner(api, accounts.invite, 1, "")[0]
+        elif what in ("confirm", "recover"):  # in place of the email, which has nowhere to go here
+            user = api.sql("SELECT id FROM users WHERE email = $1", guest)[0]["id"]
+            text = owner(api, accounts._make_code, user, what)
+        elif what == "admin":
+            text = second_step.digits(owner(api, accounts.make_admin, guest), int(time.time() // 30))
+        elif what == "player":
+            owner(api, accounts.remove_admin, guest)
+            text = "ok"
+        (pictures / "told").write_text(text)
+
+    mail = {"INVITE_ONLY": "1", "MAIL_URL": "smtps://127.0.0.1:9", "MAIL_FROM": "game@example.com"}
+    play(api, tmp_path, pictures, answer, "closed", **mail)
+    assert api.sql("SELECT count(*) AS n FROM users WHERE deleted_at IS NOT NULL")[0]["n"] == 1

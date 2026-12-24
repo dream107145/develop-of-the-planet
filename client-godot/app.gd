@@ -20,6 +20,8 @@ var countries: Array = []  # the player's own
 var leading := {}  # the country that was open last; it may be the practice country
 var no_practice := false  # the player skipped the tutorial since the program started
 var planets: Array = []
+var documents := OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS)  # tests change this
+var invite_only := false  # this server only takes people with a code
 var maps := {}  # planet id -> map; a map never changes
 var globes := {}  # planet id -> its picture, kept on disk for the next start
 var reduced_motion := false
@@ -198,6 +200,12 @@ func load_player() -> String:
 	var me: Dictionary = await api.fetch("me")
 	if not me.ok:
 		return me.message
+	if not me.data.confirmed:
+		player = me.data
+		countries = []
+		if screen_name == "menu":
+			screen.fill()
+		return ""
 	var mine: Dictionary = await api.fetch("me/countries")
 	if not mine.ok:
 		return mine.message
@@ -296,6 +304,8 @@ func sign_out() -> void:
 func resume() -> void:
 	if not api.token:
 		go("login")
+	elif player and not player.confirmed:
+		go("login", {"mode": "confirm"})
 	elif countries:
 		go("overview", {"country": countries[0]})
 	elif player and not player.practiced and not no_practice:
@@ -319,6 +329,8 @@ func _ping() -> void:
 	var reply: Dictionary = await api.fetch("health")
 	var was := _online
 	_online = reply.ok
+	if _online:
+		invite_only = reply.data.get("invite_only", false)
 	_ping_wait = 10.0 if _online else 2.0
 	_dot.add_theme_color_override("font_color", UI.GOOD if _online else UI.BAD)
 	# The first answer also waits for a connection, and a failed one only shows how long we waited.

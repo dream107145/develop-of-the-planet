@@ -5,6 +5,7 @@ signal planet_changed(about: Array)  # "all", "own" or "market"; see the server'
 signal session_ended
 signal live_changed(on: bool)
 
+const SPACING := 0.5  # seconds between two reports: after a break the planet makes many hours at once
 const FILE := "user://session.dat"
 var server := "http://127.0.0.1:8765"
 var token := ""
@@ -15,6 +16,8 @@ var _planet := ""
 var _country := ""
 var _greeted := false
 var _retry := 0.0
+var _news := {}  # what has changed since the last report
+var _quiet := 0.0  # seconds until the next one
 
 
 func load_session() -> void:
@@ -70,7 +73,13 @@ func send(method: int, path: String, body: Variant = null, extra := {}) -> Dicti
 
 
 func fetch(path: String) -> Dictionary:
-	return await send(HTTPClient.METHOD_GET, path)
+	var reply: Dictionary = await send(HTTPClient.METHOD_GET, path)
+	for wait in [1.0, 2.0, 4.0]:  # the server asks for patience
+		if reply.status != 429 or not is_inside_tree():
+			break
+		await get_tree().create_timer(wait).timeout
+		reply = await send(HTTPClient.METHOD_GET, path)
+	return reply
 
 
 func post(path: String, body: Variant = null, extra := {}) -> Dictionary:
@@ -96,6 +105,8 @@ func watch(planet: String, country := "") -> void:
 	_planet = planet
 	_country = country
 	_retry = 0.0
+	_news = {}
+	_quiet = 0.0
 	if _socket:
 		_socket.close()
 	_socket = null
@@ -121,20 +132,23 @@ func _process(delta: float) -> void:
 			if _socket.connect_to_url(server.replace("http", "ws") + "/api/v1/events") != OK:
 				_socket = null
 		return
+	_quiet -= delta
 	_socket.poll()
 	match _socket.get_ready_state():
 		WebSocketPeer.STATE_OPEN:
 			if not _greeted:
 				_greeted = true
 				_socket.send_text(JSON.stringify({"token": token, "planet": _planet, "country": _country}))
-			var news := {}
 			while _socket.get_available_packet_count():
 				var message: Variant = JSON.parse_string(_socket.get_packet().get_string_from_utf8())
 				for what in message.get("about", ["all"]) if message is Dictionary else ["all"]:
-					news[what] = true
-			if news:  # the first message after connecting also lands here, so nothing missed stays missed
+					_news[what] = true
+			if _news and _quiet <= 0:  # the first message after connecting also lands here, so nothing missed stays missed
 				_set_live(true)
-				planet_changed.emit(news.keys())
+				_quiet = SPACING
+				var news := _news.keys()
+				_news = {}
+				planet_changed.emit(news)
 		WebSocketPeer.STATE_CLOSED:
 			_socket = null
 			_set_live(false)

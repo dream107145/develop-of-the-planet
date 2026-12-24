@@ -10,9 +10,11 @@ from fastapi import APIRouter, FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from starlette.middleware.gzip import GZipMiddleware
 
-from app.api import auth, countries, errors, events, planets, practice
+from app.api import auth, countries, errors, events, limits, planets, practice
+from app.domain.errors import RuleError
 from app.domain.rules import Rules
 from app.migrate import current_version, read_migrations
+from app.services import mail
 from app.settings import Settings, load_settings
 
 log = logging.getLogger("app.api")
@@ -44,6 +46,8 @@ async def health(request: Request):
         "schema_version": found,
         "schema_version_needed": needed,
         "rules_version": Rules().version,
+        "invite_only": request.app.state.settings.invite_only,
+        "sends_email": bool(request.app.state.settings.mail_url),
     }
     return JSONResponse(body, 200 if ok else 503)
 
@@ -63,12 +67,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             await asyncio.gather(listening, return_exceptions=True)
 
     app = FastAPI(title="Develop of the Planet", version="0.1.0", lifespan=lifespan)
+    app.state.settings, app.state.send_mail = settings, mail.send
     app.state.schema_version = len(read_migrations())
     errors.install(app)
+    flood = limits.Limits() if settings.limits else None
 
     @app.middleware("http")
     async def add_request_id(request: Request, call_next):
         request.state.request_id = str(uuid.uuid4())
+        try:
+            if flood:
+                flood.check(request)
+            limits.check_size(request)
+        except RuleError as error:
+            return errors.problem(request, errors.STATUS[error.code], error.code, error.detail)
         response = await call_next(request)
         response.headers["X-Request-ID"] = request.state.request_id
         return response

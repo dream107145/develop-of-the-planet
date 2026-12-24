@@ -11,6 +11,7 @@ import socket
 import subprocess
 import tempfile
 import uuid
+from functools import partial
 from pathlib import Path
 
 import asyncpg
@@ -110,30 +111,49 @@ def migrated_url(database_server, template):
 
 @pytest.fixture
 def api(migrated_url):
+    from app.settings import Settings
+
+    yield from _client(Settings(migrated_url, limits=False))
+
+
+@pytest.fixture
+def closed_api(migrated_url):
+    """A server as for the alpha: invitations, checked addresses and limits. `mails` holds what it sent."""
+    from app.settings import Settings
+
+    yield from _client(Settings(migrated_url, True, "smtps://mail.example.com", "game@example.com"))
+
+
+def _client(settings):
     """A test client on a new database, with a helper to run SQL."""
     from app.api.main import create_app
-    from app.settings import Settings
     from fastapi.testclient import TestClient
 
     async def query(text, *args):
-        conn = await asyncpg.connect(migrated_url)
+        conn = await asyncpg.connect(settings.database_url)
         try:
             return await conn.fetch(text, *args)
         finally:
             await conn.close()
 
-    with TestClient(create_app(Settings(migrated_url)), base_url="http://testserver/api/v1/") as client:
+    with TestClient(create_app(settings), base_url="http://testserver/api/v1/") as client:
         client.sql = lambda text, *args: asyncio.run(query(text, *args))
-        client.database_url = migrated_url
+        client.database_url, client.mails = settings.database_url, []
+        client.app.state.send_mail = lambda _url, _from, *mail: client.mails.append(mail)
         yield client
 
 
 @pytest.fixture
-def make_planet(api):
+def make_planet(api, make_planet_on):
     """Create a planet on the test client's database: make_planet(slots=3) returns its id."""
+    return partial(make_planet_on, api)
+
+
+@pytest.fixture
+def make_planet_on():
     from app.services.planets import create_planet
 
-    def make(slots=3, seed=1, **more):
+    def make(api, slots=3, seed=1, **more):
         async def go():
             conn = await asyncpg.connect(api.database_url)
             try:
@@ -147,11 +167,16 @@ def make_planet(api):
 
 
 @pytest.fixture
-def make_players(api):
+def make_players(api, make_players_on):
     """Signed-in players, made directly in the database to skip slow password hashing and sign-up limits."""
+    return partial(make_players_on, api)
+
+
+@pytest.fixture
+def make_players_on():
     from app.services.accounts import _digest
 
-    def make(count):
+    def make(api, count):
         headers = []
         for _ in range(count):
             token = secrets.token_hex(8)
