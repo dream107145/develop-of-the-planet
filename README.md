@@ -84,7 +84,7 @@ python -m app.admin make-admin EMAIL                          # signing in then 
 The [server guide](docs/SERVER_GUIDE.md) starts all of this by itself. To back up the planet on this computer:
 
 ```
-$env:BACKUP_FOLDER="D:\planet-backups"; python -m app.workers.backup now
+$env:PYTHONPATH="server"; $env:BACKUP_FOLDER="D:\planet-backups"; python -m app.workers.backup now
 python -m app.workers.backup list
 ```
 
