@@ -105,7 +105,7 @@ func _ready() -> void:
 	_arrange()
 	resized.connect(_arrange)
 	focus_country()
-	app.api.watch(country.planet_id)
+	app.api.watch(country.planet_id, country.id)
 	await refresh()
 	if args.has("section") and is_inside_tree():
 		open(args.section)
@@ -246,7 +246,15 @@ func warnings() -> Array:
 	return all
 
 
-func refresh() -> void:
+## Something has changed on the planet. Read only what it concerns.
+func hear(about: Array) -> void:
+	if "all" in about or "own" in about or state.is_empty():
+		refresh("all" in about)
+	elif section_name == "trade":  # orders of other countries
+		section.renew()
+
+
+func refresh(with_map := true) -> void:
 	var path := "countries/%s/" % country.id
 	var reply: Dictionary = await app.api.fetch(path + "dashboard")
 	if not is_inside_tree():
@@ -264,6 +272,8 @@ func refresh() -> void:
 	_top.when.tooltip_text = "Planet time. One hour here takes %s. The numbers change once a planet hour." % hour_takes(data.planet)
 	if first and _side.visible:
 		focus_country()
+	if not with_map:
+		return
 	var all: Dictionary = await app.api.fetch("planets/%s/charters" % country.planet_id)
 	if all.ok and is_inside_tree():
 		_map.show_countries(all.data.charters)

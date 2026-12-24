@@ -1,13 +1,16 @@
 """Live updates over a WebSocket.
 
-The client sends {"token": "...", "planet": "..."} first. The server answers with the planet's current version
-and sends a new message after every committed change. Messages carry no data: the client then reads what it
-shows again, so a lost message or a reconnect can never leave it with wrong numbers.
+The client sends {"token": "...", "planet": "...", "country": "..."} first; the player's own country may be
+left out. The server answers with the planet's current version and sends a new message after every committed
+change that concerns this player. Messages carry no data, only what they are about: "all" (an hour has passed,
+or a country is new), "own" (the player's country) or "market" (orders of others). The client then reads what
+it shows again, so a lost message or a reconnect can never leave it with wrong numbers.
 """
 
 import asyncio
 import json
 import logging
+import random
 from uuid import UUID
 
 import asyncpg
@@ -15,10 +18,30 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
 from app.domain.errors import RuleError
 from app.services import accounts
+from app.services.commands import own_country
 
 log = logging.getLogger("app.events")
 router = APIRouter()
 CHANNEL = "planet_changes"
+
+
+SPREAD = 0.03  # seconds for each listener: they must not all read the new hour in the same moment
+
+
+class Listener:
+    def __init__(self, country: str | None):
+        self.country, self.about, self.event = country, {"all"}, asyncio.Event()
+        self.event.set()
+
+    def tell(self, news: dict) -> None:
+        if news.get("everyone") or self.country is None:
+            self.about.add("all")
+        elif self.country in news["countries"]:
+            self.about.add("own")
+        if news.get("market"):
+            self.about.add("market")
+        if self.about:
+            self.event.set()
 
 
 class Hub:
@@ -26,19 +49,19 @@ class Hub:
 
     def __init__(self, url: str):
         self.url = url
-        self.waiting: dict[str, set[asyncio.Event]] = {}
+        self.waiting: dict[str, set[Listener]] = {}
 
-    def _wake(self, planet: str | None = None) -> None:
-        groups = self.waiting.values() if planet is None else [self.waiting.get(planet, ())]
+    def _wake(self, news: dict | None = None) -> None:
+        groups = self.waiting.values() if news is None else [self.waiting.get(news["planet"], ())]
         for group in groups:
-            for event in group:
-                event.set()
+            for listener in group:
+                listener.tell(news or {"everyone": True})
 
     async def _listen(self) -> None:
         conn, closed = await asyncpg.connect(self.url, timeout=5), asyncio.Event()
         try:
             conn.add_termination_listener(lambda _: closed.set())
-            await conn.add_listener(CHANNEL, lambda _c, _p, _ch, planet: self._wake(planet))
+            await conn.add_listener(CHANNEL, lambda _c, _p, _ch, text: self._wake(json.loads(text)))
             self._wake()  # something may have changed while nobody was listening
             await closed.wait()
         finally:
@@ -66,24 +89,31 @@ async def events(socket: WebSocket) -> None:
     pool, hub = socket.app.state.pool, socket.app.state.hub
     try:
         hello = json.loads(await asyncio.wait_for(socket.receive_text(), 10))
-        await accounts.user_of(pool, str(hello["token"]))
-        planet = UUID(str(hello["planet"]))
+        user = await accounts.user_of(pool, str(hello["token"]))
+        planet, country = UUID(str(hello["planet"])), None
         await _current(pool, planet)
+        if hello.get("country"):
+            _, country = await own_country(pool, user.id, UUID(str(hello["country"])))
     except (RuleError, KeyError, ValueError, TypeError, TimeoutError):
         await socket.close(4401)
         return
     except WebSocketDisconnect:
         return
-    changed = asyncio.Event()
-    changed.set()
+    listener = Listener(country)
     group = hub.waiting.setdefault(str(planet), set())
-    group.add(changed)
+    group.add(listener)
 
     async def send() -> None:
+        first = True
         while True:
-            await changed.wait()
-            changed.clear()  # several quick changes become one message
-            await socket.send_json(await _current(pool, planet))
+            await listener.event.wait()
+            if "all" in listener.about and not first:
+                await asyncio.sleep(random.random() * min(1, SPREAD * (len(group) - 1)))
+            first = False
+            about = sorted(listener.about)  # several quick changes become one message
+            listener.about.clear()
+            listener.event.clear()
+            await socket.send_json(await _current(pool, planet) | {"about": about})
 
     async def wait_for_close() -> None:
         while True:
@@ -93,7 +123,7 @@ async def events(socket: WebSocket) -> None:
     try:
         await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
     finally:
-        group.discard(changed)
+        group.discard(listener)
         for task in tasks:
             task.cancel()
         await asyncio.wait(tasks)

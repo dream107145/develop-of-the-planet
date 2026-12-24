@@ -256,3 +256,88 @@ def test_closed_sockets_are_forgotten(world):
             return
         time.sleep(0.02)
     raise AssertionError("sockets are still registered")
+
+
+def test_players_hear_only_what_concerns_them(world):
+    """A decision wakes only its own player, an order the market page, and an hour everyone."""
+
+    def lead(n):
+        return world.get("me/countries", headers=world.players[n]).json()["countries"][0]["id"]
+
+    def decide(n, method, path, body, key):
+        reply = world.request(
+            method,
+            f"countries/{lead(n)}/{path}",
+            headers=world.players[n] | {"Idempotency-Key": key},
+            json=body,
+        )
+        assert reply.status_code in (200, 201), reply.text
+
+    hello = {
+        "token": world.players[0]["Authorization"].split()[1],
+        "planet": world.planet,
+        "country": lead(0),
+    }
+    with world.websocket_connect("/api/v1/events") as socket:
+        socket.send_json(hello)
+        assert socket.receive_json()["about"] == ["all"]
+        time.sleep(0.5)  # the hub wakes everybody once when it has connected
+        decide(0, "PUT", "staffing/farm", {"percent": 70}, "first-staff")
+        while socket.receive_json()["about"] != ["own"]:
+            pass
+        decide(1, "PUT", "staffing/farm", {"percent": 90}, "other-staff")  # not for me
+        decide(0, "PUT", "staffing/farm", {"percent": 80}, "mine-staff")
+        mine = socket.receive_json()
+        sale = {"resource": "food", "side": "sell", "lots": 5, "price_minor": 150_000, "hours": 24}
+        decide(1, "POST", "orders", sale, "other-order")
+        market = socket.receive_json()
+
+        async def hour():
+            conn = await connect(world)
+            start = await conn.fetchval("SELECT started_at FROM planets")
+            await clock.Clock().run_due(conn, start + timedelta(hours=1))
+            await conn.close()
+
+        asyncio.run(hour())
+        later = socket.receive_json()
+    assert (mine["about"], market["about"], later["about"]) == (["own"], ["market"], ["all"])
+
+
+def test_live_updates_refuse_a_foreign_country(world):
+    theirs = world.get("me/countries", headers=world.players[1]).json()["countries"][0]["id"]
+    hello = {"token": world.players[0]["Authorization"].split()[1], "planet": world.planet, "country": theirs}
+    with world.websocket_connect("/api/v1/events") as socket:
+        socket.send_json(hello)
+        with pytest.raises(WebSocketDisconnect):
+            socket.receive_json()
+
+
+def test_old_money_records_are_summed_up_without_changing_a_sum(world):
+    sums = """SELECT account, memo, (minute - 1) / 1440 AS day, sum(amount)::bigint AS amount
+              FROM ledger_postings p JOIN ledger_transactions t
+              ON (t.planet_id, t.id) = (p.planet_id, p.transaction_id)
+              GROUP BY 1, 2, 3 HAVING sum(amount) <> 0 ORDER BY 1, 2, 3"""
+
+    async def go():
+        conn = await connect(world)
+        start = await conn.fetchval("SELECT started_at FROM planets")
+        c = clock.Clock()
+        for day in range(1, 14):
+            await c.run_due(conn, start + timedelta(days=day))
+        before = [tuple(r) for r in await conn.fetch(sums)]
+        count = await conn.fetchval("SELECT count(*) FROM ledger_postings")
+        rounds = 0
+        while await clock.sum_old_records(conn):
+            rounds += 1
+        after = [tuple(r) for r in await conn.fetch(sums)]
+        left = await conn.fetchval("SELECT count(*) FROM ledger_postings")
+        again = await PlanetStore.load(conn, world.planet, load_catalog())
+        await again.advance_hour(conn)  # and the planet goes on
+        with pytest.raises(asyncpg.RaiseError):
+            await conn.execute("DELETE FROM ledger_postings")
+        await conn.close()
+        return before, after, count, left, rounds
+
+    before, after, count, left, rounds = asyncio.run(go())
+    assert before == after and rounds == 3 and left < count * 0.85
+    sound(world)

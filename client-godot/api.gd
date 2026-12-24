@@ -1,7 +1,7 @@
 extends Node
 ## Everything that talks to the server. The client never calculates money, goods or ownership.
 
-signal planet_changed
+signal planet_changed(about: Array)  # "all", "own" or "market"; see the server's events.py
 signal session_ended
 signal live_changed(on: bool)
 
@@ -12,6 +12,7 @@ var remember := true
 var live := false
 var _socket: WebSocketPeer
 var _planet := ""
+var _country := ""
 var _greeted := false
 var _retry := 0.0
 
@@ -88,10 +89,12 @@ func _failed(status: int, code: String, message: String) -> Dictionary:
 
 
 ## Follow one planet's changes, reconnecting as needed. An empty id stops.
-func watch(planet: String) -> void:
-	if planet == _planet:
+## With the player's own country, only what concerns it is reported.
+func watch(planet: String, country := "") -> void:
+	if planet == _planet and country == _country:
 		return
 	_planet = planet
+	_country = country
 	_retry = 0.0
 	if _socket:
 		_socket.close()
@@ -123,14 +126,15 @@ func _process(delta: float) -> void:
 		WebSocketPeer.STATE_OPEN:
 			if not _greeted:
 				_greeted = true
-				_socket.send_text(JSON.stringify({"token": token, "planet": _planet}))
-			var news := false
+				_socket.send_text(JSON.stringify({"token": token, "planet": _planet, "country": _country}))
+			var news := {}
 			while _socket.get_available_packet_count():
-				_socket.get_packet()
-				news = true
+				var message: Variant = JSON.parse_string(_socket.get_packet().get_string_from_utf8())
+				for what in message.get("about", ["all"]) if message is Dictionary else ["all"]:
+					news[what] = true
 			if news:  # the first message after connecting also lands here, so nothing missed stays missed
 				_set_live(true)
-				planet_changed.emit()
+				planet_changed.emit(news.keys())
 		WebSocketPeer.STATE_CLOSED:
 			_socket = null
 			_set_live(false)

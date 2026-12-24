@@ -84,8 +84,10 @@ func _ready() -> void:
 		if screen_name not in ["menu", "login"]:
 			go("login")
 			say("Your session has ended. Please sign in again."))
-	api.planet_changed.connect(func():
-		if screen and screen.has_method("refresh"):
+	api.planet_changed.connect(func(about):
+		if screen and screen.has_method("hear"):
+			screen.hear(about)
+		elif screen and screen.has_method("refresh"):
 			screen.refresh())
 	api.live_changed.connect(func(on):
 		_show_live()

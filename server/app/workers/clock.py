@@ -23,6 +23,20 @@ CHECK_EVERY = 1  # seconds
 BATCH = 24  # hours per planet before the next planet gets its turn
 
 
+KEEP_DAYS = 10  # days whose money records stay hourly; players see seven
+
+
+async def sum_old_records(conn) -> int:
+    """Sum up the money records of one old day for each planet. Returns how many records are gone."""
+    days = await conn.fetch(
+        """SELECT p.id, d.day FROM planets p CROSS JOIN LATERAL (
+               SELECT coalesce(max(day) + 1, 0) AS day FROM ledger_days_summed WHERE planet_id = p.id) d
+           WHERE p.practice_user IS NULL AND (d.day + 1 + $1) * 1440 <= p.minute""",
+        KEEP_DAYS,
+    )
+    return sum([await conn.fetchval("SELECT sum_ledger_day($1, $2) + 1", *row) for row in days])
+
+
 class Clock:
     def __init__(self):
         self.stores: dict = {}  # planets kept in memory between hours
@@ -70,7 +84,7 @@ async def run(url: str) -> None:
                     count = await clock.run_due(conn, datetime.now(UTC))
                     if count:
                         log.info("processed %d planet hours", count)
-                    else:
+                    elif not await sum_old_records(conn):
                         await asyncio.sleep(CHECK_EVERY)
             finally:
                 conn.terminate()  # a polite close can hang or fail on a broken connection

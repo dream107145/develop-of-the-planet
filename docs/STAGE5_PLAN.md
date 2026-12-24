@@ -1,6 +1,6 @@
 # Stage 5 plan: closed alpha
 
-**Status:** proposed on 2026-12-24, waiting for the owner's approval of decisions W1 to W6.
+**Status:** approved by the owner on 2026-12-24, including decisions W1 to W6 (V3-029 to V3-034). J1 is built.
 
 **Goal:** 24 invited people play over the internet on one planet with 24 computer-run countries. The game stays correct, safe and fast, and we learn whether it is fun.
 
@@ -31,6 +31,8 @@ I put 48 active countries on a private test database, let them run for 14 planet
 - **Storage grows.** 14 planet days take about 120 MB, mostly the money records. In real time that is about 3 GB a year. At the speed of your own planet (60 times) it would be about 0.5 GB a day.
 - **Fast time breaks the offline promise.** The game protects a country for 48 planet hours. At 60 times the normal speed that is only 48 real minutes, and the 7 days of the autopilot are under 3 hours. See decision W2.
 - **Nobody can play over the internet yet.** There is no Windows program to hand out, no encrypted connection, no email check and no way to recover a password.
+
+**After J1** (`LOAD_TEST=1 python -m pytest -s server/tests/test_load.py`; same computer, a decision every 10 s per player, now with safe writing to disk): 95% of decisions take less than 0.13 s and of pages less than 0.05 s, and 95% of changes reach the players within 0.5 s. A player's game now reads again only what concerns that player, and money records older than ten days are summed up.
 
 ## 2. Scope
 

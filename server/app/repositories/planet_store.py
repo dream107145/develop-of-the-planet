@@ -82,6 +82,22 @@ def _load(text: str | None):
     return None if text is None else json.loads(text)
 
 
+def _whose(table: str, key: tuple, values: tuple) -> tuple:
+    """The countries that a table row is about."""
+    if table in ("accounts", "inventories"):
+        return (key[0].partition(":")[0],)
+    if table == "projects":
+        return (values[0],)
+    if table == "orders":
+        return (values[ORDER.index("cid")],)
+    if table in ("shipments", "contracts"):
+        names = SHIPMENT if table == "shipments" else CONTRACT
+        return values[names.index("seller")], values[names.index("buyer")]
+    if table == "reviews":
+        return values[REVIEW.index("a")], values[REVIEW.index("b")]
+    return (key[0],)
+
+
 def _rows(w: World) -> dict[str, dict[tuple, tuple]]:
     """The planet as table rows: {table: {key: values}}."""
     out: dict[str, dict[tuple, tuple]] = {t: {} for t in TABLES}
@@ -130,6 +146,7 @@ class PlanetStore:
     def __init__(self, planet_id, world: World, version: int, saved: dict, next_transaction: int):
         self.id, self.world, self.version = planet_id, world, version
         self._saved, self._next_transaction = saved, next_transaction
+        self._minute = world.minute
         self._mark_history()
 
     def _mark_history(self) -> None:
@@ -311,11 +328,28 @@ class PlanetStore:
                 await self._write_changes(conn, table, rows[table])
             next_transaction = await self._append_ledger(conn)
             await self._append_history(conn)
-            await conn.execute("SELECT pg_notify('planet_changes', $1)", str(self.id))  # sent on commit
+            news = json.dumps({"planet": str(self.id), **self._news(rows)})
+            await conn.execute("SELECT pg_notify('planet_changes', $1)", news)  # sent on commit
         self.version += 1
         self._saved, self._next_transaction = rows, next_transaction
+        self._minute = w.minute
         w.ledger.journal.clear()
         self._mark_history()
+
+    def _news(self, rows: dict) -> dict:
+        """Whom this save concerns, so that the other players need not read everything again."""
+        before = self._saved
+        everyone = self.world.minute != self._minute or rows["countries"].keys() != before["countries"].keys()
+        about: set[str] = set()
+        if not everyone:
+            for table in TABLES:
+                if table != "goods_flows":
+                    for key, values in before[table].items() ^ rows[table].items():
+                        about.update(_whose(table, key, values))
+            about &= {cid for (cid,) in rows["countries"]}
+        if everyone or not about or len(about) > 100:
+            return {"everyone": True}
+        return {"countries": sorted(about), "market": before["orders"] != rows["orders"]}
 
     async def _write_changes(self, conn, table: str, now: dict[tuple, tuple]) -> None:
         keys, values = TABLES[table]
