@@ -8,6 +8,7 @@ from app.api.limits import address_of
 from app.domain.errors import RuleError
 from app.services import accounts
 from app.services.accounts import User
+from app.services.moderation import suspension
 
 router = APIRouter()
 _bearer = HTTPBearer(auto_error=False)
@@ -21,12 +22,14 @@ async def any_account(
     return await accounts.user_of(request.app.state.pool, credentials.credentials)
 
 
-Account = Annotated[User, Depends(any_account)]  # may still lack a confirmed address
+Account = Annotated[User, Depends(any_account)]  # may be suspended, or lack a confirmed address
 
 
 def check_may_play(user: User, settings) -> None:
     if settings.invite_only and not user.confirmed:
         raise RuleError("EMAIL_UNCONFIRMED", "Please confirm your email address first.")
+    if text := suspension(user.suspended_until):
+        raise RuleError("SUSPENDED", text)
 
 
 async def current_user(user: Account, request: Request) -> User:
@@ -150,7 +153,11 @@ async def logout_everywhere(user: Account, request: Request) -> None:
 @router.get("/me")
 async def me(user: Account, request: Request) -> dict:
     """`practiced` says whether this player has finished the tutorial."""
-    done = await request.app.state.pool.fetchval("SELECT practiced_at FROM users WHERE id = $1", user.id)
+    pool = request.app.state.pool
+    done = await pool.fetchval("SELECT practiced_at FROM users WHERE id = $1", user.id)
+    decisions = await pool.fetchval(
+        "SELECT count(*) FROM decisions WHERE about = $1 AND kind IN ('rename', 'suspend')", user.id
+    )
     return {
         "id": user.id,
         "email": user.email,
@@ -158,6 +165,8 @@ async def me(user: Account, request: Request) -> dict:
         "practiced": done is not None,
         "confirmed": user.confirmed or not request.app.state.settings.invite_only,
         "admin": user.role == "admin",
+        "suspended": suspension(user.suspended_until),
+        "decisions": decisions,
     }
 
 

@@ -78,6 +78,19 @@ python -m app.admin make-admin EMAIL                          # signing in then 
 
 `LOAD_TEST=1 python -m pytest -s server/tests/test_load.py` measures the speed with 48 countries and 24 players at once.
 
+### Reported names
+
+Players can report the name of a country, a capital or a president. Nothing happens until you decide. The player reads your reason and can object once.
+
+```
+python -m app.admin reports                                   # what waits for you; --all shows everything
+python -m app.admin report 3 rename --reason "Insulting"      # --to NAME chooses the new name
+python -m app.admin report 3 suspend --days 7 --reason "..."  # the country stays on its autopilot
+python -m app.admin report 3 dismiss --reason "A normal word"
+python -m app.admin appeal 5 accept --reason "You are right"  # 5 is the number of the decision
+python -m app.admin undo 5 --reason "A mistake"
+```
+
 ### Unusual trades
 
 The server records trades between two players that look arranged, and holds the contract points involved until you decide. It takes nothing away.

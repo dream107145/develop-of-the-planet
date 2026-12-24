@@ -19,7 +19,7 @@ import pytest
 from app.content import load_catalog
 from app.domain import layout
 from app.repositories.planet_store import PlanetStore
-from app.services import accounts, second_step
+from app.services import accounts, moderation, second_step
 from app.services.planets import add_computers, create_planet
 from test_accounts import owner
 from test_claims import FLAG, claim, sound
@@ -210,9 +210,9 @@ def test_first_visit_from_sign_up_to_a_running_country(api, make_players, tmp_pa
 
 
 @pytest.mark.skipif(not os.environ.get("GODOT"), reason="set GODOT to the Godot program to run this")
-def test_joining_by_invitation(api, make_planet, tmp_path):
-    """Invitation, email code, new password, the administrator's digits, own data and leaving."""
-    make_planet(48)
+def test_joining_by_invitation(api, make_planet, make_players, tmp_path):
+    """Invitation, email code, new password, administrator's digits, decisions, own data and leaving."""
+    world, [reporter] = make_planet(48), make_players(1)
     guest = "guest@example.com"
     pictures = Path(os.environ.get("CLIENT_PICTURES", tmp_path)) / "closed"
 
@@ -227,6 +227,24 @@ def test_joining_by_invitation(api, make_planet, tmp_path):
         elif what == "player":
             owner(api, accounts.remove_admin, guest)
             text = "ok"
+        else:
+            text = "ok"
+            if what == "renamed":  # the guest leads a country, and somebody reports its name
+                session = make_players(1)[0]
+                api.sql(
+                    """UPDATE sessions SET user_id = (SELECT id FROM users WHERE email = $1)
+                       WHERE id = (SELECT id FROM sessions ORDER BY created_at DESC LIMIT 1)""",
+                    guest,
+                )
+                assert claim(api, world, 3, session, country_name="Rude Land").status_code == 201
+            if what != "lifted":
+                body = {"what": "country" if what == "renamed" else "player", "reason": "offensive"}
+                ok(api.post(f"planets/{world}/countries/3/report", headers=reporter, json=body))
+                kind = "rename" if what == "renamed" else "suspend"
+                newest = api.sql("SELECT max(id) AS id FROM reports")[0]["id"]
+                owner(api, moderation.decide, newest, kind, "Unkind words.")
+            else:
+                owner(api, moderation.undo, 2, "A mistake.")
         (pictures / "told").write_text(text)
 
     mail = {"INVITE_ONLY": "1", "MAIL_URL": "smtps://127.0.0.1:9", "MAIL_FROM": "game@example.com"}

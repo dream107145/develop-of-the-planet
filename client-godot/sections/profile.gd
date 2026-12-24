@@ -2,6 +2,7 @@ extends "res://sections/section.gd"
 ## 50 Country profile: the player's own, or another country's public one
 
 const Profile := preload("res://view/profile.gd")
+const Report := preload("res://view/report.gd")
 var slot := -1  # -1 is the player's own country
 var view := {}
 
@@ -40,3 +41,7 @@ func fill() -> void:
 		var back := UI.button("Back to the rankings", func(): home.open("rankings"))
 		back.name = "ToRankings"
 		add(back)
+		if not view.computer:
+			var report := UI.button("Report a name", Report.open.bind(home.app, home.country.planet_id, view), "Quiet")
+			report.name = "Report"
+			add(report)

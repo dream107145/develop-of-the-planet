@@ -6,7 +6,7 @@ import re
 import secrets
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 from uuid import UUID
 
 import asyncpg
@@ -43,6 +43,7 @@ class User:
     session: UUID
     role: str
     confirmed: bool
+    suspended_until: datetime | None
 
 
 def _digest(*parts: str) -> bytes:
@@ -282,7 +283,7 @@ async def _end_sessions(conn, user_id: UUID) -> None:
 async def user_of(pool, token: str) -> User:
     row = await pool.fetchrow(
         """SELECT u.id, u.email, u.name, s.id AS session, u.role,
-                  u.email_confirmed_at IS NOT NULL AS confirmed
+                  u.email_confirmed_at IS NOT NULL AS confirmed, u.suspended_until
            FROM sessions s JOIN users u ON u.id = s.user_id
            WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > now()""",
         _digest(token),
@@ -326,6 +327,11 @@ async def own_data(conn, user: User) -> dict:
             """SELECT p.name AS planet, c.country_name, c.capital_name, c.flag::text, c.focus, c.claimed_at
                FROM charters c JOIN planets p ON p.id = c.planet_id WHERE c.owner_id = $1"""
         ),
+        "reports_sent": await rows("SELECT at, what, name, reason, note FROM reports WHERE reporter = $1"),
+        "decided_about_you": await rows(
+            """SELECT d.at, d.kind, d.what, d.before, d.after, d.reason, a.text AS appeal, a.answer
+               FROM decisions d LEFT JOIN appeals a ON a.decision = d.id WHERE d.about = $1 ORDER BY d.id"""
+        ),
         "decisions": await rows(
             """SELECT at, minute, command, args::text, result::text FROM country_commands
                WHERE user_id = $1 ORDER BY at"""
@@ -335,7 +341,7 @@ async def own_data(conn, user: User) -> dict:
 
 async def delete(pool, user: User, password: str) -> None:
     """Remove the person from the account. The country and its money records stay, without a name."""
-    from app.services import practice  # which itself needs planets
+    from app.services import moderation, practice  # which themselves need this module
 
     if user.role == "admin":
         raise RuleError("FORBIDDEN", "Give up the administrator role before you delete this account.")
@@ -354,6 +360,7 @@ async def delete(pool, user: User, password: str) -> None:
                 user.id,
             )
             await conn.execute("UPDATE invitations SET note = '' WHERE used_by = $1", user.id)
+            await moderation.forget(conn, user.id)
             await conn.execute("DELETE FROM email_codes WHERE user_id = $1", user.id)
             await conn.execute("DELETE FROM sessions WHERE user_id = $1", user.id)
 

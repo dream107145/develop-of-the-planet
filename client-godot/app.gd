@@ -12,6 +12,7 @@ const SCREENS := {
 	"settings": preload("res://screens/settings.gd"), "planets": preload("res://screens/planets.gd"),
 	"map": preload("res://screens/map.gd"), "create": preload("res://screens/create.gd"),
 	"overview": preload("res://screens/overview.gd"), "practice": preload("res://screens/practice.gd"),
+	"decisions": preload("res://screens/decisions.gd"),
 }
 var api: Node = preload("res://api.gd").new()
 var persist := true  # tests turn this off
@@ -200,7 +201,7 @@ func load_player() -> String:
 	var me: Dictionary = await api.fetch("me")
 	if not me.ok:
 		return me.message
-	if not me.data.confirmed:
+	if not me.data.confirmed or me.data.suspended:
 		player = me.data
 		countries = []
 		if screen_name == "menu":
@@ -306,6 +307,8 @@ func resume() -> void:
 		go("login")
 	elif player and not player.confirmed:
 		go("login", {"mode": "confirm"})
+	elif player and player.suspended:
+		go("decisions")
 	elif countries:
 		go("overview", {"country": countries[0]})
 	elif player and not player.practiced and not no_practice:

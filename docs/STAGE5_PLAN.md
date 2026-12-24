@@ -1,6 +1,6 @@
 # Stage 5 plan: closed alpha
 
-**Status:** approved by the owner on 2026-12-24, including decisions W1 to W6 (V3-029 to V3-034). J1 to J3 are built.
+**Status:** approved by the owner on 2026-12-24, including decisions W1 to W6 (V3-029 to V3-034). J1 to J4 are built; J5 to J7 are open.
 
 **Goal:** 24 invited people play over the internet on one planet with 24 computer-run countries. The game stays correct, safe and fast, and we learn whether it is fun.
 

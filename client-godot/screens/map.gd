@@ -2,6 +2,7 @@ extends "res://screens/screen.gd"
 ## 04 Planet map and 05 Country selection: the panel shows the planet, or the chosen country.
 
 const Profile := preload("res://view/profile.gd")
+const Report := preload("res://view/report.gd")
 const Plots := preload("res://view/plots.gd")
 const SmallMap := preload("res://view/small_map.gd")
 const WIDE := 400
@@ -267,6 +268,10 @@ func _show_profile(slot: int) -> void:
 	UI.clear(_panel)
 	for part in Profile.parts(reply.data):
 		_panel.add_child(part)
+	if not reply.data.computer and slot != _map.mine:
+		var report := UI.button("Report a name", Report.open.bind(app, planet.id, reply.data), "Quiet")
+		report.name = "Report"
+		_panel.add_child(report)
 	_panel.add_child(UI.button("Back to the land", _fill, "Quiet"))
 
 

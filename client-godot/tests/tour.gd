@@ -650,6 +650,14 @@ func _rankings() -> String:
 	if not await until(func(): return "Solmark" in text() and "STORY" in text()):
 		return "another country's page does not open"
 	await shot("50_other_profile")
+	await press("Report")
+	await until(func(): return find("SendReport") != null)
+	app.screen.refresh()  # an hour passes while the player writes
+	await get_tree().create_timer(0.5).timeout
+	await shot("51_report")
+	await press("SendReport")
+	if not await until(func(): return find("SendReport") == null and "A person will look" in app._notice.text):
+		return "the report was not sent"
 	await press("ToRankings")
 	await press("Nav_Country")
 	await press("Nav_Profile")
@@ -867,6 +875,26 @@ func _closed() -> String:
 	await press("Go")
 	if not await at("practice"):
 		return "signing in again failed"
+	await ask_for("renamed")
+	app.go("menu")
+	await app.load_player()
+	await press("Decisions")
+	if not await until(func(): return "Unkind words." in text() and find("Object") != null):
+		return "the player does not learn why the name was changed"
+	app.screen.find_child("Words", true, false).text = "It is a family name."
+	await shot("67_decisions")
+	await press("Object")
+	if not await until(func(): return "You wrote: It is a family name." in text()):
+		return "the objection was not sent"
+	await ask_for("suspended")
+	await app.load_player()
+	app.go("menu")
+	await press("Start")
+	if not await until(func(): return app.screen_name == "decisions" and "stays on its autopilot" in text()):
+		return "a suspended player does not see why"
+	await shot("68_suspended")
+	await ask_for("lifted")
+	await app.load_player()
 	app.go("settings")
 	await press("SaveData")
 	if not await until(func(): return FileAccess.file_exists(out + "/develop-of-the-planet-my-data.json")):

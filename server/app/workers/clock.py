@@ -15,6 +15,7 @@ import asyncpg
 from app.content import load_catalog
 from app.domain.rules import HOUR
 from app.repositories.planet_store import PlanetStore
+from app.services import moderation
 from app.services.planet_time import moment_of
 from app.settings import load_settings
 
@@ -52,6 +53,7 @@ class Clock:
             if due:
                 if store is None or store.version != planet["version"]:  # for example after a claim
                     store = await PlanetStore.load(conn, planet_id, load_catalog())
+                await moderation.keep_autopilots(conn, store)
                 await store.advance_hour(conn)
         if store is not None:
             self.stores[planet_id] = store

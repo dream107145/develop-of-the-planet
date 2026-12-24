@@ -11,13 +11,14 @@ from test_accounts import owner
 from test_claims import BODY, claim
 from test_commands import FARM
 
-ROLES = ("nobody", "unconfirmed", "player", "president", "administrator")
+ROLES = ("nobody", "unconfirmed", "suspended", "player", "president", "administrator")
 MAY = {
     "everyone": set(ROLES),
-    "account": set(ROLES[1:]),  # also before the address is confirmed
-    "leaver": set(ROLES[1:4]),  # an administrator must give up that role first
-    "player": set(ROLES[2:]),
+    "account": set(ROLES[1:]),  # also before the address is confirmed, or while suspended
+    "leaver": set(ROLES[1:5]),  # an administrator must give up that role first
+    "player": set(ROLES[3:]),
     "president": {"president"},
+    "administrator": {"administrator"},
 }
 SALE = {"resource": "food", "side": "sell", "lots": 1, "price_minor": 150_000, "hours": 24}
 DEAL = {"side": "sell", "resource": "food", "lots": 1, "price_minor": 170_000, "days": 2, "partner_slot": 1}
@@ -43,6 +44,10 @@ ROUTES = {
     "POST /auth/confirm/again": ("account", None),
     "POST /auth/logout": ("account", None),
     "POST /auth/logout-everywhere": ("account", None),
+    "GET /me/decisions": ("account", None),
+    "POST /me/decisions/{decision}/appeal": ("account", {"text": "This is my real name."}),
+    f"POST {WORLD}/countries/{{slot}}/report": ("player", {"what": "country", "reason": "other"}),
+    "GET /admin/moderation": ("administrator", None),
     "GET /me/countries": ("player", None),
     "GET /practice": ("player", None),
     "POST /practice": ("player", None),
@@ -90,17 +95,21 @@ def world(closed_api, make_planet_on, make_players_on):
     """A player per role. The country in every path belongs to the president."""
     api = closed_api
     api.planet = make_planet_on(api, 4)
-    unconfirmed, player, president, admin = make_players_on(api, 4)
+    unconfirmed, suspended, player, president, admin = make_players_on(api, 5)
     names = {r["name"]: r["id"] for r in api.sql("SELECT id, name FROM users")}
     api.sql("UPDATE users SET email_confirmed_at = now()")
     me = api.get("me", headers=unconfirmed).json()
     api.sql("UPDATE users SET email_confirmed_at = NULL WHERE id = $1", names[me["name"]])
+    api.sql(
+        "UPDATE users SET suspended_until = 'infinity' WHERE id = $1",
+        names[api.get("me", headers=suspended).json()["name"]],
+    )
     api.land = claim(api, api.planet, 0, president).json()["country"]["id"]
     api.sql(
         "UPDATE users SET role = 'admin', second_secret = 'x' WHERE id = $1",
         names[api.get("me", headers=admin).json()["name"]],
     )
-    api.who = dict(zip(ROLES, ({}, unconfirmed, player, president, admin), strict=True))
+    api.who = dict(zip(ROLES, ({}, unconfirmed, suspended, player, president, admin), strict=True))
     return api
 
 
@@ -120,6 +129,7 @@ def test_only_the_right_roles_get_through(world, role):
             project_id=1,
             order_id=1,
             contract_id=1,
+            decision=1,
             building="farm",
         )
         headers = world.who[role] | {"Idempotency-Key": f"matrix-{number:04}"}
@@ -129,6 +139,7 @@ def test_only_the_right_roles_get_through(world, role):
         assert refused == (role not in MAY[group]), (role, route, reply.status_code, reply.text)
         if refused:  # and for the right reason
             wanted = {"nobody": "AUTHENTICATION_REQUIRED", "unconfirmed": "EMAIL_UNCONFIRMED"}
+            wanted["suspended"] = "SUSPENDED"
             assert reply.json()["error"]["code"] == wanted.get(role, "FORBIDDEN"), route
 
 

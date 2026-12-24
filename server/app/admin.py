@@ -6,7 +6,7 @@ import asyncio
 import asyncpg
 
 from app.domain.errors import RuleError
-from app.services import accounts, reviews, second_step
+from app.services import accounts, moderation, reviews, second_step
 from app.services.planet_time import set_speed
 from app.services.planets import add_computers, create_planet, update_rules
 from app.settings import load_settings
@@ -49,6 +49,21 @@ async def main() -> None:
         ("recovery-code", "a code for a new password, for a player you know who cannot get the email"),
     ):
         commands.add_parser(name, help=text).add_argument("email")
+    seen = commands.add_parser("reports", help="reported names and appeals that wait for your decision")
+    seen.add_argument("--all", action="store_true", help="also show everything decided so far")
+    judge = commands.add_parser("report", help="decide a report; the player reads your reason and can appeal")
+    judge.add_argument("number", type=int)
+    judge.add_argument("decision", choices=("rename", "suspend", "dismiss"))
+    judge.add_argument("--reason", required=True)
+    judge.add_argument("--to", help="the new name; without it a neutral one")
+    judge.add_argument("--days", type=int, choices=range(1, 366), metavar="1..365", help="else until undone")
+    judge = commands.add_parser("appeal", help="answer an appeal; accepting undoes the decision")
+    judge.add_argument("decision", type=int, help="number of the decision")
+    judge.add_argument("answer", choices=("accept", "refuse"))
+    judge.add_argument("--reason", required=True)
+    back = commands.add_parser("undo", help="undo a decision")
+    back.add_argument("decision", type=int)
+    back.add_argument("--reason", required=True)
     args = parser.parse_args()
     conn = await asyncpg.connect(load_settings().database_url, timeout=10)
     try:
@@ -63,6 +78,18 @@ async def main() -> None:
         elif args.command == "review":
             await reviews.decide(conn, args.case, args.decision == "fine")
             print("Saved. Both players get a message.")
+        elif args.command == "reports":
+            found = moderation.in_words(await moderation.waiting(conn, args.all))
+            print("\n".join(found) or "Nothing waits for a decision.")
+        elif args.command == "report":
+            done = await moderation.decide(conn, args.number, args.decision, args.reason, args.to, args.days)
+            print(f"Saved as decision {done}. To take it back: undo {done} --reason ...")
+        elif args.command == "appeal":
+            await moderation.answer(conn, args.decision, args.answer == "accept", args.reason)
+            print("Saved. The player can read your answer.")
+        elif args.command == "undo":
+            await moderation.undo(conn, args.decision, args.reason)
+            print("Undone. The first decision stays in the list, together with this one.")
         elif args.command == "invite":
             print("\n".join(await accounts.invite(conn, args.count, args.note)))
             print("Write these codes down now. They cannot be shown again.")
