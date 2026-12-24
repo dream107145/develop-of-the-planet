@@ -88,6 +88,15 @@ class Project(Construction):
     max_price_minor: Money
 
 
+class Town(BaseModel):
+    x: Annotated[int, Field(ge=0, le=10**6)]
+    y: Annotated[int, Field(ge=0, le=10**6)]
+
+
+class ConfirmedTown(Town):
+    max_price_minor: Money
+
+
 class Purchase(BaseModel):
     resource: Name
     lots: Lots
@@ -160,6 +169,23 @@ async def start_project(
     )
     command = "upgrade" if body.from_level >= 0 else "build"
     return await _do(request, user, country_id, key, command, args, body.max_price_minor)
+
+
+@router.post("/countries/{country_id}/towns/preview")
+async def preview_town(country_id: UUID, body: Town, user: CurrentUser, request: Request) -> dict:
+    async with request.app.state.pool.acquire() as conn:
+        return await commands.preview_town(conn, user.id, country_id, body.x, body.y)
+
+
+@router.post("/countries/{country_id}/towns", status_code=201)
+async def found_town(
+    country_id: UUID, body: ConfirmedTown, user: CurrentUser, request: Request, key: Key
+) -> dict:
+    async with request.app.state.pool.acquire() as conn:
+        result = await commands.found_town(
+            conn, user.id, country_id, key, body.x, body.y, body.max_price_minor
+        )
+        return {"result": result, "management": await management.management(conn, user.id, country_id)}
 
 
 @router.post("/countries/{country_id}/projects/{project_id}/cancel")

@@ -49,7 +49,7 @@ func fill() -> void:
 		_upgrade = {}
 		_ask_upgrade()
 	var b: Dictionary = home.building(type)
-	add(UI.row([Building.new(type, level, 110), UI.grow(UI.column([UI.label(UI.words(type), "Heading"), UI.label("Level %d, on plot %d" % [level + 1, plot + 1], "Strong"), UI.label(WHAT[type], "Muted", true)], 2))], 14))
+	add(UI.row([Building.new(type, level, 110), UI.grow(UI.column([UI.label(UI.words(type), "Heading"), UI.label("Level %d, on %s" % [level + 1, home.plots.title(plot).replace("Plot", "plot")], "Strong"), UI.label(WHAT[type], "Muted", true)], 2))], 14))
 	line()
 	title("ALL %d OF THIS TYPE" % b.count if b.count > 1 else "NOW")
 	var name := UI.label("Running")

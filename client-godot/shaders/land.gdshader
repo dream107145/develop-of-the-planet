@@ -12,10 +12,12 @@ uniform sampler2D banks : filter_linear, repeat_disable; // how close a river or
 uniform vec2 extent;
 uniform vec4 volcanoes[8];
 uniform float moving = 1.0;
-varying vec2 place;
+const float LEVEL = 22.0; // as in relief.gd
+const float TALL = 2.0;
+varying vec2 spot;
 
 void vertex() {
-	place = VERTEX;
+	spot = VERTEX;
 }
 
 vec4 at(vec2 here, float lod) {
@@ -28,6 +30,41 @@ vec4 at(vec2 here, float lod) {
 
 float up(vec2 here, float lod) {
 	return at(here, lod).r * 100.0 * S;
+}
+
+float lift(vec2 here, float lod) {
+	return max(0.0, at(here, lod).r * 100.0 - LEVEL) * TALL;
+}
+
+// The land is seen from an angle, as the buildings are, so high ground rises on the screen and covers what lies behind.
+vec2 seen(vec2 here, float lod) {
+	float most = max(at(here + vec2(0.0, 60.0), max(lod, 4.5)).r, max(at(here, max(lod, 4.5)).r, at(here + vec2(0.0, 120.0), max(lod, 4.5)).r)) * 100.0;
+	float top = min(150.0, (most * 2.0 + 8.0 - LEVEL) * TALL); // no ground around here rises further
+	if (top <= 0.0) {
+		return here;
+	}
+	float before = top;
+	for (int k = 1; k <= 25; k++) {
+		float far = top - float(k) * 6.0;
+		if (far < 0.0) {
+			break;
+		}
+		if (lift(here + vec2(0.0, far), lod) >= far) {
+			float low = far;
+			float high = before;
+			for (int n = 0; n < 5; n++) {
+				float middle = (low + high) * 0.5;
+				if (lift(here + vec2(0.0, middle), lod) >= middle) {
+					low = middle;
+				} else {
+					high = middle;
+				}
+			}
+			return here + vec2(0.0, (low + high) * 0.5);
+		}
+		before = far;
+	}
+	return here;
 }
 
 float small(vec2 q) {
@@ -74,8 +111,9 @@ vec3 region(vec2 q) {
 }
 
 void fragment() {
-	float px = fwidth(place.x); // map units in one screen pixel
+	float px = fwidth(spot.x); // map units in one screen pixel
 	float lod = max(0.0, log2(px * float(textureSize(relief, 0).x) / extent.x));
+	vec2 place = seen(spot, lod);
 	vec4 t = at(place, lod);
 	float high = t.r * 100.0;
 	float forest = t.g;
@@ -140,8 +178,8 @@ void fragment() {
 	// Fields: long plots in a turned grid, each with its own crop
 	if (t.b > 0.02) {
 		vec3 farms = region(q);
-		float turn = hash(farms.xy + 500.0) * 3.14;
-		vec2 r = mat2(vec2(cos(turn), sin(turn)), vec2(-sin(turn), cos(turn))) * n;
+		float turn = 0.785 + (hash(farms.xy + 500.0) - 0.5) * 0.5; // nearly along the streets of the towns
+		vec2 r = mat2(vec2(cos(turn), sin(turn)), vec2(-sin(turn), cos(turn))) * (n / vec2(1.0, 0.56));
 		r += 9.0 * vec2(noise(n * 0.012), noise(n * 0.012 + 20.0));
 		vec2 wide = vec2(64.0, 38.0);
 		float row = floor(r.y / wide.y);

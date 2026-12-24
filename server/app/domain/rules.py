@@ -17,7 +17,7 @@ LOT = 1000
 
 @dataclass(frozen=True)
 class Rules:
-    version: str = "v3-stage4-2"
+    version: str = "v3-stage4-3"
 
     # --- SPEC: charter, doc 15 section 3
     population: int = 1_000_000
@@ -54,6 +54,13 @@ class Rules:
     public_contract: int = 10_000 * C  # per day
     plots: int = 500  # V3-024; doc 15 started with 100
     deposit_types: int = 3  # of the four, per location
+    towns: int = 6  # V3-027: new towns besides the capital
+    town_cost: int = 5_000_000 * C
+    town_cost_step: int = 2_500_000 * C  # more for each town the country already has
+    town_hours: int = 12
+    town_materials: dict[str, int] = field(
+        default_factory=lambda: {"timber": 60 * LOT, "stone": 200 * LOT, "cement": 60 * LOT}
+    )
 
     # --- SPEC: daily economy, docs 02 and 15
     wage: int = 20 * C  # per post per day

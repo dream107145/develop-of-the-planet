@@ -5,7 +5,7 @@ import json
 from dataclasses import asdict
 from itertools import combinations
 
-from . import agents, autopilot, construction, contracts, layout, market, review, season
+from . import agents, autopilot, construction, contracts, layout, market, review, season, towns
 from .catalog import Catalog
 from .economy import advance
 from .errors import RuleError
@@ -137,6 +137,8 @@ class World:
                 result = construction.start(self, c, args["type"], -1, args.get("plot"))
             case "upgrade":
                 result = construction.start(self, c, args["type"], args["level"], args.get("plot"))
+            case "found_town":
+                result = towns.found(self, c, **args)
             case "cancel_project":
                 result = construction.cancel(self, c, args["project"])
             case "order":

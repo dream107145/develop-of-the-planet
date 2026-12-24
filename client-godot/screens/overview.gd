@@ -70,6 +70,9 @@ func _ready() -> void:
 		if slot != int(country.slot):
 			app.go("map", {"planet": {"id": country.planet_id, "name": country.planet}, "slot": slot}))
 	_map.plot_chosen.connect(_choose_plot)
+	_map.ground_chosen.connect(func(place):
+		if section_name == "build":
+			section.choose_site(place))
 	put(_top, PRESET_TOP_WIDE, 0, 0, 0, HIGH)
 	_top.country.pressed.connect(func(): _menu_box.visible = not _menu_box.visible)
 	_nav.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -130,6 +133,17 @@ func show_side(on: bool) -> void:
 	fill()
 
 
+## Show one of the country's towns; 0 is the capital.
+func show_town(n: int) -> void:
+	plots.here = clampi(n, 0, plots.towns.size() - 1)
+	focus_country()
+
+
+## The whole country, to choose land for a new town.
+func show_land() -> void:
+	_map.focus_on(int(country.slot), 0.95)
+
+
 func focus_country() -> void:
 	_map.focus_town(int(country.slot))
 
@@ -146,6 +160,7 @@ func open(name: String, tab := "") -> void:
 		section_name = name
 		_arrange()
 		if section.width() < 700:
+			plots.look(_map.in_view().get_center())
 			focus_country()
 	if tab:
 		section.tab = tab
@@ -177,7 +192,7 @@ func _choose_plot(n: int) -> void:
 
 ## Show a building type: one that stands, or the place in the catalog to build it.
 func open_type(type: String) -> void:
-	for n in plots.places.size():
+	for n in plots.places:
 		if plots.spot(n).get("type") == type and plots.spot(n).level >= 0:
 			_choose_plot(n)
 			return

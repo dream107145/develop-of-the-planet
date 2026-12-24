@@ -8,6 +8,7 @@ const CLOSE := 96.0  # map units along one square of small plants
 const CLOSE_UP := Vector2i(2048, 1280)  # pixels of the relief of the part in view
 const FAR_TREES := 0.5  # from this zoom on, trees are drawn one by one
 const NEAR_GRASS := 3.0
+const FLAT := 0.56  # as in the server's town plan
 var data := {}
 var relief: Relief
 var borders: Array[PackedVector2Array] = []  # closed rings
@@ -79,6 +80,11 @@ func _init(map: Dictionary) -> void:
 	_moving.append_array([_tree_look, _grass_look])
 
 
+## Where a place on the ground appears; high ground rises on the screen.
+func raised(at: Vector2) -> Vector2:
+	return relief.raised(at) if relief else at
+
+
 ## A country's land as one node.
 func area(slot: int) -> Polygon2D:
 	var part := Polygon2D.new()
@@ -130,11 +136,13 @@ func _ribbon(river: Dictionary) -> ArrayMesh:
 	while river.to_sea and mouth > 0 and not relief.is_land(points[mouth]):
 		mouth -= 1
 	for n in points.size():
-		var way := (points[mini(n + 1, last)] - points[maxi(n - 1, 0)]).normalized().orthogonal()
+		# Seen from an angle: a river that runs from left to right looks narrower
+		var way := ((points[mini(n + 1, last)] - points[maxi(n - 1, 0)]) / Vector2(1, FLAT)).normalized().orthogonal() * Vector2(1, FLAT)
+		var here := relief.raised(points[n])
 		if n:
 			gone += points[n].distance_to(points[n - 1])
 		for side in [-1, 1]:
-			sides.append(points[n] + way * side * river.widths[n])
+			sides.append(here + way * side * river.widths[n])
 			uvs.append(Vector2((side + 1) / 2.0, gone))
 			var c := _way(way * side)
 			if river.to_sea:
@@ -144,7 +152,8 @@ func _ribbon(river: Dictionary) -> ArrayMesh:
 
 
 func _pool(lake: Dictionary) -> ArrayMesh:
-	var points := PackedVector2Array([lake.middle])
+	var middle := relief.raised(lake.middle)
+	var points := PackedVector2Array([middle])
 	var uvs := PackedVector2Array([Vector2(0.5, 0)])
 	var colors := PackedColorArray([_way(Vector2.ZERO)])
 	var order := PackedInt32Array()
@@ -153,7 +162,7 @@ func _pool(lake: Dictionary) -> ArrayMesh:
 		var t := n / 48.0 * TAU
 		var r: float = lake.radius * (1 + 0.24 * sin(2 * t + seed_) + 0.13 * sin(3 * t + seed_ * 1.7) + 0.05 * sin(7 * t + seed_))
 		var way := Vector2.from_angle(t)
-		points.append(lake.middle + way * r * Vector2(1.25, 0.8))
+		points.append(middle + way * r * Vector2(1.25, 0.7))
 		uvs.append(Vector2(1, 3 * sin(t)))
 		colors.append(_way(way))
 		order.append_array([0, n + 1, (n + 1) % 48 + 1])
@@ -226,7 +235,7 @@ func show_part(view: Rect2, zoom: float) -> void:
 	_paint_close(view, zoom)
 	var trees := smoothstep(FAR_TREES, FAR_TREES * 1.5, zoom)
 	_tree_look.set_shader_parameter("shown", trees)
-	var area_ := view.grow(10)
+	var area_ := view.grow_individual(10, 10, 10, 140 if zoom < 6 else 90)  # high ground appears further up
 	var first := Vector2i((area_.position / Relief.CHUNK).floor())
 	var some := Rect2i(first, Vector2i((area_.end / Relief.CHUNK).floor()) - first + Vector2i.ONE) if trees > 0 else Rect2i()
 	for chunk in _trees.keys():
@@ -243,7 +252,7 @@ func show_part(view: Rect2, zoom: float) -> void:
 	_grass_look.set_shader_parameter("shown", smoothstep(NEAR_GRASS, NEAR_GRASS * 1.35, zoom))
 	_grass_wanted.clear()
 	var low := Vector2i((view.position / CLOSE).floor())
-	var high := Vector2i((view.end / CLOSE).floor())
+	var high := Vector2i(((view.end + Vector2(0, 60)) / CLOSE).floor())
 	var squares := Rect2i(low, high - low + Vector2i.ONE)
 	for square in _grass.keys():
 		if zoom < NEAR_GRASS or not squares.grow(1).has_point(square):
@@ -278,7 +287,7 @@ func _paint_close(view: Rect2, zoom: float) -> void:
 		_look.set_shader_parameter("close_up", _port.get_texture())
 	var wide := maxf(view.size.x * 1.3, view.size.y * 1.3 * CLOSE_UP.x / CLOSE_UP.y)
 	var span := Vector2(wide, wide * CLOSE_UP.y / CLOSE_UP.x)
-	_close = Rect2(view.get_center() - span / 2, span)
+	_close = Rect2(view.get_center() - span / 2 + Vector2(0, minf(70, span.y * 0.1)), span)
 	_painter.material.set_shader_parameter("from", _close.position)
 	_painter.material.set_shader_parameter("span", span)
 	_look.set_shader_parameter("close_from", _close.position)

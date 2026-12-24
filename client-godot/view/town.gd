@@ -1,29 +1,29 @@
 extends Node2D
-## What lies between the buildings: streets with cars, pavements, parks, the town square and roads to the deposits.
+## What lies between the buildings of one town: streets with cars, pavements, parks and the town square.
 ## Only for the eye. It follows the town plan of server/app/domain/layout.py.
 
 const Building := preload("res://view/building.gd")
 const Relief := preload("res://view/relief.gd")
 const Sprites := preload("res://view/sprites.gd")
+const Roads := preload("res://view/roads.gd")
 const PLOT := 57.0  # along one plot, as on the server
 const STREET := 16.0
 const BLOCK := 2 * PLOT + STREET
-const CELL := 32.0  # the step in which country roads look for their way
+const SQUARE := 68.0  # the paved middle of the square; gardens lie around it
 const ASPHALT := Color("4b4f54")
 const PAVED := Color("a9a69c")
 const LAWN := Color("5f7f3a")
 const PAINT := Color(0.93, 0.90, 0.80, 0.75)
 const VEHICLES := preload("res://art/vehicles.png")  # made by scripts/draw_vehicles.py: a row for each, 16 directions
-const LONG := [9.2, 9.2, 9.2, 9.2, 9.2, 9.2, 9.2, 9.2, 11.6, 14.0, 18.6, 18.6]  # the length of each vehicle
+const LONG := [6.4, 6.4, 6.4, 6.4, 6.4, 6.4, 6.4, 6.4, 8.1, 9.7, 12.9, 12.9]  # the length of each vehicle, as the parked cars
+const CAR := 10.6  # map units along one picture of a vehicle
 const LANE := 3.6  # from the middle of the street
 const BEND := 10.0  # a turn starts and ends this far from the middle of a crossing
 var relief: Relief
 var center := Vector2.INF
-var signs: Array = []  # where the deposits are
 var still := false
 var things: Array = []  # {at, kind, big}: trees, lamps and parks, which buildings may hide
 var ground: Array[Vector2] = []  # middles of all plots that are streets, buildings or parks now
-var roads: Array[PackedVector2Array] = []
 var _plan := Transform2D()  # from the plan, where streets are straight, to the map
 var _cells := {}  # Vector2i -> plot number
 var _used := {}
@@ -42,13 +42,13 @@ func _init() -> void:
 
 
 ## Returns whether the town has changed.
-func show_town(places: Array, used: Array) -> bool:
+func show_town(places: Dictionary, used: Array) -> bool:
 	if center == Vector2.INF:
 		return false
-	_plan = Transform2D(Vector2(0.5, 0.5 * Building.FLAT), Vector2(-0.5, 0.5 * Building.FLAT), center)
+	_plan = Roads.plan_of(center)
 	var cells := {}
-	for n in places.size():
-		var at := _plan.affine_inverse() * Vector2(places[n][0], places[n][1])
+	for n in places:
+		var at: Vector2 = _plan.affine_inverse() * places[n]
 		var block := (at / BLOCK).round()
 		cells[Vector2i(block) * 2 + Vector2i(int(at.x > block.x * BLOCK), int(at.y > block.y * BLOCK))] = n
 	var taken := {}
@@ -64,7 +64,6 @@ func show_town(places: Array, used: Array) -> bool:
 			_blocks[Vector2i(floori(cell.x / 2.0), floori(cell.y / 2.0))] = true
 	_lay_streets()
 	_place_things()
-	_find_roads()
 	_start_cars()
 	queue_redraw()
 	return true
@@ -76,6 +75,11 @@ func bounds() -> Rect2:
 	for at in ground:
 		all = all.expand(at)
 	return all.grow(45)
+
+
+## The corners of its streets on the map.
+func corners() -> Array:
+	return _ways.keys().map(func(c): return _plan * _corner(c))
 
 
 func _corner(c: Vector2i) -> Vector2:
@@ -92,7 +96,7 @@ func _dry(corner: Vector2i) -> bool:
 	if relief == null or relief.coast == null:
 		return true
 	for lake in relief.lakes:  # rivers are narrow enough for a bridge
-		if ((at - lake.middle) / Vector2(1.25, 0.8)).length() < lake.radius * 1.25:
+		if ((at - lake.middle) / Vector2(1.25, 0.7)).length() < lake.radius * 1.25:
 			return false
 	return relief.is_land(at)
 
@@ -137,7 +141,7 @@ func _place_things() -> void:
 			var way: Vector2 = side[0]
 			if _streets.has(side[1]) and not _wet(middle + way * PLOT):
 				_add(middle + way * (PLOT + 0.5), "tree", 9.0, tree)
-				_add(middle + (way + way.orthogonal()) * (PLOT + 0.5), "lamp", 8.0)
+				_add(middle + (way + way.orthogonal()) * (PLOT + 0.5), "lamp", 6.2)
 		for x in 2:
 			for y in 2:
 				var cell: Vector2i = b * 2 + Vector2i(x, y)
@@ -152,85 +156,20 @@ func _place_things() -> void:
 					for n in 4:
 						var off := Vector2(Relief.dice(cell.x + 500, cell.y + 500, 40 + n) - 0.5, Relief.dice(cell.x + 500, cell.y + 500, 50 + n) - 0.5) * (PLOT - 14)
 						_add(_middle(cell) + off, "tree", 9.0 + 5.0 * Relief.dice(cell.x + 500, cell.y + 500, 60 + n), tree if n % 3 else Sprites.BUSH)
-	_add(Vector2.ZERO, "square", 2 * PLOT)
+	_add(Vector2.ZERO, "square", SQUARE)
+	for n in 16:  # trees and bushes in the gardens
+		var side := Vector2([-1, 1, 1, -1][n % 4], [-1, -1, 1, 1][n % 4])
+		var at: Vector2 = [Vector2(47, 47), Vector2(47, 26), Vector2(26, 47), Vector2(43, 14)][floori(n / 4.0)]
+		_add(at * side, "tree", 8.5 if n < 12 else 4.0, tree if n < 12 else Sprites.BUSH)
 
 
 func _add(at: Vector2, kind: String, big: float, picture := 0) -> void:
 	things.append({"at": _plan * at, "kind": kind, "big": big, "picture": picture})
 
 
-## Country roads from the edge of the town to the deposits, around lakes and high ground, over rivers by bridge.
-func _find_roads() -> void:
-	roads = []
-	if relief == null or relief.coast == null or _ways.is_empty():
-		return
-	var area := Rect2(center, Vector2.ZERO)
-	for s in signs:
-		area = area.expand(s)
-	area = area.grow(320)
-	var grid := AStarGrid2D.new()
-	grid.region = Rect2i(Vector2i(area.position / CELL), Vector2i(area.size / CELL))
-	grid.cell_size = Vector2(CELL, CELL)
-	grid.default_compute_heuristic = AStarGrid2D.HEURISTIC_EUCLIDEAN
-	grid.default_estimate_heuristic = AStarGrid2D.HEURISTIC_EUCLIDEAN
-	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ALWAYS
-	grid.update()
-	var town := {}
-	for at in ground:
-		town[Vector2i(at / CELL)] = true
-	for y in range(grid.region.position.y, grid.region.end.y):
-		for x in range(grid.region.position.x, grid.region.end.x):
-			var cell := Vector2i(x, y)
-			var at := (Vector2(cell) + Vector2(0.5, 0.5)) * CELL
-			if not relief.is_land(at):
-				grid.set_point_solid(cell)
-				continue
-			var cost := 1.0 + pow(relief.look(at).r * 100 / 14, 2) + 0.8 * Relief.dice(x, y, 33)
-			grid.set_point_weight_scale(cell, cost + (9.0 if relief.is_wet(at) else 0.0) + (6.0 if town.has(cell) else 0.0))
-	for s in signs:
-		var from := Vector2.INF
-		for c in _ways:
-			var at := _plan * _corner(c)
-			if at.distance_to(s) < from.distance_to(s):
-				from = at
-		var start := Vector2i(from / CELL)
-		var goal := Vector2i(s / CELL)
-		if not grid.is_in_boundsv(start) or not grid.is_in_boundsv(goal):
-			continue
-		grid.set_point_solid(start, false)
-		var way := grid.get_id_path(start, goal)
-		if way.size() < 3:
-			continue
-		var line := PackedVector2Array([from])
-		for n in range(2, way.size() - 1, 2):
-			line.append((Vector2(way[n]) + Vector2(0.5, 0.5)) * CELL)
-			grid.set_point_weight_scale(way[n], 0.6)  # later roads may join this one
-			grid.set_point_weight_scale(way[n - 1], 0.6)
-		line.append(s)
-		for turn in 3:
-			var soft := PackedVector2Array([line[0]])
-			for n in line.size() - 1:
-				soft.append(line[n].lerp(line[n + 1], 0.25))
-				soft.append(line[n].lerp(line[n + 1], 0.75))
-			soft.append(line[-1])
-			line = soft
-		roads.append(line)
-
-
 func _draw() -> void:
 	if _blocks.is_empty():
 		return
-	for color in [Color(0.25, 0.23, 0.17, 0.55), ASPHALT]:
-		for line in roads:
-			draw_polyline(line, color, 9.0 if color != ASPHALT else 6.6, true)
-	for line in roads:
-		for n in line.size() - 1:
-			if relief.is_wet(line[n]) or relief.is_wet(line[n + 1]):
-				var side := (line[n + 1] - line[n]).normalized().orthogonal() * 4.2
-				draw_line(line[n], line[n + 1], ASPHALT.lightened(0.18), 8.4)
-				draw_line(line[n] + side, line[n + 1] + side, PAVED.lightened(0.3), 1.2, true)
-				draw_line(line[n] - side, line[n + 1] - side, PAVED.lightened(0.3), 1.2, true)
-		_dashes(line)
 	draw_set_transform_matrix(_plan)
 	for c in _ways:
 		draw_rect(Rect2(_corner(c) - Vector2(STREET, STREET) / 2, Vector2(STREET, STREET)), ASPHALT)
@@ -243,18 +182,22 @@ func _draw() -> void:
 				if b == Vector2i.ZERO or _cells.has(cell):
 					_draw_plot(cell, b == Vector2i.ZERO)
 	draw_set_transform_matrix(Transform2D())
+	for s in _streets:
+		var from := _corner(Vector2i(s.x, s.y))
+		var along := Vector2.DOWN if s.z else Vector2.RIGHT
+		var wet := _crossing(from, along)
+		if wet:
+			Roads.paint_bridge(self, _plan * (from + along * wet[0]), _plan * (from + along * wet[1]), STREET)
 
 
-func _dashes(line: PackedVector2Array) -> void:
-	var marks := PackedVector2Array()
-	var gone := 0.0
-	for n in line.size() - 1:
-		gone += line[n].distance_to(line[n + 1])
-		if gone > 9:
-			gone = 0.0
-			marks.append_array([line[n], line[n].move_toward(line[n + 1], 4)])
-	if marks:
-		draw_multiline(marks, PAINT, 0.6)
+## From where to where a street needs a bridge, or nothing.
+func _crossing(from: Vector2, along: Vector2) -> Array:
+	var wet := range(16, int(BLOCK) - 14, 5).filter(func(n): return _wet(from + along * n))
+	if wet.size() < 3:
+		return []
+	var middle: float = (wet[0] + wet[-1]) / 2.0
+	var half: float = maxf(28, (wet[-1] - wet[0]) / 2.0 + 3)
+	return [maxf(STREET / 2, middle - half), minf(BLOCK - STREET / 2, middle + half)]
 
 
 func _draw_street(s: Vector3i) -> void:
@@ -262,9 +205,6 @@ func _draw_street(s: Vector3i) -> void:
 	var along := Vector2.DOWN if s.z else Vector2.RIGHT
 	var over := Vector2(along.y, along.x)
 	draw_rect(Rect2(from + along * STREET / 2 - over * STREET / 2, along * (BLOCK - STREET) + over * STREET), ASPHALT)
-	if _wet(from + along * BLOCK / 2) or _wet(from + along * 30) or _wet(from + along * (BLOCK - 30)):  # the rails of a bridge
-		for side in [-1, 1]:
-			draw_line(from + along * 10 + over * side * 7.4, from + along * (BLOCK - 10) + over * side * 7.4, PAVED.lightened(0.3), 1.6)
 	var marks := PackedVector2Array()
 	for n in range(15, int(BLOCK) - 18, 9):
 		marks.append_array([from + along * n, from + along * (n + 4.5)])
@@ -279,7 +219,14 @@ func _draw_plot(cell: Vector2i, square: bool) -> void:
 	var side := Vector2(PLOT, PLOT)
 	var out := Vector2(1 if posmod(cell.x, 2) else -1, 1 if posmod(cell.y, 2) else -1) * 1.5  # the kerb
 	draw_rect(Rect2(middle - side / 2, side).merge(Rect2(middle - side / 2 + out, side)), PAVED)
-	if square or _used.has(_cells[cell]):
+	if square:  # gardens with paths from the streets to the middle
+		draw_rect(Rect2(middle - side / 2, side).grow(-4), LAWN.darkened(0.22))
+		draw_rect(Rect2(middle - side / 2, side).grow(-5), LAWN)
+		for way: Vector2 in [Vector2.RIGHT, Vector2.DOWN]:
+			var inward := -Vector2(signf(middle.x), signf(middle.y)) * way.orthogonal().abs()
+			draw_rect(Rect2(middle - side / 2 * way + inward * (PLOT / 2) - inward.abs() * 6, side * way + inward.abs() * 12), PAVED.lightened(0.08))
+		return
+	if _used.has(_cells[cell]):
 		return
 	var inner := Rect2(middle - side / 2, side).grow(-2.5)
 	if _use(cell) == 2:
@@ -295,12 +242,15 @@ static func paint(on: CanvasItem, thing: Dictionary) -> void:
 			if Relief.atlas:
 				var tile := Vector2(thing.picture % 8, floori(thing.picture / 8.0)) * Sprites.TILE
 				on.draw_texture_rect_region(Relief.atlas, Rect2(at - Vector2(big * 0.5, big * 0.88), Vector2(big, big)), Rect2(tile, Vector2(Sprites.TILE, Sprites.TILE)))
-		"park", "car_park", "square":
+		"park", "car_park", "square", "construction":
 			Building.paint(on, thing.kind, 0, at, big)
 		"lamp":
-			on.draw_line(at, at - Vector2(0, big), Color("2b3036"), 0.6, true)
-			on.draw_line(at - Vector2(0, big), at + Vector2(2.2, -big), Color("2b3036"), 0.5, true)
-			on.draw_circle(at + Vector2(2.2, -big + 0.3), 0.7, Color("ffe9a8"), true, -1, true)
+			var top := at - Vector2(0, big)
+			on.draw_line(at, top, Color("3d444b"), 0.42, true)
+			on.draw_line(at, at - Vector2(0, 0.9), Color("3d444b"), 0.8, true)
+			on.draw_line(top, top + Vector2(1.7, 0.1), Color("3d444b"), 0.34, true)
+			on.draw_circle(top + Vector2(1.7, 0.5), 1.3, Color(1, 0.9, 0.6, 0.18), true, -1, true)
+			on.draw_circle(top + Vector2(1.7, 0.35), 0.42, Color("ffe9a8"), true, -1, true)
 
 
 func _start_cars() -> void:
@@ -391,4 +341,4 @@ func _draw_cars() -> void:
 		seen.append([_plan * spot[0], posmod(roundi(spot[1].angle() / TAU * 16), 16), c.kind])
 	seen.sort_custom(func(a, b): return a[0].y < b[0].y)
 	for it in seen:
-		_traffic.draw_texture_rect_region(VEHICLES, Rect2(it[0] - Vector2(7.7, 8.9), Vector2(15.4, 15.4)), Rect2(it[1] * 128, it[2] * 128, 128, 128))
+		_traffic.draw_texture_rect_region(VEHICLES, Rect2(it[0] - Vector2(CAR, CAR) * Vector2(0.5, 74 / 128.0), Vector2(CAR, CAR)), Rect2(it[1] * 128, it[2] * 128, 128, 128))

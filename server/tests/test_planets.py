@@ -24,7 +24,7 @@ def test_planet_list(api, planet):
         "free": 48,
         "speed": 1,
         "minute": 0,
-        "rules_version": "v3-stage4-2",
+        "rules_version": "v3-stage4-3",
         "started_at": "",
     }
 
@@ -76,7 +76,7 @@ def test_the_plain_address_explains_where_the_game_is(api):
 def test_an_older_planet_moves_to_the_current_rules(api, make_planet, make_players):
     planet, [ann] = make_planet(3), make_players(1)
     assert claim(api, planet, 0, ann).status_code == 201
-    old = api.sql("SELECT config::text AS c FROM rule_sets")[0]["c"].replace("v3-stage4-2", "v3-stage0-3")
+    old = api.sql("SELECT config::text AS c FROM rule_sets")[0]["c"].replace("v3-stage4-3", "v3-stage0-3")
     config = {k: v for k, v in json.loads(old).items() if k != "queue_minutes"}  # as Stage 1 stored it
     api.sql("INSERT INTO rule_sets VALUES ('5a4b914ed541', 'v3-stage0-3', $1)", json.dumps(config))
     api.sql("UPDATE planets SET rules_hash = '5a4b914ed541'")
@@ -91,6 +91,6 @@ def test_an_older_planet_moves_to_the_current_rules(api, make_planet, make_playe
         return moved
 
     before = api.sql("SELECT rules_hash FROM planets")
-    assert asyncio.run(go()) == [[("Nova Terra", "v3-stage0-3", "v3-stage4-2")], []]
+    assert asyncio.run(go()) == [[("Nova Terra", "v3-stage0-3", "v3-stage4-3")], []]
     assert api.sql("SELECT rules_hash FROM planets") != before
     assert {r["name"] for r in money} <= {r["name"] for r in api.sql("SELECT name FROM accounts")}

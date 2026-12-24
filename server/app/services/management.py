@@ -1,15 +1,13 @@
 """What a president can act on, and why things go wrong. Every number comes from the saved simulation."""
 
 import asyncio
-import json
 from uuid import UUID
 
-from app.domain import construction, diagnosis, economy, layout, market
-from app.domain.geography import SCALE
+from app.domain import construction, diagnosis, economy, layout, market, towns
 from app.domain.rules import DAY, HOUR, LOT, PPM
 from app.repositories.planets import latest
 from app.services import autopilot, goals, trade
-from app.services.commands import OWNER, finish_hours, name, own_country
+from app.services.commands import OWNER, finish_hours, land_of, name, own_country
 
 # Paid at the moment of a decision, so at midnight these belong to the new day, not to the one just closed.
 DECIDED = ("activation", "project escrow", "project refund", "order escrow", "refund", "credit refund")
@@ -26,22 +24,26 @@ async def management(conn, user_id: UUID, charter_id: UUID) -> dict:
     planet_id, cid = await own_country(conn, user_id, charter_id)
     w = await latest(conn, planet_id)
     c = w.countries[cid]
-    land = await conn.fetchrow(
-        """SELECT ST_AsGeoJSON(border, 0) AS border, ST_X(center)::int AS x, ST_Y(center)::int AS y,
-                  deposit_places, focus
-           FROM charters WHERE id = $1""",
-        charter_id,
-    )
-    border = tuple((x * SCALE, y * SCALE) for x, y in json.loads(land["border"])["coordinates"][0])
-    signs = tuple((x * SCALE, y * SCALE) for x, y in json.loads(land["deposit_places"]).values())
-    center = (land["x"] * SCALE, land["y"] * SCALE)
+    land = await land_of(conn, charter_id)
+    border, signs = land["border"], land["signs"]
     # More places than plots: the client leaves out those that its rivers and lakes cover.
     # Slow the first time for each country, so it must not hold up the other players.
-    spots = await asyncio.to_thread(layout.places, border, center, signs, w.rules.plots * 13 // 10)
+    spots = await asyncio.to_thread(layout.places, border, land["center"], signs, w.rules.plots * 13 // 10)
     names = await trade.partners(conn, planet_id)
     state = describe(w, c)
     return state | {
         "plot_places": spots,
+        "towns": [
+            {
+                "id": t["id"],
+                "name": t["name"],
+                "x": t["x"],
+                "y": t["y"],
+                "project": t["project"] or None,
+                "places": await asyncio.to_thread(layout.town_places, border, (t["x"], t["y"]), signs),
+            }
+            for t in c.towns
+        ],
         "messages": trade.messages(w, c, names),
         "next_steps": goals.next_steps(w, c, land["focus"], state["warnings"]),
     }
@@ -79,6 +81,7 @@ def describe(w, c) -> dict:
             "total": r.plots,
             "without_extra_cost": r.admin_free_plots,
         },
+        "new_town": _new_town(w, c),
         "on_plots": [
             {"plot": int(n), "type": t, "level": level, "project": project or None}
             for n, (t, level, project) in sorted(c.plots.items(), key=lambda kv: int(kv[0]))
@@ -133,6 +136,19 @@ def describe(w, c) -> dict:
         },
         "autopilot": autopilot.describe(w, c),
         "warnings": _warnings(w, c, buildings, flows, hour),
+    }
+
+
+def _new_town(w, c) -> dict:
+    q = towns.quote(w, c)
+    return {
+        "have": len(c.towns),
+        "most": w.rules.towns,
+        "price_minor": q["cost"],
+        "hours": q["minutes"] // HOUR,
+        "places": layout.TOWN_PLOTS,
+        "from_capital": layout.TOWN_FROM_CAPITAL,
+        "from_town": layout.TOWN_FROM_TOWN,
     }
 
 

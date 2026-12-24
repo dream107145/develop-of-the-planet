@@ -1,6 +1,6 @@
 # Develop of the Planet
 
-A persistent multiplayer strategy game about running a country. Stage 0 (the economy engine), Stage 1 (server, map, login and first client), Stage 2 (running your country), Stage 3 (trade between countries) and Stage 4 (goals and competition) are built. You can found a country, build, tax, recover from shortages, trade on a planetary market, sign supply contracts, leave an autopilot in charge, and compare your country with others of its age. New players learn the basics on a private practice planet.
+A persistent multiplayer strategy game about running a country. Stage 0 (the economy engine), Stage 1 (server, map, login and first client), Stage 2 (running your country), Stage 3 (trade between countries) and Stage 4 (goals and competition) are built. You can found a country, build, found new towns anywhere on your land, tax, recover from shortages, trade on a planetary market, sign supply contracts, leave an autopilot in charge, and compare your country with others of its age. New players learn the basics on a private practice planet.
 
 - [Development plan](docs/DEVELOPMENT_PLAN.md)
 - [Stage 0 assumptions](docs/STAGE0_ASSUMPTIONS.md)

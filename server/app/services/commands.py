@@ -5,8 +5,9 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 from app.content import load_catalog
-from app.domain import construction, diagnosis, economy, market
+from app.domain import construction, diagnosis, economy, layout, market, towns
 from app.domain.errors import RuleError
+from app.domain.geography import SCALE
 from app.domain.rules import HOUR, LOT, PPM
 from app.repositories.planet_store import PlanetStore
 from app.repositories.planets import country_id, remember
@@ -23,6 +24,22 @@ async def own_country(conn, user_id: UUID, charter_id: UUID) -> tuple[UUID, str]
     if land["owner_id"] != user_id:
         raise RuleError("FORBIDDEN", "Only the president of this country can do this.")
     return land["planet_id"], country_id(land["slot"])
+
+
+async def land_of(conn, charter_id: UUID) -> dict:
+    """The country's land as players see it: its closed border, the capital and the deposit signs."""
+    row = await conn.fetchrow(
+        """SELECT ST_AsGeoJSON(border, 0) AS border, ST_X(center)::int AS x, ST_Y(center)::int AS y,
+                  deposit_places, focus
+           FROM charters WHERE id = $1""",
+        charter_id,
+    )
+    return {
+        "border": tuple((x * SCALE, y * SCALE) for x, y in json.loads(row["border"])["coordinates"][0]),
+        "signs": tuple((x * SCALE, y * SCALE) for x, y in json.loads(row["deposit_places"]).values()),
+        "center": (row["x"] * SCALE, row["y"] * SCALE),
+        "focus": row["focus"],
+    }
 
 
 async def open_country(conn, user_id: UUID, charter_id: UUID):
@@ -88,6 +105,8 @@ async def execute(
 
 
 def _price(w, c, command: str, args: dict) -> int:
+    if command == "found_town":
+        return towns.quote(w, c)["cost"]
     if command == "purchase":
         q = market.reserve_quote(w, args["res"], args["qty"])
         return q["value"] + q["fee"] + q["freight"]
@@ -185,6 +204,42 @@ def project_preview(w, c, bid: str, level: int, plot: int | None = None) -> dict
         "quality_percent": quality / 10,
         "problem": problem,
     }
+
+
+async def preview_town(conn, user_id: UUID, charter_id: UUID, x: int, y: int) -> dict:
+    w, c, _ = await open_country(conn, user_id, charter_id)
+    land = await land_of(conn, charter_id)
+    q, firm = towns.quote(w, c), c.acct("firm")
+    cash = w.ledger[c.acct("gov")]
+    try:
+        with friendly(w, c):
+            layout.check_ground(land["border"], (x, y), land["signs"])
+        problem = attempt(w, c, "found_town", x=x, y=y, center=list(land["center"]))
+    except RuleError as error:
+        problem = {"code": error.code, "message": error.detail}
+    return {
+        "x": x,
+        "y": y,
+        "price_minor": q["cost"],
+        "payer": OWNER[q["payer"]],
+        "payer_has_minor": cash,
+        "materials": [
+            {"resource": k, "need_lots": v / LOT, "have_lots": w.goods.have(firm, k) / LOT}
+            for k, v in q["materials"].items()
+        ],
+        "hours": q["minutes"] // HOUR,
+        "ready_in_hours": None if problem else finish_hours(w, c)[-1],
+        "problem": problem,
+    }
+
+
+async def found_town(conn, user_id: UUID, charter_id: UUID, key: str, x: int, y: int, max_price: int) -> int:
+    await own_country(conn, user_id, charter_id)
+    land = await land_of(conn, charter_id)
+    with friendly(None, None):
+        layout.check_ground(land["border"], (x, y), land["signs"])
+    args = {"x": x, "y": y, "center": list(land["center"])}
+    return await execute(conn, user_id, charter_id, key, "found_town", args, max_price)
 
 
 def finish_hours(w, c) -> list[int | None]:

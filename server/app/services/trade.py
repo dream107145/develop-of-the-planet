@@ -326,6 +326,11 @@ def _message(e: dict, names: dict[str, dict]) -> dict:
             return {"text": f"Autopilot: started building a {name(e['type'])} for {money}.", **auto}
         case "auto_end":
             return {"text": "The autopilot has stopped, because its permission ended.", **auto}
+        case "town":
+            return {
+                "text": f"The new town of {e['name']} is ready. You can build there now.",
+                "screen": "build",
+            }
         case "built":
             what = name(e["type"]).capitalize()
             level = e["level"]

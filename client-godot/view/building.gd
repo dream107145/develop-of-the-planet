@@ -15,6 +15,7 @@ const PICTURES := {
 	"warehouse": preload("res://art/buildings/warehouse.png"), "park": preload("res://art/buildings/park.png"),
 	"construction": preload("res://art/buildings/construction.png"), "transport_terminal": preload("res://art/buildings/transport_terminal.png"),
 	"car_park": preload("res://art/buildings/car_park.png"), "square": preload("res://art/buildings/square.png"),
+	"town": preload("res://art/buildings/square.png"),
 }
 const FLAT := 0.56  # how much depth is flattened, as in the server's town plan
 var type := ""

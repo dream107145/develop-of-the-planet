@@ -3,6 +3,7 @@
 A country has numbered plots; plot 0 is nearest the capital. `Country.plots` maps a plot to
 [type, level, project]. The level is -1 while a new building goes up, and project is 0 when nothing is being
 built there. The place has no economic effect (decision S2 of the Stage 2 plan).
+Plots of a new town have numbers from 1000 times the number of the town.
 """
 
 from bisect import bisect
@@ -20,10 +21,23 @@ PLOT = 57  # map units along one plot; the client's view/town.gd uses the same n
 BLOCK = 2 * PLOT + 16  # two plots and a street
 MARGIN = 34  # map units between a plot and the border
 SIGN = 50  # and between a plot and a deposit sign
+TOWN_PLOTS = 100  # places in a new town
+TOWN_SPARE = 130  # the client leaves out those that its rivers and lakes cover
+TOWN_ROOM = 40  # a town needs at least this many places
+TOWN_BLOCKS = 4  # blocks from the square of a new town to its edge
+TOWN_FROM_CAPITAL = 700  # map units between their middles; up and down, land looks shorter
+TOWN_FROM_TOWN = 650
 
 
 def first_free(w, c) -> int:
     return next((n for n in range(w.rules.plots) if str(n) not in c.plots), -1)
+
+
+def exists(w, c, plot: int) -> bool:
+    if plot < 1000:
+        return 0 <= plot < w.rules.plots
+    ready = any(t["id"] == plot // 1000 and not t["project"] for t in c.towns)
+    return ready and plot % 1000 < TOWN_PLOTS
 
 
 def fill(w, c) -> None:
@@ -42,10 +56,10 @@ def find(w, c, bid: str, level: int, plot: int | None) -> int:
             plot = first_free(w, c)
         elif str(plot) in c.plots:
             raise RuleError("CONFLICT", "that plot is already in use")
-        if not 0 <= plot < w.rules.plots:
+        if not exists(w, c, plot):
             raise RuleError("OVER_CAP", "all plots are in use" if plot < 0 else "there is no such plot")
         return plot
-    fits = [n for n in range(w.rules.plots) if c.plots.get(str(n)) == [bid, level, 0]]
+    fits = sorted(int(n) for n, spot in c.plots.items() if spot == [bid, level, 0])
     if plot is None and fits:
         return fits[0]
     if plot not in fits:
@@ -73,7 +87,7 @@ def audit(w, c) -> None:
     counts: dict[str, list[int]] = {}
     work = {}
     for key, (bid, level, project) in c.plots.items():
-        if not 0 <= int(key) < w.rules.plots:
+        if not exists(w, c, int(key)):
             raise RuleError("PLOT_MISMATCH", f"{c.id} plot {key}")
         if level >= 0:
             counts.setdefault(bid, [0, 0, 0])[level] += 1
@@ -81,21 +95,26 @@ def audit(w, c) -> None:
             work[project] = (bid, level)
     if counts != {b: list(n) for b, n in c.bld.items() if any(n)}:
         raise RuleError("PLOT_MISMATCH", f"{c.id} buildings")
-    if work != {p.id: (p.type, p.from_level) for p in c.projects}:
+    if work != {p.id: (p.type, p.from_level) for p in c.projects if p.type != "town"}:
         raise RuleError("PLOT_MISMATCH", f"{c.id} projects")
+    if [t["project"] for t in c.towns if t["project"]] != [p.id for p in c.projects if p.type == "town"]:
+        raise RuleError("PLOT_MISMATCH", f"{c.id} towns")
 
 
 @lru_cache(maxsize=512)
-def places(border: tuple, center: tuple, signs: tuple, count: int) -> tuple[tuple[int, int], ...]:
+def places(
+    border: tuple, center: tuple, signs: tuple, count: int, size: int = 0
+) -> tuple[tuple[int, int], ...]:
     """The town plan: plots in blocks of two by two with streets around them, nearest the capital first.
 
     Seen from an angle, streets run down to the right and down to the left. The block around the capital
-    stays free for the town square. Only spots inside the border (a closed ring) count.
+    stays free for the town square. Only spots inside the border (a closed ring) count. With a size, in
+    blocks, the town does not grow beyond it and may have fewer places.
     """
     edges = list(pairwise(border))
     reach = max(hypot(x - center[0], (y - center[1]) / FLATTEN) for x, y in border)
     rows: dict[float, tuple[list, list]] = {}
-    size = 8  # blocks from the capital to the edge of the town
+    fixed, size = size > 0, size or 8  # blocks from the capital to the edge of the town
     while True:
         spots = []
         for a, b in _blocks(size):
@@ -117,7 +136,7 @@ def places(border: tuple, center: tuple, signs: tuple, count: int) -> tuple[tupl
                 near, walls = rows[y]
                 if bisect(walls, x) % 2 and _fits(x, y, near, signs):
                     spots.append((round(x), round(y)))
-        if len(spots) >= count:
+        if fixed or len(spots) >= count:
             return tuple(spots[:count])
         if size * BLOCK > 2 * reach:
             raise RuleError("CONFLICT", "this land has no room for its plots")
@@ -142,3 +161,29 @@ def _fits(x: float, y: float, near: list, signs: tuple) -> bool:
         if hypot(x - ax - t * dx, y - ay - t * dy) < MARGIN:
             return False
     return all(hypot(x - a, y - b) >= SIGN for a, b in signs)
+
+
+def town_places(border: tuple, center: tuple, signs: tuple) -> tuple[tuple[int, int], ...]:
+    return places(border, center, signs, TOWN_SPARE, TOWN_BLOCKS)
+
+
+def _inside(border: tuple, x: float, y: float) -> bool:
+    walls = 0
+    for (ax, ay), (bx, by) in pairwise(border):
+        walls += (ay > y) != (by > y) and x < (bx - ax) * (y - ay) / (by - ay) + ax
+    return walls % 2 == 1
+
+
+def check_ground(border: tuple, center: tuple, signs: tuple) -> None:
+    """A new town needs room for its square and enough building places on the country's own land."""
+    x, y = center
+    if not _inside(border, x, y):
+        raise RuleError("CONFLICT", "this land is not yours")
+    wide, high = BLOCK / 2, BLOCK / 2 * FLATTEN  # from the middle of the square to its corners
+    corners = [(x - wide, y), (x + wide, y), (x, y - high), (x, y + high)]
+    if not all(_inside(border, *at) for at in corners) or any(
+        hypot(x - a, (y - b) / FLATTEN) < 2 * SIGN for a, b in signs
+    ):
+        raise RuleError("CONFLICT", "there is no room for a town square here")
+    if len(town_places(border, center, signs)) < TOWN_ROOM:
+        raise RuleError("CONFLICT", "there is too little room for a town here")

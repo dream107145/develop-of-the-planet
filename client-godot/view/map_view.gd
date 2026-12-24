@@ -3,6 +3,7 @@ extends Control
 
 signal chosen(slot: int)
 signal plot_chosen(plot: int)
+signal ground_chosen(place: Vector2)  # while the player looks for a place for a new town
 signal moved
 
 const UI := preload("res://ui.gd")
@@ -29,7 +30,7 @@ var still := false:
 		still = on
 		world.still = on
 		if plots:
-			plots.town.still = on
+			plots.still = on
 var plots: Node2D  # one country's buildings, if they are shown
 var _zoom := 0.0
 var _center := Vector2.ZERO
@@ -78,11 +79,11 @@ func set_plots(node: Node2D) -> void:
 	plots = node
 	world.add_child(plots)
 	plots.fit = world.relief.fit if world.relief else Callable()
-	plots.town.relief = world.relief
-	plots.town.still = still
+	plots.relief = world.relief
+	plots.still = still
 	var home: Dictionary = world.data.regions[mine]
-	plots.town.center = Vector2(home.center[0], home.center[1])
-	plots.town.signs = home.deposit_places.values().map(func(p): return Vector2(p[0], p[1]))
+	plots.center = Vector2(home.center[0], home.center[1])
+	plots.signs = home.deposit_places.values().map(func(p): return Vector2(p[0], p[1]))
 	plots.built.connect(world.build_on)
 
 
@@ -202,9 +203,9 @@ func focus_on(slot: int, share := 0.6, others: Array = []) -> void:
 ## The capital and all the buildings around it.
 func focus_town(slot: int) -> void:
 	_glide(func():
-		if plots == null or plots.town.ground.is_empty():
+		if plots == null or plots.towns[plots.here].ground.is_empty():
 			return [Vector2(world.data.regions[slot].center[0], world.data.regions[slot].center[1]), 1.9]
-		var town: Rect2 = plots.town.bounds()
+		var town: Rect2 = plots.towns[plots.here].bounds()
 		var free := _open().size * 0.88
 		return [town.get_center(), clampf(minf(free.x / town.size.x, free.y / town.size.y), 0.6, 2.4)])
 
@@ -278,7 +279,9 @@ func _gui_input(event: InputEvent) -> void:
 				if not _dragged and _press != Vector2.INF:
 					var plot := plot_at(event.position)
 					var slot := slot_at(event.position)
-					if plot >= 0:
+					if plots and plots.founding:
+						ground_chosen.emit((event.position - world.position) / _zoom)
+					elif plot >= 0:
 						plot_chosen.emit(plot)
 					elif slot >= 0:
 						chosen.emit(slot)
@@ -401,7 +404,12 @@ func _draw_labels() -> void:
 		if resources and (_zoom > 0.105 or c.slot == selected):
 			var places: Dictionary = world.data.regions[c.slot].deposit_places
 			for kind in places:
-				mark(_labels, kind, world.position + Vector2(places[kind][0], places[kind][1]) * _zoom, 11.0)
+				mark(_labels, kind, world.position + world.raised(Vector2(places[kind][0], places[kind][1])) * _zoom, 11.0)
+	if plots and _zoom > 0.1 and _zoom < 3:  # the new towns by name
+		for n in range(1, plots.towns.size()):
+			var at: Vector2 = world.position + (plots.towns[n].center - Vector2(0, 70)) * _zoom + Vector2(-110, -6)
+			_labels.draw_string_outline(font, at, plots.names[n], HORIZONTAL_ALIGNMENT_CENTER, 220, 16, 5, Color(0.02, 0.05, 0.08, 0.9))
+			_labels.draw_string(font, at, plots.names[n], HORIZONTAL_ALIGNMENT_CENTER, 220, 16, UI.GOLD)
 	if has_focus(true):  # only while the keyboard is in use
 		_labels.draw_rect(_open().grow(-2), Color(UI.GOLD, 0.7), false, 2.0)
 

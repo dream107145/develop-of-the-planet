@@ -16,7 +16,7 @@ func _ready() -> void:
 	add_child(app)
 	var only: Array = Array(given[2].split(",")) if given.size() > 2 else []  # while developing
 	var steps := FileAccess.open(out + "/steps.txt", FileAccess.WRITE)
-	for step in [_menu, _register, _practice, _planets, _look, _beaten, _found, _dashboard, _build, _upgrade, _economy, _trade, _contracts, _people, _restart, _live, _goals, _rankings, _policies, _autopilot, _crisis, _large_text, _come_back]:
+	for step in [_menu, _register, _practice, _planets, _look, _beaten, _found, _dashboard, _build, _upgrade, _economy, _trade, _contracts, _people, _restart, _live, _goals, _rankings, _policies, _autopilot, _town, _crisis, _large_text, _come_back]:
 		if only and step.get_method().trim_prefix("_") not in only:
 			continue
 		var problem: String = await step.call()
@@ -337,6 +337,67 @@ func _build() -> String:
 	return ""
 
 
+## Click on the land, away from the plots.
+func click_land(place: Vector2) -> void:
+	var map: Control = app.screen._map
+	map._aim(place, 1.2)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.position = map.world.position + place * map._zoom
+	for down in [true, false]:
+		click.pressed = down
+		map._gui_input(click)
+
+
+## Found a new town far from the capital, wait for it and build there.
+func _town() -> String:
+	await press("Nav_Build")
+	await press("Catalog")
+	await press("NewTown")
+	await shot("38_new_town")
+	var section: RefCounted = app.screen.section
+	var center: Vector2 = app.screen.plots.center
+	click_land(center + Vector2(120, 0))
+	if not await until(func(): return "too close to the capital" in text()):
+		return "a town in the capital is not refused"
+	var found := false
+	for n in 60:
+		var at := center + Vector2.from_angle(n * 0.7) * Vector2(1, 0.56) * (760 + 25 * n)
+		click_land(at)
+		if not await until(func(): return not section.preview.is_empty()):
+			return "no answer about the land"
+		if not section.preview.has("refused") and section.preview.problem == null:
+			found = true
+			break
+	if not found:
+		return "no land for a town"
+	await shot("38_site")
+	var before: float = app.screen.state.money_minor.treasury
+	await press("Confirm")
+	if not await until(func(): return app.screen.state.towns.size() == 1 and "New town" in text()):
+		return "the town is not shown among the projects"
+	if before - app.screen.state.money_minor.treasury != 500000000.0:
+		return "the town did not cost 5,000,000 C"
+	await shot("38_works")
+	for n in 6:  # the builders may be busy with other work first
+		if app.screen.state.towns[0].project == null:
+			break
+		await ask("pass_time", "12")
+		await until(func(): return app.screen.state.towns[0].project == null, 6)
+	if app.screen.plots.towns.size() != 2:
+		return "the town was not finished"
+	await press("Catalog")
+	await press("Town1")
+	await press("Pick_farm")
+	if not await until(func(): return "Plot 1 in " in text() and find("Confirm") != null and not find("Confirm").disabled):
+		return "the farm is not placed in the new town"
+	await press("Confirm")
+	if not await until(func(): return app.screen.plots.spot(1000).get("type") == "farm"):
+		return "the farm does not stand in the new town"
+	await shot("38_town")
+	return ""
+
+
 ## An upgrade must be visible on the map (exit gate). Stage 3 is set by the test; reaching it takes days.
 func _upgrade() -> String:
 	click_plot(0)
@@ -654,6 +715,7 @@ func _crisis() -> String:
 		return "the steel mill still pays its workers"
 	await press("Emergency_food")
 	await press("Lots_100")
+	await press("Pay_Publiccredit")
 	if not await until(func(): return find("ConfirmBuy") != null and "BORROW AND BUY" in find("ConfirmBuy").text and not find("ConfirmBuy").disabled):
 		return "an empty treasury cannot borrow for food"
 	await shot("48_borrow")

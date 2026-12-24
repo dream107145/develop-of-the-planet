@@ -1,6 +1,6 @@
 """Building and upgrading: quote, reserve, hourly progress, cancel (doc 02 section 7, doc 18 section 5)."""
 
-from . import layout
+from . import layout, towns
 from .errors import RuleError
 from .rules import HOUR, LOT, PPM
 from .state import Project
@@ -44,9 +44,22 @@ def start(w, c, bid: str, from_level: int = -1, plot: int | None = None) -> int:
         raise RuleError("CONFLICT", "no building of that level is free to upgrade")
     if any(d not in c.deposits for d in w.catalog.building(bid).deposits):
         raise RuleError("RULE_FORBIDDEN", "this country does not have the deposit it needs")
-    if sum(p.minutes - p.done for p in c.projects) + q["minutes"] > w.rules.queue_minutes:
-        raise RuleError("OVER_CAP", "the building queue holds at most 48 hours of work")
+    room_in_queue(w, c, q["minutes"])
     plot = layout.find(w, c, bid, from_level, plot)
+    project = pay(w, c, bid, from_level, q)
+    layout.reserve(w, c, bid, from_level, plot, project.id)
+    if from_level >= 0:
+        c.upgrading.setdefault(bid, [0, 0, 0])[from_level] += 1
+    return project.id
+
+
+def room_in_queue(w, c, minutes: int) -> None:
+    if sum(p.minutes - p.done for p in c.projects) + minutes > w.rules.queue_minutes:
+        raise RuleError("OVER_CAP", "the building queue holds at most 48 hours of work")
+
+
+def pay(w, c, bid: str, from_level: int, q: dict) -> Project:
+    """Set aside the money and materials of a quote and put the project in the queue."""
     firm = c.acct("firm")
     for res, qty in q["materials"].items():
         if w.goods.have(firm, res) < qty:
@@ -58,10 +71,7 @@ def start(w, c, bid: str, from_level: int = -1, plot: int | None = None) -> int:
         w.next_id(), bid, from_level, q["payer"], q["cost"], q["minutes"], q["materials"], q["material_value"]
     )
     c.projects.append(project)
-    layout.reserve(w, c, bid, from_level, plot, project.id)
-    if from_level >= 0:
-        c.upgrading.setdefault(bid, [0, 0, 0])[from_level] += 1
-    return project.id
+    return project
 
 
 def progress_projects(w, c, crews: int) -> None:
@@ -87,6 +97,9 @@ def progress_projects(w, c, crews: int) -> None:
         p.paid_home, p.paid_firm = home, supplier
         if p.done >= p.minutes:
             c.projects.remove(p)
+            if p.type == towns.TYPE:
+                towns.finish(w, c, p, done=True)
+                continue
             layout.finish(c, p, done=True)
             levels = c.bld.setdefault(p.type, [0, 0, 0])
             if p.from_level >= 0:
@@ -109,5 +122,8 @@ def cancel(w, c, project_id: int) -> None:
         w.goods.release(c.acct("firm"), res, qty - p.used.get(res, 0))
     if p.from_level >= 0:
         c.upgrading[p.type][p.from_level] -= 1
-    layout.finish(c, p, done=False)
+    if p.type == towns.TYPE:
+        towns.finish(w, c, p, done=False)
+    else:
+        layout.finish(c, p, done=False)
     c.projects.remove(p)

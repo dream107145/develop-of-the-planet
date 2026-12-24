@@ -8,6 +8,8 @@ const S := 4.0  # large shapes are described in quarter units
 const STEP := 36.0  # map units between the places where water may flow
 const TREES := 5.6  # and between the places where a tree may stand
 const CHUNK := 400.0
+const LEVEL := 22.0  # land above this height rises on the screen, because it is seen from an angle
+const TALL := 2.0  # map units up for each step of height; the same numbers are in land.gdshader
 const KEPT := 2  # planets in memory; each takes about 100 MB
 static var ready := {}  # planet id -> relief
 static var atlas: Texture2D
@@ -305,6 +307,23 @@ func look(at: Vector2) -> Color:
 	return _ground.get_pixel(clampi(int(at.x * k), 0, _ground.get_width() - 1), clampi(int(at.y * k), 0, _ground.get_height() - 1))
 
 
+func lift(at: Vector2) -> float:
+	return maxf(0, look(at).r * 100 - LEVEL) * TALL if _ground else 0.0
+
+
+## Where a place on the ground appears on the map.
+func raised(at: Vector2) -> Vector2:
+	return at - Vector2(0, lift(at))
+
+
+## Whether higher ground in front of a place covers it.
+func is_hidden(at: Vector2, up: float) -> bool:
+	for far in [14.0, 30.0, 50.0, 75.0, 105.0]:
+		if lift(at + Vector2(0, far)) > up + far + 2:
+			return true
+	return false
+
+
 func is_wet(at: Vector2) -> bool:
 	return _wet.has(Vector2i(at / 8.0))
 
@@ -318,8 +337,8 @@ func air(at: Vector2) -> Color:
 	return _read(_air, at)
 
 
-## The first `count` building places on dry ground, nearest the capital first.
-func fit(places: Array, count: int) -> Array:
+## The first `count` building places on dry ground, nearest the capital first. New towns get dry ones only.
+func fit(places: Array, count: int, only_dry := false) -> Array:
 	if _near_water == null:
 		return places.slice(0, count)
 	var dry := []
@@ -330,7 +349,7 @@ func fit(places: Array, count: int) -> Array:
 		for way in [Vector2.ZERO, Vector2(24, 0), Vector2(-24, 0), Vector2(0, 16), Vector2(0, -22), Vector2(14, 10), Vector2(-14, 10), Vector2(14, -12), Vector2(-14, -12)]:
 			good = good and not is_wet(at + way) and is_land(at + way)
 		(dry if good else others).append(p)
-	return (dry + others).slice(0, count)
+	return (dry if only_dry else dry + others).slice(0, count)
 
 
 ## A number between 0 and 1 that belongs to a place.
@@ -549,7 +568,10 @@ func _plant(chunk: Vector2i) -> PackedFloat32Array:
 			elif water > 0.25 and pick > 0.6:
 				kind = Sprites.WILLOW
 			var big := (5.8 + 3.0 * dice(x, y, 11)) * tall
-			list.append_array(plant(at, big, kind, 0.82 + 0.34 * dice(x, y, 12), dice(x, y, 13), 0.0 if rocky or kind in [Sprites.CACTUS, Sprites.DEAD] else 0.5))
+			var rise := lift(at)
+			if is_hidden(at, rise):
+				continue
+			list.append_array(plant(at - Vector2(0, rise), big, kind, 0.82 + 0.34 * dice(x, y, 12), dice(x, y, 13), 0.0 if rocky or kind in [Sprites.CACTUS, Sprites.DEAD] else 0.5))
 	return list
 
 
@@ -609,5 +631,8 @@ func small_plants(square: Vector2i, wide: float) -> PackedFloat32Array:
 				kind = Sprites.FLOWERS
 			elif chance > 0.42 and g.g > 0.5:
 				continue
-			list.append_array(plant(at, big, kind, 0.8 + 0.35 * dice(x, y, 26), dice(x, y, 27), 0.0 if kind in [Sprites.PEBBLES, Sprites.LOG, Sprites.MUSHROOMS] else 1.0))
+			var rise := lift(at)
+			if up > 12 and is_hidden(at, rise):
+				continue
+			list.append_array(plant(at - Vector2(0, rise), big, kind, 0.8 + 0.35 * dice(x, y, 26), dice(x, y, 27), 0.0 if kind in [Sprites.PEBBLES, Sprites.LOG, Sprites.MUSHROOMS] else 1.0))
 	return list

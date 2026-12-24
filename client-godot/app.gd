@@ -6,7 +6,7 @@ const World := preload("res://view/world.gd")
 const Relief := preload("res://view/relief.gd")
 const FOOT := 48  # height of the strip at the bottom
 const SETTINGS := "user://settings.cfg"
-const GLOBES := "user://globes_1"  # another number when planets are drawn differently
+const GLOBES := "user://globes_2"  # another number when planets are drawn differently
 const SCREENS := {
 	"menu": preload("res://screens/menu.gd"), "login": preload("res://screens/login.gd"),
 	"settings": preload("res://screens/settings.gd"), "planets": preload("res://screens/planets.gd"),

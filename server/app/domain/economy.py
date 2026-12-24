@@ -85,7 +85,7 @@ def handling_capacity(w, c) -> int:
 
 
 def plots_used(w, c) -> int:
-    new = sum(w.catalog.buildings[p.type].plots for p in c.projects if p.from_level < 0)
+    new = sum(w.catalog.buildings[p.type].plots for p in c.projects if p.from_level < 0 and p.type != "town")
     return new + sum(w.catalog.buildings[b].plots * sum(n) for b, n in c.bld.items())
 
 
