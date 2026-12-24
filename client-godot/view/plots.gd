@@ -1,16 +1,19 @@
 extends Node2D
-## A country's 100 plots on the map, in map units: buildings, work in progress and free places.
+## A country's town on the map, in map units: buildings, work in progress and free places. `Town` adds the streets.
 
-signal built(places: Array)
+signal built(places: Array, roads: Array)
 
 const UI := preload("res://ui.gd")
 const Building := preload("res://view/building.gd")
+const Town := preload("res://view/town.gd")
 const WIDE := 53.0
+var town := Town.new()
 var places: Array = []
 var chosen := -1
 var hovered := -1
 var ghost := ""  # a building type while the player is choosing a place for it
 var fit := Callable()  # moves places off the water
+var _mark := Node2D.new()  # around the plot below the mouse
 var _given := 0
 var _spots := {}
 var _share := {}
@@ -19,6 +22,9 @@ var _stopped := {}
 
 func _init() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	add_child(town)
+	add_child(_mark)
+	_mark.draw.connect(_draw_mark)
 
 
 func show_state(state: Dictionary) -> void:
@@ -36,7 +42,8 @@ func show_state(state: Dictionary) -> void:
 	for spot in state.on_plots:
 		_spots[int(spot.plot)] = spot
 	queue_redraw()
-	built.emit(_spots.keys().map(place))
+	if town.show_town(places, _spots.keys()):
+		built.emit(town.ground, town.roads)
 
 
 func place(n: int) -> Vector2:
@@ -45,12 +52,12 @@ func place(n: int) -> Vector2:
 
 func at(point: Vector2) -> int:
 	var best := -1
-	var least := WIDE * 0.5
+	var least := Town.PLOT / 2
 	for n in places.size():
-		var away := point - place(n) + Vector2(0, 4)
-		away.y /= 0.72
-		if away.length() < least:
-			least = away.length()
+		var away := (point - place(n)).abs()
+		var far := away.x + away.y / Building.FLAT
+		if far < least:
+			least = far
 			best = n
 	return best
 
@@ -70,27 +77,30 @@ func first_free(after := -1) -> int:
 func hover(n: int) -> void:
 	if n != hovered:
 		hovered = n
-		queue_redraw()
+		_mark.queue_redraw()
 
 
 func choose(n: int, preview := "") -> void:
 	chosen = n
 	ghost = preview
 	queue_redraw()
+	_mark.queue_redraw()
 
 
 func _draw() -> void:
-	var order := range(places.size())
-	order.sort_custom(func(a, b): return places[a][1] < places[b][1])
-	for n in order:
+	var order: Array = town.things.map(func(t): return [t.at.y, -1, t])
+	for n in places.size():
+		if ghost or _spots.has(n):
+			order.append([float(places[n][1]), n, null])
+	order.sort_custom(func(a, b): return a[0] < b[0])  # what is further away first
+	for item in order:
+		var n: int = item[1]
+		if n < 0:
+			Town.paint(self, item[2])
+			continue
 		var here := place(n)
-		if n in [chosen, hovered] and (_spots.has(n) or ghost):
-			var ring := Building.diamond(here, WIDE * 1.12)
-			ring.append(ring[0])
-			draw_polyline(ring, UI.TEAL if n == chosen else Color(1, 1, 1, 0.8), 2.4, true)
 		if not _spots.has(n):
 			if ghost and n == chosen:
-				draw_set_transform(Vector2.ZERO)
 				Building.paint(self, ghost, 0, here, WIDE)
 				draw_colored_polygon(Building.diamond(here, WIDE), Color(UI.TEAL, 0.25))
 			elif ghost:
@@ -106,3 +116,11 @@ func _draw() -> void:
 				Building.paint_stop(self, here, WIDE)
 		if it.project != null:
 			Building.paint_work(self, here, WIDE, _share.get(int(it.project), 0.0), it.level < 0)
+
+
+func _draw_mark() -> void:
+	for n in [hovered, chosen]:
+		if n >= 0 and n < places.size() and (_spots.has(n) or ghost):
+			var ring := Building.diamond(place(n), WIDE * 1.06)
+			ring.append(ring[0])
+			_mark.draw_polyline(ring, UI.TEAL if n == chosen else Color(1, 1, 1, 0.8), 1.8, true)

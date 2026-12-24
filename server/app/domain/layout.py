@@ -8,14 +8,16 @@ built there. The place has no economic effect (decision S2 of the Stage 2 plan).
 from bisect import bisect
 from functools import lru_cache
 from itertools import pairwise
-from math import hypot, sqrt
+from math import hypot
 
 from .errors import RuleError
 
 # The starting country, from the capital outwards.
 OUTWARDS = "housing_district clinic education_center warehouse transport_terminal".split()
 OUTWARDS += ["water_plant", "renewable_power"]
-FLATTEN = 0.62  # rows are closer together than columns, because the map is seen from an angle
+FLATTEN = 0.56  # depth looks shorter, because the map is seen from an angle
+PLOT = 57  # map units along one plot; the client's view/town.gd uses the same numbers
+BLOCK = 2 * PLOT + 16  # two plots and a street
 MARGIN = 34  # map units between a plot and the border
 SIGN = 50  # and between a plot and a deposit sign
 
@@ -85,30 +87,49 @@ def audit(w, c) -> None:
 
 @lru_cache(maxsize=512)
 def places(border: tuple, center: tuple, signs: tuple, count: int) -> tuple[tuple[int, int], ...]:
-    """Evenly spaced spots inside a border (a closed ring), nearest the capital first."""
+    """The town plan: plots in blocks of two by two with streets around them, nearest the capital first.
+
+    Seen from an angle, streets run down to the right and down to the left. The block around the capital
+    stays free for the town square. Only spots inside the border (a closed ring) count.
+    """
     edges = list(pairwise(border))
-    area = abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in edges)) / 2
-    xs, ys = [p[0] for p in border], [p[1] for p in border]
-    wide = 0.9 * sqrt(area / (FLATTEN * count))  # borders never leave room for more
-    while wide > 8:
-        spots, high, row = [], wide * FLATTEN, 0
-        y = min(ys)
-        while y < max(ys):
-            near = [e for e in edges if min(e[0][1], e[1][1]) - MARGIN < y < max(e[0][1], e[1][1]) + MARGIN]
-            walls = sorted(
-                (bx - ax) * (y - ay) / (by - ay) + ax for (ax, ay), (bx, by) in near if (ay > y) != (by > y)
-            )
-            x = min(xs) + (row % 2) * wide / 2
-            while x < max(xs):
+    reach = max(hypot(x - center[0], (y - center[1]) / FLATTEN) for x, y in border)
+    rows: dict[float, tuple[list, list]] = {}
+    size = 8  # blocks from the capital to the edge of the town
+    while True:
+        spots = []
+        for a, b in _blocks(size):
+            for right, left in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+                u, v = a * BLOCK + right * PLOT / 2, b * BLOCK + left * PLOT / 2
+                x, y = center[0] + (u - v) / 2, center[1] + (u + v) / 2 * FLATTEN
+                if y not in rows:
+                    near = [
+                        e
+                        for e in edges
+                        if min(e[0][1], e[1][1]) - MARGIN < y < max(e[0][1], e[1][1]) + MARGIN
+                    ]
+                    walls = sorted(
+                        (bx - ax) * (y - ay) / (by - ay) + ax
+                        for (ax, ay), (bx, by) in near
+                        if (ay > y) != (by > y)
+                    )
+                    rows[y] = (near, walls)
+                near, walls = rows[y]
                 if bisect(walls, x) % 2 and _fits(x, y, near, signs):
                     spots.append((round(x), round(y)))
-                x += wide
-            y, row = y + high, row + 1
         if len(spots) >= count:
-            spots.sort(key=lambda s: (hypot(s[0] - center[0], (s[1] - center[1]) / FLATTEN), s))
             return tuple(spots[:count])
-        wide *= 0.98
-    raise RuleError("CONFLICT", "this land has no room for its plots")
+        if size * BLOCK > 2 * reach:
+            raise RuleError("CONFLICT", "this land has no room for its plots")
+        size = size * 3 // 2
+
+
+@lru_cache(maxsize=16)
+def _blocks(size: int) -> list[tuple[int, int]]:
+    """All blocks but the town square in a circle, nearest first."""
+    span = range(-size, size + 1)
+    inside = [(a, b) for a in span for b in span if 0 < a * a + b * b <= size * size]
+    return sorted(inside, key=lambda s: (s[0] ** 2 + s[1] ** 2, s))
 
 
 def _fits(x: float, y: float, near: list, signs: tuple) -> bool:

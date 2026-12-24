@@ -273,6 +273,13 @@ func _dashboard() -> String:
 	if side.size.x < 400 or not app.get_global_rect().encloses(side):
 		return "the panel is not on the screen"
 	await shot("08_overview")
+	await press("HidePanel")
+	if app.screen._side.visible or app.screen._map.inset.z:
+		return "the panel does not close"
+	await shot("08_whole_map")
+	await press("Nav_Overview")
+	if not app.screen._side.visible:
+		return "the panel does not open again"
 	return "" if await until(func(): return app.api.live) else "no live connection"
 
 

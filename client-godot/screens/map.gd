@@ -34,11 +34,12 @@ func _ready() -> void:
 	_map.inset = Vector4(0, 54, WIDE + 20, 0)
 	put(_map, PRESET_FULL_RECT)
 	_map.chosen.connect(choose)
-	_map.set_plots(_plots)
 	_map.plot_chosen.connect(func(_plot): choose(_map.mine))
 	for own in app.countries + ([app.leading] if app.leading else []):
 		if own.planet_id == planet.id:
 			_map.mine = int(own.slot)
+	if _map.mine >= 0:
+		_map.set_plots(_plots)
 	_map.show_wide(_map.mine)
 	var back: Button
 	if app.leading and app.leading.planet_id == planet.id:
@@ -83,6 +84,11 @@ func _ready() -> void:
 		choose(args.slot)
 
 
+func _exit_tree() -> void:
+	if _plots.get_parent() == null:  # the player has no country here
+		_plots.queue_free()
+
+
 func _show_side(button: Button, on: bool) -> void:
 	_side.visible = on
 	button.text = "Hide panel" if on else "Show panel"
@@ -116,6 +122,8 @@ func _show_buildings() -> void:
 		if own.planet_id == planet.id:
 			var reply: Dictionary = await app.api.fetch("countries/%s/management" % own.id)
 			if reply.ok and is_inside_tree():
+				if _map.plots == null:  # founded just now
+					_map.set_plots(_plots)
 				_plots.show_state(reply.data)
 
 

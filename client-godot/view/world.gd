@@ -196,13 +196,18 @@ func _plants_from() -> int:
 
 
 ## Keep plants off these places, which are in use.
-func build_on(places: Array) -> void:
+func build_on(places: Array, roads: Array) -> void:
 	var before := _built
 	_built = {}
 	for p in places:
 		for y in range(-3, 4):
 			for x in range(-4, 5):
 				if absf(x) / 4.2 + absf(y) / 3.2 < 1:
+					_built[Vector2i(p / 10.0) + Vector2i(x, y)] = true
+	for line in roads:
+		for p in line:
+			for x in [-1, 0, 1]:
+				for y in [0, 1]:  # a tree stands a little below its crown
 					_built[Vector2i(p / 10.0) + Vector2i(x, y)] = true
 	if before.hash() == _built.hash():
 		return

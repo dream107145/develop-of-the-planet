@@ -115,7 +115,19 @@ func _arrange() -> void:
 	_side.offset_right = -10
 	_side.offset_top = HIGH + 10
 	_side.offset_bottom = -10
-	_map.inset = Vector4(NAV + 8, HIGH, wide + 20, 0)
+	_map.inset = Vector4(NAV + 8, HIGH, wide + 20 if _side.visible else 0, 0)
+
+
+## Close the panel to see the whole map, or show it again. The land stays where it is.
+func show_side(on: bool) -> void:
+	if on == _side.visible:
+		return
+	_side.visible = on
+	if not on:
+		section.leave()
+	_arrange()
+	_map.go_to(_map.in_view().get_center())
+	fill()
 
 
 func focus_country() -> void:
@@ -126,6 +138,7 @@ func focus_country() -> void:
 func open(name: String, tab := "") -> void:
 	if state.is_empty():
 		return
+	show_side(true)
 	var next: RefCounted = _sections[name]
 	if section != next:
 		section.leave()
@@ -155,7 +168,7 @@ func _choose_plot(n: int) -> void:
 	if spot.level < 0:
 		open("build", "Projects")
 	elif _sections.building.show_plot(n):
-		if section_name == "building":
+		if section_name == "building" and _side.visible:
 			section.enter()
 			fill()
 		else:
@@ -231,7 +244,10 @@ func refresh() -> void:
 		return
 	data = reply.data
 	_until = Time.get_unix_time_from_datetime_string(data.planet.next_update.left(19)) - Time.get_unix_time_from_datetime_string(data.planet.server_time.left(19)) + Time.get_ticks_msec() / 1000.0
+	var first := state.is_empty()
 	_show(more.data)
+	if first and _side.visible:
+		focus_country()
 	var all: Dictionary = await app.api.fetch("planets/%s/charters" % country.planet_id)
 	if all.ok and is_inside_tree():
 		_map.show_countries(all.data.charters)
@@ -333,7 +349,7 @@ func fill() -> void:
 	UI.clear(_nav)
 	for id in SECTIONS:
 		if SECTIONS[id][0]:
-			var on: bool = id == section_name or (id == "build" and section_name == "building")
+			var on: bool = _side.visible and (id == section_name or (id == "build" and section_name == "building"))
 			_nav_button(id, SECTIONS[id][0], SECTIONS[id][4], open.bind(id), on, id == "autopilot" and state.autopilot.on)
 	_nav_button("map", "Planetary map", "globe", app.go.bind("map", {"planet": {"id": country.planet_id, "name": country.planet}}))
 	_nav_button("menu", "Main menu", "home", app.go.bind("menu"))
@@ -395,6 +411,7 @@ func _fill_head() -> void:
 	if section_name in ["profile", "messages", "building"]:
 		var close := TopBar.tool("overview", "Back to the overview", open.bind("overview"), "Close")
 		_head.add_child(close)
+	_head.add_child(TopBar.tool("close", "Close this panel. A button on the left opens it again.", show_side.bind(false), "HidePanel", UI.CREAM))
 
 
 func _fill_top() -> void:

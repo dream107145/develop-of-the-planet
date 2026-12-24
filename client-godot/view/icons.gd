@@ -27,6 +27,7 @@ const SHAPES := {
 	"play": 'F(M6 3l15 9-15 9z)',
 	"forward": 'F(M2 5l10 7-10 7zM12 5l10 7-10 7z)',
 	"fast": 'F(M1 6l7 6-7 6zM8 6l7 6-7 6zM15 6l8 6-8 6z)',
+	"close": 'S(M5 5l14 14M19 5L5 19)',
 	"down": 'S(M5 9l7 7 7-7)',
 	"back": 'F(M17 4L6 12l11 8z)',
 	"user": 'F(M12 3a4.500 4.500 0 1 0 .01 0zM3.500 21v-2a8.500 7 0 0 1 17 0v2z)',

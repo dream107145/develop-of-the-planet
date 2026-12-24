@@ -24,7 +24,20 @@ def test_every_country_has_room_for_650_separate_plots(seed):
             )
             assert crossings % 2 == 1
         nearest = min(dist(a, b) for n, a in enumerate(spots) for b in spots[:n])
-        assert nearest >= 40, nearest
+        assert nearest >= 31, nearest  # half a plot across and half a plot down
+
+
+def test_the_town_is_built_in_blocks_around_a_square():
+    ring = ((0, 0), (4000, 0), (4000, 4000), (0, 4000), (0, 0))
+    spots = layout.places(ring, (2000, 2000), (), 40)
+    along = [
+        ((x - 2000) + (y - 2000) / layout.FLATTEN, (y - 2000) / layout.FLATTEN - (x - 2000)) for x, y in spots
+    ]
+    blocks = [(round(u / layout.BLOCK), round(v / layout.BLOCK)) for u, v in along]
+    assert (0, 0) not in blocks
+    for n in range(0, 40, 4):  # one block is filled before the next begins
+        assert len(set(blocks[n : n + 4])) == 1
+    assert len(set(blocks)) == 10
 
 
 def test_starting_country_stands_on_57_plots():

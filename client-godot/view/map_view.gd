@@ -28,6 +28,8 @@ var still := false:
 	set(on):
 		still = on
 		world.still = on
+		if plots:
+			plots.town.still = on
 var plots: Node2D  # one country's buildings, if they are shown
 var _zoom := 0.0
 var _center := Vector2.ZERO
@@ -76,9 +78,12 @@ func set_plots(node: Node2D) -> void:
 	plots = node
 	world.add_child(plots)
 	plots.fit = world.relief.fit if world.relief else Callable()
+	plots.town.relief = world.relief
+	plots.town.still = still
+	var home: Dictionary = world.data.regions[mine]
+	plots.town.center = Vector2(home.center[0], home.center[1])
+	plots.town.signs = home.deposit_places.values().map(func(p): return Vector2(p[0], p[1]))
 	plots.built.connect(world.build_on)
-	if plots.places:
-		plots.built.emit(plots._spots.keys().map(plots.place))
 
 
 func show_countries(list: Array) -> void:
@@ -194,9 +199,14 @@ func focus_on(slot: int, share := 0.6, others: Array = []) -> void:
 		return [area.get_center(), minf(free.x / area.size.x, free.y / area.size.y)])
 
 
-## The capital and the buildings around it.
-func focus_town(slot: int, zoom := 1.25) -> void:
-	_glide(func(): return [Vector2(world.data.regions[slot].center[0], world.data.regions[slot].center[1]), zoom])
+## The capital and all the buildings around it.
+func focus_town(slot: int) -> void:
+	_glide(func():
+		if plots == null or plots.town.ground.is_empty():
+			return [Vector2(world.data.regions[slot].center[0], world.data.regions[slot].center[1]), 1.9]
+		var town: Rect2 = plots.town.bounds()
+		var free := _open().size * 0.88
+		return [town.get_center(), clampf(minf(free.x / town.size.x, free.y / town.size.y), 0.6, 2.4)])
 
 
 func zoom_by(factor: float, at := Vector2.INF) -> void:

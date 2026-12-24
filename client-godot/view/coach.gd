@@ -193,7 +193,7 @@ func _process(delta: float) -> void:
 		_look = 0.25
 		var before := _target if is_instance_valid(_target) else null
 		_target = null
-		for id in _next():
+		for id in _next() if home._side.visible else ["Nav_Overview"]:  # this card is on the panel
 			var found := home.find_child(id, true, false) as Control
 			if found and found.is_visible_in_tree():
 				_target = found

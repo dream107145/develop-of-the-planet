@@ -13,7 +13,7 @@ const PICTURES := {
 	"iron_mine": preload("res://art/buildings/iron_mine.png"), "machine_factory": preload("res://art/buildings/machine_factory.png"),
 	"education_center": preload("res://art/buildings/education_center.png"),
 }
-const FLAT := 0.62  # how much depth is flattened, as in the server's plot layout
+const FLAT := 0.56  # how much depth is flattened, as in the server's town plan
 var type := ""
 var level := 0
 
@@ -60,15 +60,14 @@ static func tank(on: CanvasItem, at: Vector2, u: float, x: float, y: float, r: f
 
 
 static func _oval(on: CanvasItem, c: Vector2, w: float, color: Color) -> void:
-	var ring := PackedVector2Array()
-	for n in 16:
-		ring.append(c + Vector2(cos(TAU * n / 16) * w, sin(TAU * n / 16) * w * FLAT))
-	on.draw_colored_polygon(ring, color)
+	on.draw_set_transform(c, 0, Vector2(1, FLAT))
+	on.draw_circle(Vector2.ZERO, w, color)
+	on.draw_set_transform(Vector2.ZERO)
 
 
 static func paint(on: CanvasItem, kind: String, lvl: int, at: Vector2, u: float) -> void:
 	if PICTURES.has(kind):
-		var edge := diamond(at + Vector2(0, u * 0.02), u * 1.04)
+		var edge := diamond(at + Vector2(0, u * 0.01), u * 1.02)
 		on.draw_colored_polygon(edge, Color(0, 0, 0, 0.30))
 		on.draw_texture_rect(PICTURES[kind], Rect2(at - Vector2(u / 2, u * 2 / 3), Vector2(u, u)), false)
 		if lvl > 0:  # an upgraded plot has a golden edge in front
