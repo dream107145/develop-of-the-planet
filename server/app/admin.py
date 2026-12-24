@@ -18,6 +18,12 @@ async def main() -> None:
     create.add_argument("--name", required=True)
     create.add_argument("--seed", type=int, required=True)
     create.add_argument("--slots", type=int, default=48)
+    create.add_argument(
+        "--computers",
+        type=int,
+        help="computer-run countries, at most half (default: what trade needs)",
+    )
+    create.add_argument("--speed", type=int, default=1, choices=range(1, 241), metavar="1..240")
     commands.add_parser("update-rules", help="move every planet to the rules of this version")
     commands.add_parser("add-computers", help="give every planet enough computer-run countries to trade with")
     speed = commands.add_parser(
@@ -52,7 +58,9 @@ async def main() -> None:
                 if count := await add_computers(conn, row["id"]):
                     print(f"{row['name']}: {count} computer-run countries joined")
         else:
-            planet_id = await create_planet(conn, args.name, args.seed, args.slots)
+            planet_id = await create_planet(
+                conn, args.name, args.seed, args.slots, computers=args.computers, speed=args.speed
+            )
             await add_computers(conn, planet_id)
             print("created planet", planet_id)
     finally:

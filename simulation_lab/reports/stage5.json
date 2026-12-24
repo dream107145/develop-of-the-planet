@@ -1,0 +1,226 @@
+{
+ "rules": "v3-stage4-3",
+ "rules_hash": "d8014678b46c",
+ "seeds": 30,
+ "with_computers": {
+  "30": {
+   "players": {
+    "n": 720,
+    "solvent": 100.0,
+    "covered": 100.0,
+    "stage3": 70.7,
+    "gov_m": 110.4,
+    "firm_m": 53.6,
+    "ndi": 70.4
+   },
+   "by_activity": {
+    "0.0": {
+     "n": 180,
+     "solvent": 100.0,
+     "covered": 100.0,
+     "stage3": 0.0,
+     "gov_m": 120.3,
+     "firm_m": 59.6,
+     "ndi": 58.3
+    },
+    "0.25": {
+     "n": 180,
+     "solvent": 100.0,
+     "covered": 100.0,
+     "stage3": 83.9,
+     "gov_m": 110.8,
+     "firm_m": 55.4,
+     "ndi": 67.6
+    },
+    "0.5": {
+     "n": 180,
+     "solvent": 100.0,
+     "covered": 100.0,
+     "stage3": 98.9,
+     "gov_m": 106.6,
+     "firm_m": 51.7,
+     "ndi": 75.0
+    },
+    "0.9": {
+     "n": 180,
+     "solvent": 100.0,
+     "covered": 100.0,
+     "stage3": 100.0,
+     "gov_m": 108.4,
+     "firm_m": 46.8,
+     "ndi": 81.6
+    }
+   },
+   "lots_week": 29292,
+   "computers": {
+    "n": 720,
+    "solvent": 100.0,
+    "covered": 100.0,
+    "stage3": 100.0,
+    "gov_m": 109.8,
+    "firm_m": 42.6
+   }
+  },
+  "90": {
+   "players": {
+    "n": 720,
+    "solvent": 100.0,
+    "covered": 100.0,
+    "stage3": 75.0,
+    "gov_m": 117.7,
+    "firm_m": 56.1,
+    "ndi": 81.9
+   },
+   "by_activity": {
+    "0.0": {
+     "n": 180,
+     "solvent": 100.0,
+     "covered": 100.0,
+     "stage3": 0.0,
+     "gov_m": 121.1,
+     "firm_m": 58.5,
+     "ndi": 57.4
+    },
+    "0.25": {
+     "n": 180,
+     "solvent": 100.0,
+     "covered": 100.0,
+     "stage3": 100.0,
+     "gov_m": 107.8,
+     "firm_m": 57.2,
+     "ndi": 81.5
+    },
+    "0.5": {
+     "n": 180,
+     "solvent": 100.0,
+     "covered": 100.0,
+     "stage3": 100.0,
+     "gov_m": 113.3,
+     "firm_m": 51.5,
+     "ndi": 83.5
+    },
+    "0.9": {
+     "n": 180,
+     "solvent": 100.0,
+     "covered": 100.0,
+     "stage3": 100.0,
+     "gov_m": 118.9,
+     "firm_m": 45.0,
+     "ndi": 83.9
+    }
+   },
+   "lots_week": 23499,
+   "computers": {
+    "n": 720,
+    "solvent": 100.0,
+    "covered": 100.0,
+    "stage3": 100.0,
+    "gov_m": 118.1,
+    "firm_m": 44.0
+   }
+  }
+ },
+ "players_alone": {
+  "30": {
+   "players": {
+    "n": 720,
+    "solvent": 100.0,
+    "covered": 100.0,
+    "stage3": 73.2,
+    "gov_m": 110.1,
+    "firm_m": 51.8,
+    "ndi": 71.4
+   },
+   "by_activity": {
+    "0.0": {
+     "n": 180,
+     "solvent": 100.0,
+     "covered": 100.0,
+     "stage3": 0.0,
+     "gov_m": 120.3,
+     "firm_m": 59.6,
+     "ndi": 58.3
+    },
+    "0.25": {
+     "n": 180,
+     "solvent": 100.0,
+     "covered": 100.0,
+     "stage3": 92.8,
+     "gov_m": 109.5,
+     "firm_m": 54.1,
+     "ndi": 68.5
+    },
+    "0.5": {
+     "n": 180,
+     "solvent": 100.0,
+     "covered": 100.0,
+     "stage3": 100.0,
+     "gov_m": 107.1,
+     "firm_m": 49.0,
+     "ndi": 73.9
+    },
+    "0.9": {
+     "n": 180,
+     "solvent": 100.0,
+     "covered": 100.0,
+     "stage3": 100.0,
+     "gov_m": 109.7,
+     "firm_m": 43.4,
+     "ndi": 83.7
+    }
+   },
+   "lots_week": 8574
+  },
+  "90": {
+   "players": {
+    "n": 720,
+    "solvent": 100.0,
+    "covered": 100.0,
+    "stage3": 74.9,
+    "gov_m": 116.9,
+    "firm_m": 56.6,
+    "ndi": 82.8
+   },
+   "by_activity": {
+    "0.0": {
+     "n": 180,
+     "solvent": 100.0,
+     "covered": 100.0,
+     "stage3": 0.0,
+     "gov_m": 121.1,
+     "firm_m": 58.5,
+     "ndi": 57.4
+    },
+    "0.25": {
+     "n": 180,
+     "solvent": 100.0,
+     "covered": 100.0,
+     "stage3": 99.4,
+     "gov_m": 105.4,
+     "firm_m": 57.9,
+     "ndi": 81.8
+    },
+    "0.5": {
+     "n": 180,
+     "solvent": 100.0,
+     "covered": 100.0,
+     "stage3": 100.0,
+     "gov_m": 112.5,
+     "firm_m": 51.4,
+     "ndi": 84.0
+    },
+    "0.9": {
+     "n": 180,
+     "solvent": 100.0,
+     "covered": 100.0,
+     "stage3": 100.0,
+     "gov_m": 118.5,
+     "firm_m": 45.0,
+     "ndi": 85.2
+    }
+   },
+   "lots_week": 8934
+  }
+ },
+ "repeatable": true
+}

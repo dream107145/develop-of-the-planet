@@ -22,8 +22,8 @@ import websockets
 from app.content import load_catalog
 from app.domain import agents
 from app.repositories.planet_store import PlanetStore
-from app.services import planets
 from app.services.planet_time import set_speed
+from app.services.planets import add_computers
 
 SERVER = Path(__file__).parents[1]
 DAYS, SECONDS, PLAYERS = 7, 45, 24
@@ -45,7 +45,7 @@ async def prepare(url: str, world: uuid.UUID) -> list[str]:
     conn = await asyncpg.connect(url)
     await conn.execute("ALTER SYSTEM SET fsync = on")  # as a real server
     await conn.execute("SELECT pg_reload_conf()")
-    await planets.add_computers(conn, world)
+    await add_computers(conn, world)
     store = await PlanetStore.load(conn, world, load_catalog())
     mine = [c for c in store.world.countries.values() if not c.computer]
     for n, c in enumerate(mine):
@@ -136,16 +136,14 @@ class Crowd:
 
 
 @pytest.mark.skipif(not os.environ.get("LOAD_TEST"), reason="set LOAD_TEST=1 on a quiet computer")
-def test_24_players_at_once(api, make_planet, make_players, monkeypatch, tmp_path):
-    world, players = make_planet(slots=48), make_players(PLAYERS)
+def test_24_players_at_once(api, make_planet, make_players, tmp_path):
+    world, players = make_planet(slots=48, computers=24), make_players(PLAYERS)
     for n, headers in enumerate(players):
         body = {"country_name": f"Land {n}", "capital_name": f"Town {n}", "flag": FLAG, "focus": "food"}
         headers = headers | {"Idempotency-Key": f"claim-{n:04}"}
         assert (
             api.post(f"planets/{world}/charters/{n * 2}/claim", headers=headers, json=body).status_code == 201
         )
-    monkeypatch.setattr(planets, "TRADERS", 48)
-    monkeypatch.setattr(planets, "FREE_SHARE", 1)
     lands = asyncio.run(prepare(api.database_url, uuid.UUID(world)))
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))

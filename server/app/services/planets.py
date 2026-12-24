@@ -30,14 +30,34 @@ def _wkt(site: Site) -> tuple[str, str]:
     return f"POLYGON(({ring}))", f"POINT({site.center[0]} {site.center[1]})"
 
 
-async def create_planet(conn, name: str, seed: int, slots: int = 48, rules: Rules | None = None):
-    """Create the economy and the map together. Returns the planet's id."""
+async def create_planet(
+    conn,
+    name: str,
+    seed: int,
+    slots: int = 48,
+    rules: Rules | None = None,
+    computers: int | None = None,
+    speed: int = 1,
+):
+    """Create the economy and the map together. Returns the planet's id.
+
+    `computers` fixes how many countries the computer runs, at most half of them. Without it there are only as
+    many as trade needs.
+    """
+    if computers is not None and not 0 <= computers <= slots // 2:
+        raise RuleError("INVALID", "At least half of the countries must stay free for people.")
     rules, catalog = rules or Rules(), load_catalog()
     kinds = sorted({d for b in catalog.buildings.values() for d in b.deposits})
     world_map = generate_map(seed, slots, kinds, rules.deposit_types)
     async with conn.transaction():
         store = await PlanetStore.create(conn, rules, catalog, slots, seed)
-        await conn.execute("UPDATE planets SET name = $2 WHERE id = $1", store.id, name)
+        await conn.execute(
+            "UPDATE planets SET name = $2, computers = $3, speed = $4 WHERE id = $1",
+            store.id,
+            name,
+            computers,
+            speed,
+        )
         await conn.execute(
             "INSERT INTO planet_maps VALUES ($1, $2, $3, $4, $5, $6, $7)",
             store.id,
@@ -97,17 +117,23 @@ async def update_rules(conn, rules: Rules | None = None) -> list[tuple[str, str,
 
 
 async def add_computers(conn, planet_id) -> int:
-    """Fill a planet up to TRADERS active countries, spread over the trade hubs. Returns how many are new."""
+    """Give a planet its computer-run countries, spread over the trade hubs. Returns how many are new.
+
+    That is the planet's own number, or as many as it takes to have TRADERS active countries.
+    """
     async with conn.transaction():
-        await conn.execute("SELECT FROM planets WHERE id = $1 FOR UPDATE", planet_id)
+        wanted = await conn.fetchval("SELECT computers FROM planets WHERE id = $1 FOR UPDATE", planet_id)
         lands = await conn.fetch("SELECT * FROM charters WHERE planet_id = $1 ORDER BY slot", planet_id)
         taken = [r for r in lands if r["country_name"]]
-        missing = min(TRADERS, len(lands) // FREE_SHARE) - len(taken)
+        first = sum(r["computer"] for r in taken)
+        if wanted is None:
+            missing = min(TRADERS, len(lands) // FREE_SHARE) - len(taken)
+        else:
+            missing = min(wanted - first, len(lands) - len(taken))
         if missing <= 0:
             return 0
         store = await PlanetStore.load(conn, planet_id, load_catalog())
         names = {r["country_name"].lower() for r in taken}
-        first = sum(r["computer"] for r in taken)
         for n in range(first, first + missing):
             strategy, focus = PLANS[n % len(PLANS)]
             needs = {d for b in STRATEGIES[strategy] for d in store.world.catalog.buildings[b].deposits}

@@ -1,6 +1,6 @@
 # Stage 5 plan: closed alpha
 
-**Status:** approved by the owner on 2026-12-24, including decisions W1 to W6 (V3-029 to V3-034). J1 is built.
+**Status:** approved by the owner on 2026-12-24, including decisions W1 to W6 (V3-029 to V3-034). J1 and J2 are built.
 
 **Goal:** 24 invited people play over the internet on one planet with 24 computer-run countries. The game stays correct, safe and fast, and we learn whether it is fun.
 
@@ -33,6 +33,8 @@ I put 48 active countries on a private test database, let them run for 14 planet
 - **Nobody can play over the internet yet.** There is no Windows program to hand out, no encrypted connection, no email check and no way to recover a password.
 
 **After J1** (`LOAD_TEST=1 python -m pytest -s server/tests/test_load.py`; same computer, a decision every 10 s per player, now with safe writing to disk): 95% of decisions take less than 0.13 s and of pages less than 0.05 s, and 95% of changes reach the players within 0.5 s. A player's game now reads again only what concerns that player, and money records older than ten days are summed up.
+
+**The alpha planet, simulated** (J2: 30 seeds, 90 days, `python -m simulation_lab.alpha`): with 24 computer-run countries and 24 players who look after their country never, rarely, half the time or nearly always, all countries stay solvent and supplied. Compared with the 24 players alone, 2.6 to 3.4 times as many goods are traded, and the players' development score differs by one point at most (81.9 instead of 82.8 on day 90). Players who never act stay at civilization stage 1 or 2; everyone else reaches stage 3 by day 90.
 
 ## 2. Scope
 

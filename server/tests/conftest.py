@@ -133,11 +133,11 @@ def make_planet(api):
     """Create a planet on the test client's database: make_planet(slots=3) returns its id."""
     from app.services.planets import create_planet
 
-    def make(slots=3, seed=1):
+    def make(slots=3, seed=1, **more):
         async def go():
             conn = await asyncpg.connect(api.database_url)
             try:
-                return str(await create_planet(conn, "Nova Terra", seed, slots))
+                return str(await create_planet(conn, "Nova Terra", seed, slots, **more))
             finally:
                 await conn.close()
 

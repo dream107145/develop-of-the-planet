@@ -1,6 +1,7 @@
 """Computer-run countries: decision T1 of the Stage 3 plan."""
 
 import asyncio
+import json
 from uuid import UUID
 
 import asyncpg
@@ -14,6 +15,8 @@ from app.repositories.planet_store import PlanetStore
 from app.services.planets import add_computers
 from test_claims import claim, sound
 from test_commands import call, ok
+
+from simulation_lab.experiments import OUT
 
 PLANS = list(agents.STRATEGIES)
 
@@ -47,6 +50,41 @@ def test_a_planet_is_filled_to_eight_active_countries(api, make_planet, make_pla
     listed = api.get("planets").json()["planets"][0]
     assert (listed["claimed"], listed["computer"], listed["free"]) == (people, computers, 40)
     sound(api)
+
+
+def test_an_alpha_planet_keeps_half_of_its_places_for_people(api, make_planet, make_players):
+    """Decision W3 of Stage 5: 24 computer-run countries from the start, 24 places for people."""
+    planet = make_planet(48, computers=24, speed=4)
+    assert fill(api, planet) == 24
+    free = _free(api, planet)
+    assert len(free) == 24
+    lands = {c["slot"]: c for c in api.get(f"planets/{planet}/charters").json()["charters"]}
+    assert len({lands[s]["profile"] for s in free}) == 3  # people can still choose their kind of land
+    for slot, player in zip(free, make_players(24), strict=True):
+        assert claim(api, planet, slot, player, country_name=f"Land {slot}").status_code == 201
+        assert fill(api, planet) == 0  # people never bring more computers, or lose their places to them
+    listed = api.get("planets").json()["planets"][0]
+    assert (listed["claimed"], listed["computer"], listed["free"], listed["speed"]) == (24, 24, 0, 4)
+    sound(api)
+
+
+def test_the_alpha_planet_was_simulated_with_these_rules():
+    """Exit criterion of J2: 30 seeds, 24 computer-run countries and 24 players of mixed activity."""
+    report = json.loads((OUT / "stage5.json").read_text(encoding="utf-8"))
+    assert report["rules_hash"] == Rules().hash and report["seeds"] == 30 and report["repeatable"]
+    for day in ("30", "90"):
+        r = report["with_computers"][day]
+        for group in (r["players"], r["computers"], *r["by_activity"].values()):
+            assert group["solvent"] == group["covered"] == 100.0
+        # The computers bring trade, and hardly change how well people do.
+        alone = report["players_alone"][day]
+        assert r["lots_week"] > 2 * alone["lots_week"]
+        assert abs(r["players"]["ndi"] - alone["players"]["ndi"]) < 2
+
+
+def test_computers_never_get_more_than_half(make_planet):
+    with pytest.raises(RuleError):
+        make_planet(5, computers=3)
 
 
 def test_a_small_planet_stays_free_for_people(api, make_planet):
