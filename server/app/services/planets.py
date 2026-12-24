@@ -116,6 +116,25 @@ async def update_rules(conn, rules: Rules | None = None) -> list[tuple[str, str,
     return moved
 
 
+async def want_computers(conn, name: str, total: int) -> None:
+    """Set how many countries of a planet the computer runs. `add_computers` then adds the missing ones."""
+    async with conn.transaction():
+        rows = await conn.fetch(
+            """SELECT p.id, p.slots,
+                      (SELECT count(*) FROM charters c WHERE c.planet_id = p.id AND c.computer) AS now
+               FROM planets p WHERE p.name = $1 AND p.practice_user IS NULL FOR UPDATE""",
+            name,
+        )
+        if len(rows) != 1:
+            raise RuleError("NOT_FOUND", f"There are {len(rows)} planets with this name.")
+        planet = rows[0]
+        if total > planet["slots"] // 2:
+            raise RuleError("INVALID", "At least half of the countries must stay free for people.")
+        if total < planet["now"]:
+            raise RuleError("INVALID", f"The computer already runs {planet['now']} countries here.")
+        await conn.execute("UPDATE planets SET computers = $2 WHERE id = $1", planet["id"], total)
+
+
 async def add_computers(conn, planet_id) -> int:
     """Give a planet its computer-run countries, spread over the trade hubs. Returns how many are new.
 

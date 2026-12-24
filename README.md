@@ -55,6 +55,12 @@ python scripts/play.py
 
 It first brings the database and existing planets up to date. A planet with fewer than eight active countries also gets computer-run ones, so that there is somebody to trade with. The game opens in its own window, not in a browser. The server at http://127.0.0.1:8765 only answers while this command runs.
 
+More countries: `create-planet` takes `--slots 120 --computers 60` for a larger planet, and an existing planet gets more computer-run countries (at most half of its places) with
+
+```
+python -m app.admin add-computers --planet "Nova Terra" --total 24
+```
+
 This planet makes 60 hours in a real hour, and it waits while the game is closed. `python scripts/play.py --speed 1` gives real time. On a server that runs the clock by itself, the clock catches up on every missed hour after a break; `python -m app.admin set-speed` changes the speed of its planets.
 
 ### A server for invited players

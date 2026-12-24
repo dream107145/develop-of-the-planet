@@ -8,7 +8,7 @@ import asyncpg
 from app.domain.errors import RuleError
 from app.services import accounts, moderation, reviews, second_step
 from app.services.planet_time import set_speed
-from app.services.planets import add_computers, create_planet, update_rules
+from app.services.planets import add_computers, create_planet, update_rules, want_computers
 from app.settings import load_settings
 
 
@@ -26,7 +26,11 @@ async def main() -> None:
     )
     create.add_argument("--speed", type=int, default=1, choices=range(1, 241), metavar="1..240")
     commands.add_parser("update-rules", help="move every planet to the rules of this version")
-    commands.add_parser("add-computers", help="give every planet enough computer-run countries to trade with")
+    more = commands.add_parser(
+        "add-computers", help="give every planet enough computer-run countries to trade with"
+    )
+    more.add_argument("--planet", help="only this planet, by name")
+    more.add_argument("--total", type=int, help="with --planet: its computer-run countries, at most half")
     speed = commands.add_parser(
         "set-speed", help="planet hours per real hour, from now on; missed hours are skipped"
     )
@@ -110,8 +114,14 @@ async def main() -> None:
             print(await accounts.recovery_code(conn, args.email))
             print("It works for one hour, with the button 'Forgot your password?' in the game.")
         elif args.command == "add-computers":
+            if args.total is not None:
+                if not args.planet:
+                    parser.error("--total needs --planet")
+                await want_computers(conn, args.planet, args.total)
             for row in await conn.fetch(
-                "SELECT id, name FROM planets WHERE practice_user IS NULL ORDER BY started_at"
+                """SELECT id, name FROM planets WHERE practice_user IS NULL AND name = coalesce($1, name)
+                   ORDER BY started_at""",
+                args.planet,
             ):
                 if count := await add_computers(conn, row["id"]):
                     print(f"{row['name']}: {count} computer-run countries joined")

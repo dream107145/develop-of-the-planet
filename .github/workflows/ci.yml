@@ -60,7 +60,7 @@ jobs:
         run: |
           $COMPOSE stop api clock watch backup
           $COMPOSE exec -T db psql -U postgres -c 'DROP DATABASE planet WITH (FORCE)' -c 'CREATE DATABASE planet OWNER game'
-          deploy/restore.sh "$($COMPOSE run --rm -T backup python -m app.workers.backup list | tail -1 | awk '{print $NF}')"
+          deploy/restore.sh "$($COMPOSE run --rm -T --no-deps backup python -m app.workers.backup list | tail -1 | awk '{print $NF}')"
           $COMPOSE up -d
           curl --fail --insecure --retry 20 --retry-delay 2 --retry-all-errors https://localhost/api/v1/health
       - if: failure()

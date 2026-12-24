@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+from functools import partial
 from uuid import UUID
 
 import asyncpg
@@ -12,7 +13,8 @@ from app.domain.errors import RuleError
 from app.domain.rules import DAY, HOUR, Rules
 from app.domain.world import World
 from app.repositories.planet_store import PlanetStore
-from app.services.planets import add_computers
+from app.services.planets import add_computers, want_computers
+from test_accounts import owner
 from test_claims import claim, sound
 from test_commands import call, ok
 
@@ -65,6 +67,42 @@ def test_an_alpha_planet_keeps_half_of_its_places_for_people(api, make_planet, m
         assert fill(api, planet) == 0  # people never bring more computers, or lose their places to them
     listed = api.get("planets").json()["planets"][0]
     assert (listed["claimed"], listed["computer"], listed["free"], listed["speed"]) == (24, 24, 0, 4)
+    sound(api)
+
+
+def test_a_running_planet_gets_more_computers(api, make_planet, make_players):
+    """Owner request: more countries. Nobody loses a place, and the player's country stays as it is."""
+    planet = make_planet(48)
+    [player] = make_players(1)
+    mine = claim(api, planet, 7, player, country_name="Mine").json()["country"]["id"]
+    assert fill(api, planet) == 7
+    before = api.sql("SELECT * FROM countries WHERE id = 'c007'") or api.sql("SELECT * FROM countries")
+    want = partial(owner, api, want_computers, "Nova Terra")
+    for wrong in (25, 6):  # more than half; fewer than there are
+        with pytest.raises(RuleError):
+            want(wrong)
+    with pytest.raises(RuleError):
+        owner(api, want_computers, "Elsewhere", 24)
+    want(24)
+    assert fill(api, planet) == 17
+    assert fill(api, planet) == 0
+    listed = api.get("planets").json()["planets"][0]
+    assert (listed["claimed"], listed["computer"], listed["free"]) == (1, 24, 23)
+    ids = [r["id"] for r in before]
+    assert api.sql("SELECT * FROM countries WHERE id = ANY($1)", ids) == before
+    assert api.get(f"countries/{mine}/dashboard", headers=player).status_code == 200
+    sound(api)
+
+
+def test_a_planet_of_120_countries(api, make_planet, make_players):
+    planet = make_planet(120, seed=5, computers=60)
+    assert fill(api, planet) == 60
+    lands = api.get(f"planets/{planet}/charters").json()["charters"]
+    assert len(lands) == 120 == len({c["land_name"] for c in lands})
+    assert {c["profile"] for c in lands if not c["claimed"]} == {"plains", "mountain", "coast"}
+    [player] = make_players(1)
+    slot = _free(api, planet)[-1]
+    assert claim(api, planet, slot, player, country_name="Mine").status_code == 201
     sound(api)
 
 

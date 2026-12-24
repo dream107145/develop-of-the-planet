@@ -381,12 +381,20 @@ func _draw_labels() -> void:
 	if charters.is_empty() or _zoom == 0.0:
 		return
 	var font := get_theme_default_font()
-	for c in charters:
+	var used: Array[Rect2] = []  # names that would cover another one wait until the player zooms in
+	var order := charters.duplicate()
+	var weight := func(c): return 3 if c.slot in [selected, mine] else 2 if c.claimed and not c.country.computer else 1 if c.claimed else 0
+	order.sort_custom(func(a, b): return weight.call(a) > weight.call(b) or weight.call(a) == weight.call(b) and a.slot < b.slot)
+	for c in order:
 		var at := screen_center(c.slot)
 		if not Rect2(Vector2.ZERO, size).grow(80).has_point(at):
 			continue
 		if c.slot == mine and plots and _zoom > 0.25:
 			continue  # the top bar names this country, and its buildings need the space
+		if resources and (_zoom > 0.105 or c.slot == selected):
+			var places: Dictionary = world.data.regions[c.slot].deposit_places
+			for kind in places:
+				mark(_labels, kind, world.position + world.raised(Vector2(places[kind][0], places[kind][1])) * _zoom, 11.0)
 		var big: bool = c.slot in [selected, mine]
 		var text: String = c.country.name if c.claimed else c.land_name
 		var points := 19 if big else 13 if _zoom < 0.068 else 16
@@ -396,15 +404,19 @@ func _draw_labels() -> void:
 			Flag.paint(_labels, Rect2(at + Vector2(-w / 2, -w * 0.62 - 9), Vector2(w, w * 0.62)), c.country.flag)
 			high = 6.0
 		var spot := at + Vector2(-110, high + points * 0.4)
+		var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x
+		var run: bool = c.claimed and c.country.computer
+		var place := Rect2(at.x - wide / 2, spot.y - points, wide, points + (18 if run else 4))
+		if c.claimed:
+			place = place.expand(Vector2(at.x, at.y - 28))
+		if not big and used.any(func(other): return other.intersects(place)):
+			continue
+		used.append(place)
 		_labels.draw_string_outline(font, spot, text, HORIZONTAL_ALIGNMENT_CENTER, 220, points, 5, Color(0.02, 0.05, 0.08, 0.9))
 		_labels.draw_string(font, spot, text, HORIZONTAL_ALIGNMENT_CENTER, 220, points, UI.TEXT if c.claimed or big else Color("e9e2c8"))
-		if c.claimed and c.country.computer:
+		if run:
 			_labels.draw_string_outline(font, spot + Vector2(0, 14), "Computer", HORIZONTAL_ALIGNMENT_CENTER, 220, 12, 4, Color(0.02, 0.05, 0.08, 0.9))
 			_labels.draw_string(font, spot + Vector2(0, 14), "Computer", HORIZONTAL_ALIGNMENT_CENTER, 220, 12, Color("c9d3df"))
-		if resources and (_zoom > 0.105 or c.slot == selected):
-			var places: Dictionary = world.data.regions[c.slot].deposit_places
-			for kind in places:
-				mark(_labels, kind, world.position + world.raised(Vector2(places[kind][0], places[kind][1])) * _zoom, 11.0)
 	if plots and _zoom > 0.1 and _zoom < 3:  # the new towns by name
 		for n in range(1, plots.towns.size()):
 			var at: Vector2 = world.position + (plots.towns[n].center - Vector2(0, 70)) * _zoom + Vector2(-110, -6)

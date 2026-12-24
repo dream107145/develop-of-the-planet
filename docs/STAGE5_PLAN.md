@@ -1,6 +1,6 @@
 # Stage 5 plan: closed alpha
 
-**Status:** approved by the owner on 2026-12-24, including decisions W1 to W6 (V3-029 to V3-034). J1 to J5 are built; J6 and J7 are open. J5 still has to be proven on the rented Linux server.
+**Status:** approved by the owner on 2026-12-24, including decisions W1 to W6 (V3-029 to V3-034). J1 to J5 are built; J6 and J7 are open. On a Linux machine of GitHub the J5 setup, backup, copy and drill work; the rented server is still to come.
 
 **Goal:** 24 invited people play over the internet on one planet with 24 computer-run countries. The game stays correct, safe and fast, and we learn whether it is fun.
 

@@ -3,7 +3,7 @@
 # It refuses a database that already holds something. See docs/SERVER_GUIDE.md, section 6.
 set -euo pipefail
 cd "$(dirname "$0")"
-file="${1:?Which backup? See: docker compose run --rm backup python -m app.workers.backup list}"
+file="${1:?Which backup? See: docker compose run --rm --no-deps backup python -m app.workers.backup list}"
 # As the user of the game, who must own the restored tables, but with the folder of the backups.
 docker compose run --rm -T --no-deps backup sh -c \
     'DATABASE_URL="$1" python -m app.workers.backup restore "$2"' sh \

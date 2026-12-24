@@ -1,6 +1,7 @@
 """Plays the real game: server, real-time clock and Godot client, from sign-up to a running country.
 
 It opens a window, so it only runs when GODOT names the Godot program. CLIENT_PICTURES keeps the screenshots.
+TOUR_SLOTS=120 plays it on a larger planet.
 """
 
 import asyncio
@@ -137,7 +138,9 @@ def test_first_visit_from_sign_up_to_a_running_country(api, make_players, tmp_pa
     async def planet():
         conn = await asyncpg.connect(api.database_url)
         try:
-            return str(await create_planet(conn, "Nova Terra", seed=1))
+            return str(
+                await create_planet(conn, "Nova Terra", seed=1, slots=int(os.environ.get("TOUR_SLOTS", 48)))
+            )
         finally:
             await conn.close()
 
